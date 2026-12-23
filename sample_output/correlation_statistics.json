@@ -1,0 +1,147 @@
+{
+  "agreement_by_category": {
+    "AUTH": {
+      "NO_FINDING": 11,
+      "SINGLE_ENGINE": 2
+    },
+    "CODE": {
+      "AGREEMENT_2": 2,
+      "NO_FINDING": 14,
+      "SINGLE_ENGINE": 2
+    },
+    "CRYPTO": {
+      "AGREEMENT_2": 2,
+      "AGREEMENT_3": 1,
+      "NO_FINDING": 11,
+      "SINGLE_ENGINE": 1
+    },
+    "NETWORK": {
+      "AGREEMENT_2": 3,
+      "AGREEMENT_3": 1,
+      "NO_FINDING": 11,
+      "SINGLE_ENGINE": 1
+    },
+    "PLATFORM": {
+      "NO_FINDING": 17
+    },
+    "PRIVACY": {
+      "NO_FINDING": 8
+    },
+    "RESILIENCE": {
+      "NO_FINDING": 8
+    },
+    "STORAGE": {
+      "AGREEMENT_2": 3,
+      "AGREEMENT_3": 1,
+      "NO_FINDING": 10,
+      "SINGLE_ENGINE": 1
+    }
+  },
+  "agreement_by_severity": {
+    "CRITICAL": {
+      "AGREEMENT_2": 1,
+      "NO_FINDING": 15
+    },
+    "HIGH": {
+      "AGREEMENT_2": 5,
+      "AGREEMENT_3": 3,
+      "NO_FINDING": 36,
+      "SINGLE_ENGINE": 5
+    },
+    "LOW": {
+      "NO_FINDING": 6,
+      "SINGLE_ENGINE": 2
+    },
+    "MEDIUM": {
+      "AGREEMENT_2": 4,
+      "NO_FINDING": 33
+    }
+  },
+  "classification_counts": {
+    "AGREEMENT_2": 10,
+    "AGREEMENT_3": 3,
+    "INSUFFICIENT_DATA": 0,
+    "NO_FINDING": 90,
+    "SINGLE_ENGINE": 7
+  },
+  "evidence_ambiguous_agreements": 1,
+  "evidence_matched_agreements": 12,
+  "insufficient_data_rules": 0,
+  "notes": [
+    "Agreement means multiple engines reported a corresponding finding; it does not establish a verified vulnerability.",
+    "Accuracy, precision, recall and false-positive rate are NOT reported: they require independently labelled ground truth.",
+    "Undefined metrics are reported as null/undefined, never as zero."
+  ],
+  "pairwise": {
+    "apktool__androguard": {
+      "both_found": 6,
+      "cohens_kappa": 0.7710843373493975,
+      "comparable_rules": 57,
+      "excluded_rules": 53,
+      "exclusion_reason": "Rules without a completed evaluation (FOUND/NOT_FOUND) in both engines are excluded from the denominator.",
+      "jaccard": 0.6666666666666666,
+      "only_a_found": 0,
+      "only_b_found": 3
+    },
+    "jadx__androguard": {
+      "both_found": 10,
+      "cohens_kappa": 0.6056910569105693,
+      "comparable_rules": 97,
+      "excluded_rules": 13,
+      "exclusion_reason": "Rules without a completed evaluation (FOUND/NOT_FOUND) in both engines are excluded from the denominator.",
+      "jaccard": 0.5,
+      "only_a_found": 5,
+      "only_b_found": 5
+    },
+    "jadx__apktool": {
+      "both_found": 3,
+      "cohens_kappa": 0.3797468354430375,
+      "comparable_rules": 49,
+      "excluded_rules": 61,
+      "exclusion_reason": "Rules without a completed evaluation (FOUND/NOT_FOUND) in both engines are excluded from the denominator.",
+      "jaccard": 0.3,
+      "only_a_found": 4,
+      "only_b_found": 3
+    }
+  },
+  "per_engine": {
+    "androguard": {
+      "applicable_rules": 110,
+      "engine_error": 0,
+      "evaluated_completed": 110,
+      "found": 15,
+      "inconclusive": 0,
+      "no_record": 0,
+      "not_applicable": 0,
+      "not_evaluated": 0,
+      "not_found": 95
+    },
+    "apktool": {
+      "applicable_rules": 58,
+      "engine_error": 0,
+      "evaluated_completed": 57,
+      "found": 6,
+      "inconclusive": 0,
+      "no_record": 0,
+      "not_applicable": 52,
+      "not_evaluated": 1,
+      "not_found": 51
+    },
+    "jadx": {
+      "applicable_rules": 102,
+      "engine_error": 0,
+      "evaluated_completed": 97,
+      "found": 15,
+      "inconclusive": 5,
+      "no_record": 0,
+      "not_applicable": 8,
+      "not_evaluated": 0,
+      "not_found": 82
+    }
+  },
+  "rules_reported_by_all_three": 3,
+  "rules_reported_by_exactly_two": 10,
+  "rules_reported_by_only_one": 7,
+  "rules_with_no_findings": 90,
+  "total_catalog_rules": 110
+}
