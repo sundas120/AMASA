@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMASA // Automated Mobile Application Security Analyzer</title>
+<style>
+:root{--bg:#060d16;--panel:#0b1624;--panel2:#0e1c2e;--line:#1b2f47;--txt:#e8f2fb;--mut:#8fa8bf;--grn:#19e3a2;--grn2:#0bbf7e;--red:#ff4d5e;--org:#ffb02e;--yel:#ffd23e;--blu:#2ea8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#10263d,var(--bg));color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:#08121f;position:sticky;top:0;z-index:5}
+.top b{letter-spacing:.06em}.top .ver{color:var(--mut);font-weight:400}
+.search{margin-left:auto;background:#0d1b2c;border:1px solid var(--line);border-radius:20px;padding:6px 14px;color:var(--mut);min-width:280px}
+.live{color:var(--grn);border:1px solid #14532d;background:#052e1b;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.layout{display:grid;grid-template-columns:215px 1fr;min-height:calc(100vh - 49px)}
+.side{border-right:1px solid var(--line);padding:16px 12px;background:#07111d}
+.logo{font-size:24px;font-weight:800;letter-spacing:.04em}.logo span{color:var(--grn)}
+.logo small{display:block;font-size:10px;color:var(--mut);letter-spacing:.18em;font-weight:600}
+.nav{margin-top:22px;display:grid;gap:4px}.nav a{color:#c7d8e8;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between}
+.nav a.active{background:#12283f;color:#fff}.badge{font-size:10px;border-radius:10px;padding:1px 7px;background:#123524;color:var(--grn)}
+.badge.red{background:#3d1220;color:#ff8b96}.vip{margin-top:26px;border:1px solid #14532d;background:#06281a;border-radius:10px;padding:12px;color:var(--grn);font-weight:700}
+.vip small{display:block;color:var(--mut);font-weight:500}.user{margin-top:16px;color:var(--mut);font-size:12px}
+.main{padding:16px;display:grid;gap:14px;align-content:start}
+.row{display:grid;gap:14px}.r-top{grid-template-columns:1.15fr 2.2fr .8fr}.r-mid{grid-template-columns:1.25fr 1.5fr 1.25fr 1.25fr}.r-low{grid-template-columns:1.7fr 1.4fr}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card h3{margin:0 0 12px;font-size:14px}.mut{color:var(--mut);font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+.btn{display:inline-block;background:linear-gradient(90deg,var(--grn2),var(--grn));color:#03251a;font-weight:800;border:0;border-radius:9px;padding:10px 16px;cursor:pointer}
+.btn.ghost{background:#0d1b2c;color:var(--txt);border:1px solid var(--line);font-weight:600}
+.pipeline{display:flex;align-items:flex-start;gap:0;margin-top:10px}.step{flex:1;text-align:center;font-size:11px;color:var(--mut);position:relative}
+.step:before{content:"✓";display:grid;place-items:center;width:20px;height:20px;margin:0 auto 5px;border-radius:50%;background:#0a3d27;color:var(--grn);border:1px solid var(--grn2);font-weight:800}
+.step:after{content:"";position:absolute;top:10px;left:calc(50% + 12px);right:calc(-50% + 12px);height:2px;background:#14532d}
+.step:last-child:after{display:none}.step.pending:before{content:"…";background:#13263c;color:var(--mut);border-color:var(--line)}
+.gauge{text-align:center}.score{font-size:44px;font-weight:800;color:var(--grn)}.score small{font-size:18px;color:var(--mut)}
+.pill{display:inline-block;border:1px solid #14532d;background:#052e1b;color:var(--grn);border-radius:14px;padding:2px 10px;font-size:11px;font-weight:700}
+.sev{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sev div{border-radius:11px;padding:12px;border:1px solid var(--line)}
+.sev b{font-size:28px;display:block}.sev .c{background:#2a0f18}.sev .c b,.sev .c span{color:var(--red)}
+.sev .h{background:#2a1d08}.sev .h b,.sev .h span{color:var(--org)}.sev .m{background:#262208}.sev .m b,.sev .m span{color:var(--yel)}
+.sev .l{background:#0a2238}.sev .l b,.sev .l span{color:var(--blu)}.sev span{font-size:11px;font-weight:800;letter-spacing:.08em}
+.bar{height:6px;background:#13263c;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--org),var(--red))}
+.masvs{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;font-size:12px}.masvs div{display:flex;justify-content:space-between;border-bottom:1px solid #14273d;padding:3px 0}
+.donut{width:138px;height:138px;border-radius:50%;margin:auto;position:relative}
+.donut:after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--panel)}
+.legend{font-size:12px;color:var(--mut);display:grid;gap:5px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{color:var(--mut);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #122338;vertical-align:top}.tag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px}
+.CRITICAL{background:#3d1220;color:#ff8b96}.HIGH{background:#3a2708;color:var(--org)}.MEDIUM{background:#38300a;color:var(--yel)}.LOW{background:#0a2c4a;color:var(--blu)}.INFO{background:#1c2b3d;color:var(--mut)}
+.filters span{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:11px;color:var(--mut);margin-left:5px}
+.foot{color:var(--mut);font-size:11.5px;display:flex;gap:16px;flex-wrap:wrap}.synth{color:var(--yel);font-weight:700}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}.side{display:none}.r-top,.r-mid,.r-low{grid-template-columns:1fr}.search{display:none}}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
+<div class="search">Search findings, API endpoints, CWEs…</div><div class="live">● LIVE ANALYZER: ACTIVE</div></header>
+<div class="layout">
+<aside class="side">
+  <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
+  <nav class="nav">
+    <a class="active" href="/">▦ Dashboard</a>
+    <a href="/api/jobs">◷ Scan History</a>
+    <a href="/jobs/{{job.job_id}}/engines">⌕ Static Analysis (SAST) <span class="badge">Active</span></a>
+    <a href="/jobs/{{job.job_id}}/correlation">⬡ Engine Correlation</a>
+    <a href="/catalog">☑ OWASP MASVS Compliance <span class="badge">{{compliance|round|int}}%</span></a>
+    <a href="#findings">⚠ Vulnerability Triage <span class="badge red">{{severity_counts.CRITICAL}} Critical</span></a>
+    <a href="/jobs/{{job.job_id}}/evaluation">✦ Research Gaps G1–G5</a>
+    <a href="#reports">▤ Reports &amp; Exports</a>
+    <a href="/api/catalog">⛓ Rule Catalog ({{catalog_total}})</a>
+    <a href="/healthz">⚙ Settings / Health</a>
+  </nav>
+  <div class="vip">🛡 AMASA STATIC<small>SYSTEM: ACTIVE • JADX + APKTOOL + ANDROGUARD</small></div>
+  <div class="user">● Analyst<br><span>Static Analyzer Module</span></div>
+</aside>
+
+<main class="main">
+  {% if job.synthetic %}<div class="synth">SYNTHETIC DEMONSTRATION DATA — deterministic fixtures, not a real APK scan. Import a real job via POST /api/jobs.</div>{% endif %}
+  <section class="row r-top">
+    <div class="card"><div class="mut">🤖 TARGET</div><b>{{job.apk_name}}</b>
+      <div class="mut">{{job.package}} · {{job.apk_size_mb}} MB · {{job.android_api}}</div>
+      <div class="mono">SHA-256: {{job.apk_sha256[:24]}}…{{job.apk_sha256[-6:]}}</div>
+      <div class="mut">Job: {{job.job_id}} · Status: {{job.status}}</div></div>
+    <div class="card"><div class="mut">AUTOMATED ANALYSIS PIPELINE // {{catalog_total}} SHARED RULES × 3 ENGINES</div>
+      <div class="pipeline">
+        <div class="step">JADX<br>Decompile</div><div class="step">Apktool<br>Manifest/Smali</div>
+        <div class="step">Androguard<br>DEX Analysis</div><div class="step">Normalization<br>Shared Catalog</div>
+        <div class="step">Correlation<br>Agreement Stats</div><div class="step pending">AI Remediation<br>Future / Offline</div>
+      </div></div>
+    <div class="card" id="reports">
+      <form method="post" action="/upload" enctype="multipart/form-data">
+        <label class="mut" for="apk-file">SCAN A REAL APK</label><br>
+        <input id="apk-file" type="file" name="apk" accept=".apk" required>
+        <button class="btn" type="submit">⬆ UPLOAD &amp; SCAN APK</button>
+      </form>
+      <form method="post" action="/api/jobs/demo"><button class="btn ghost" type="submit">▶ RUN DEMO SCAN</button></form>
+      <p><a class="btn ghost" href="/jobs/{{job.job_id}}/reports/report_correlation.pdf">⬇ EXPORT CORRELATION (PDF)</a></p>
+      <div class="mut">
+        <a href="/jobs/{{job.job_id}}/reports/report_jadx.pdf">JADX PDF</a> ·
+        <a href="/jobs/{{job.job_id}}/reports/report_apktool.pdf">Apktool PDF</a> ·
+        <a href="/jobs/{{job.job_id}}/reports/report_androguard.pdf">Androguard PDF</a>
+      </div></div>
+  </section>
+
+  <section class="row r-mid">
+    <div class="card gauge">
+      <svg width="210" height="118" viewBox="0 0 210 118"><path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#1b2f47" stroke-width="15" stroke-linecap="round"/>
+      <path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#19e3a2" stroke-width="15" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="{{267 - 267*health/100}}"/></svg>
+      <div class="score" style="margin-top:-72px">{{health}}<small> /100</small></div>
+      <div class="mut">SECURITY HEALTH SCORE</div><p><span class="pill">GRADE: {{grade}}</span></p>
+      <div class="mut">Weighted by unique-rule severity across engines</div>
+    </div>
+    <div class="sev">
+      <div class="c"><span>CRITICAL</span><b>{{"%02d"|format(severity_counts.CRITICAL)}}</b><small>Immediate Action</small></div>
+      <div class="h"><span>HIGH</span><b>{{"%02d"|format(severity_counts.HIGH)}}</b><small>Prioritise remediation</small></div>
+      <div class="m"><span>MEDIUM</span><b>{{"%02d"|format(severity_counts.MEDIUM)}}</b><small>OWASP violations</small></div>
+      <div class="l"><span>LOW / INFO</span><b>{{"%02d"|format(severity_counts.LOW + severity_counts.INFO)}}</b><small>Best practices</small></div>
+    </div>
+    <div class="card"><h3>Vulnerability Trend (Build v4.1.0 → v4.5.2)</h3>
+      {% if trend %}<svg width="100%" height="165" viewBox="0 0 300 165">
+        <polyline points="{{trend_points}}" fill="none" stroke="#19e3a2" stroke-width="2.5"/>
+        {% for t in trend %}<text x="{{14 + loop.index0*52}}" y="162" fill="#8fa8bf" font-size="9">{{t.build}}</text>{% endfor %}
+      </svg><div class="mut">Synthetic demo trend — replace with real build history.</div>
+      {% else %}<p class="mut">No build history for this job.</p>{% endif %}
+    </div>
+    <div class="card gauge"><div class="score" style="font-size:36px">{{compliance}}%</div>
+      <div class="mut">EVALUATION COVERAGE / COMPLIANCE</div>
+      <div class="masvs" style="text-align:left;margin-top:12px">
+      {% for m in masvs %}<div><span>{{m.name}}</span><b>{{m.pct}}%</b></div>{% endfor %}
+      </div></div>
+  </section>
+
+  <section class="row r-low">
+    <div class="card"><h3>Mobile Component Attack Surface &amp; Permissions</h3>
+      <div style="display:grid;grid-template-columns:150px 1fr 1.4fr;gap:16px;align-items:center">
+        <div class="donut" style="background:conic-gradient({{donut_gradient}})"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#19e3a2"></i>Activities {{components.Activities}}</span>
+          <span><i class="dot" style="background:#2ea8ff"></i>Services {{components.Services}}</span>
+          <span><i class="dot" style="background:#ffb02e"></i>Receivers {{components.Receivers}}</span>
+          <span><i class="dot" style="background:#5b6b7c"></i>Providers {{components.Providers}}</span>
+          <span class="mut">Demo component counts</span>
+        </div>
+        <div><div class="mut" style="color:#ff8b96;font-weight:700">Dangerous Permissions Risk</div>
+          {% for p in permissions %}<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
+          <div class="bar"><i style="width:{{p.level}}%"></i></div></div>{% endfor %}
+          <div class="mut">🌐 Engine agreement: {{stats.classification_counts.AGREEMENT_3}} rules ×3 engines ·
+          {{stats.classification_counts.AGREEMENT_2}} ×2 · {{stats.classification_counts.SINGLE_ENGINE}} single-engine</div>
+        </div>
+      </div></div>
+    <div class="card"><h3>Engine Correlation &amp; Evidence</h3>
+      <table><tr><th>Engine</th><th>Completed</th><th>Found</th><th>Not eval.</th><th>Errors</th></tr>
+      {% for name, v in stats.per_engine.items() %}
+      <tr><td>{{name|upper}}</td><td>{{v.evaluated_completed}}/{{v.applicable_rules}}</td><td>{{v.found}}</td><td>{{v.not_evaluated}}</td><td>{{v.engine_error}}</td></tr>
+      {% endfor %}</table>
+      <p class="mut">Agreement ≠ verified vulnerability. Evidence-matched agreements:
+      {{stats.evidence_matched_agreements}} · ambiguous (same rule, unrelated locations):
+      {{stats.evidence_ambiguous_agreements}}.</p>
+      <p><a href="/jobs/{{job.job_id}}/correlation">Open full correlation matrix →</a></p>
+    </div>
+  </section>
+
+  <section class="card" id="findings">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap">
+      <h3>Top Vulnerability Findings &amp; Risk Triage</h3>
+      <div class="filters"><span>All ({{total_findings}})</span><span>Critical ({{severity_counts.CRITICAL}})</span>
+      <span>High ({{severity_counts.HIGH}})</span><span>Medium ({{severity_counts.MEDIUM}})</span><span>Catalog ({{catalog_total}})</span></div>
+    </div>
+    <table><tr><th>ID</th><th>Finding</th><th>Engine</th><th>Severity</th><th>Location</th><th>OWASP</th><th>Agreement</th></tr>
+    {% for f in findings %}
+      <tr><td class="mono">{{f.rule_id}}</td><td>{{f.title}}</td><td>{{f.engines}}</td>
+      <td><span class="tag {{f.severity}}">{{f.severity}}</span></td><td class="mono">{{f.location}}</td>
+      <td>{{f.masvs}}</td><td>{{f.status}}</td></tr>
+    {% else %}<tr><td colspan="7">No findings reported for this job.</td></tr>{% endfor %}
+    </table>
+  </section>
+  <footer class="foot"><span>● Pipeline: Complete ({{catalog_total}} shared rules)</span>
+    <span>Export: 3 engine PDFs + correlation PDF</span><span>Catalog v1.1.0 · provenance: manual</span>
+    <span>No ML model required at runtime</span></footer>
+</main></div></body></html>
