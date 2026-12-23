@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>{{title}} - AMASA</title>
+<style>body{margin:0;background:#060d16;color:#e8f2fb;font:14px system-ui,Arial;padding:28px}
+a{color:#19e3a2}pre{background:#0b1624;border:1px solid #1b2f47;border-radius:12px;padding:18px;overflow:auto}
+h1{font-size:22px}.mut{color:#8fa8bf}</style></head><body>
+<p><a href="/">← AMASA Dashboard</a></p><h1>{{title}}</h1>
+{% if job.synthetic %}<p class="mut">SYNTHETIC DEMONSTRATION DATA</p>{% endif %}
+<pre>{{payload|tojson(indent=2)}}</pre></body></html>
