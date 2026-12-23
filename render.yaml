@@ -1,0 +1,11 @@
+# Render.com free web service (Docker, so JADX + Apktool are included).
+# Render dashboard -> New -> Blueprint -> connect the GitHub repo.
+services:
+  - type: web
+    name: amasa
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "10000"
