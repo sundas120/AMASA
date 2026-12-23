@@ -1,0 +1,1640 @@
+{
+  "apk_count": 100,
+  "catalog_rules": 110,
+  "dataset": "AMASA synthetic labelled APK dataset",
+  "labels": [
+    {
+      "apk": "synthetic_apk_001.apk",
+      "index": 1,
+      "injected_rules": [
+        "AMASA-STORAGE-001",
+        "AMASA-STORAGE-015"
+      ],
+      "injected_titles": [
+        "Sensitive data in SharedPreferences without encryption",
+        "Sensitive data in WebView DOM/local storage"
+      ],
+      "severities": [
+        "HIGH",
+        "HIGH"
+      ],
+      "sha256": "60d433e217e71118359a6fc649721843059d6418885a59c9f5a73c13ac8f0050",
+      "size_bytes": 1992,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_002.apk",
+      "index": 2,
+      "injected_rules": [
+        "AMASA-STORAGE-002",
+        "AMASA-CRYPTO-015"
+      ],
+      "injected_titles": [
+        "Plaintext sensitive data in SQLite database",
+        "Weak key size (RSA <=1024-bit or weak elliptic curve)"
+      ],
+      "severities": [
+        "HIGH",
+        "HIGH"
+      ],
+      "sha256": "59761ddddcfd2f8ede22286dbede4f9c65868495e99605656252e14f9c3c94c1",
+      "size_bytes": 1992,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_003.apk",
+      "index": 3,
+      "injected_rules": [
+        "AMASA-STORAGE-003",
+        "AMASA-AUTH-013"
+      ],
+      "injected_titles": [
+        "Sensitive data written to external storage",
+        "Biometric authentication with weak device-credential fallback"
+      ],
+      "severities": [
+        "HIGH",
+        "HIGH"
+      ],
+      "sha256": "a0d8ad1af9f2a404a90d52cc4912f15caa8fb40444ee6ecc7a61203d93ee39f9",
+      "size_bytes": 2010,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_004.apk",
+      "index": 4,
+      "injected_rules": [
+        "AMASA-STORAGE-004",
+        "AMASA-NETWORK-015"
+      ],
+      "injected_titles": [
+        "World-readable private files",
+        "Weak TLS cipher suites enabled"
+      ],
+      "severities": [
+        "MEDIUM",
+        "HIGH"
+      ],
+      "sha256": "e761b8c3233e0507a1ba727f2fcb804dc09725a4c7ed18ab759508baac9a7d5f",
+      "size_bytes": 2015,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_005.apk",
+      "index": 5,
+      "injected_rules": [
+        "AMASA-STORAGE-005",
+        "AMASA-PLATFORM-017"
+      ],
+      "injected_titles": [
+        "World-writable private files",
+        "Exported ContentProvider granting URI permissions"
+      ],
+      "severities": [
+        "HIGH",
+        "HIGH"
+      ],
+      "sha256": "f084e2e3134136816af2b7c9adaaef41bcf00aac4cecdbcd02b56d5bdecc78c4",
+      "size_bytes": 2057,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_006.apk",
+      "index": 6,
+      "injected_rules": [
+        "AMASA-STORAGE-006",
+        "AMASA-CODE-017"
+      ],
+      "injected_titles": [
+        "Android backup allowed for sensitive application data",
+        "Hardcoded secrets in native code"
+      ],
+      "severities": [
+        "MEDIUM",
+        "CRITICAL"
+      ],
+      "sha256": "c65733be3f26c63ae152b60c6c1fa1a9102b73a6a82e315dee49719acb09952a",
+      "size_bytes": 2004,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_007.apk",
+      "index": 7,
+      "injected_rules": [
+        "AMASA-STORAGE-007",
+        "AMASA-RESILIENCE-008"
+      ],
+      "injected_titles": [
+        "Sensitive data written to device logs",
+        "Client-side-only integrity checks without server attestation"
+      ],
+      "severities": [
+        "MEDIUM",
+        "MEDIUM"
+      ],
+      "sha256": "e6600565bb261243999f5c7e25346859c6f6a0565e07baf61ca5226d33e8baf4",
+      "size_bytes": 1953,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_008.apk",
+      "index": 8,
+      "injected_rules": [
+        "AMASA-STORAGE-008",
+        "AMASA-PRIVACY-008"
+      ],
+      "injected_titles": [
+        "Sensitive data exposed via clipboard",
+        "Device fingerprinting via IMEI or subscriber identifiers"
+      ],
+      "severities": [
+        "MEDIUM",
+        "HIGH"
+      ],
+      "sha256": "ef4b337131c668966a753b5a60b0534397d73038a7fcdba7f970ee159a552c02",
+      "size_bytes": 2009,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_009.apk",
+      "index": 9,
+      "injected_rules": [
+        "AMASA-STORAGE-009",
+        "AMASA-CODE-018"
+      ],
+      "injected_titles": [
+        "Sensitive data left in cache files",
+        "Unsafe Intent URI parsing"
+      ],
+      "severities": [
+        "MEDIUM",
+        "HIGH"
+      ],
+      "sha256": "0c65e2285b75a7beeb7b01e49e386e2e2056056e53f454b2b74b835689277bde",
+      "size_bytes": 1998,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_010.apk",
+      "index": 10,
+      "injected_rules": [
+        "AMASA-STORAGE-010",
+        "AMASA-NETWORK-016"
+      ],
+      "injected_titles": [
+        "Temporary files containing sensitive data not deleted",
+        "Sensitive API responses cached by WebView or HTTP cache"
+      ],
+      "severities": [
+        "LOW",
+        "MEDIUM"
+      ],
+      "sha256": "acb76db643e93b88695ad8a02936612fd3b7a871a565d8928751d518b6589a80",
+      "size_bytes": 2016,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_011.apk",
+      "index": 11,
+      "injected_rules": [
+        "AMASA-STORAGE-011"
+      ],
+      "injected_titles": [
+        "Sensitive data passed in Intent extras"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "a747359a117ec389e9b016930c1654b0bde5b9db667731381152f375b59c8b77",
+      "size_bytes": 1945,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_012.apk",
+      "index": 12,
+      "injected_rules": [
+        "AMASA-STORAGE-012"
+      ],
+      "injected_titles": [
+        "Unencrypted local database file (Realm/SQLCipher absent)"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "9dacc696f8aacc3c385201bc0a85918a5fd71c4f5eb6930db48bb86dfdb55e67",
+      "size_bytes": 1947,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_013.apk",
+      "index": 13,
+      "injected_rules": [
+        "AMASA-STORAGE-013"
+      ],
+      "injected_titles": [
+        "Hardcoded database password"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "b73c8959b3c647c3f3601e6911d65dbbaec1c3fa5310cea7e543b08c5200f813",
+      "size_bytes": 1948,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_014.apk",
+      "index": 14,
+      "injected_rules": [
+        "AMASA-STORAGE-014"
+      ],
+      "injected_titles": [
+        "Sensitive screens not protected with FLAG_SECURE"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "9c7c571e99b079a9f9e156559f74500120c06d9b5b2ba4bbaae8a31b9bf139be",
+      "size_bytes": 1894,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_015.apk",
+      "index": 15,
+      "injected_rules": [
+        "AMASA-CRYPTO-001"
+      ],
+      "injected_titles": [
+        "ECB mode used for encryption"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "81c3c200730571834a6dbfd28d0a00f21aecb524e3d0487e29efa78540008910",
+      "size_bytes": 1955,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_016.apk",
+      "index": 16,
+      "injected_rules": [
+        "AMASA-CRYPTO-002"
+      ],
+      "injected_titles": [
+        "Broken cipher DES or 3DES used"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "fcea2a3eb8c5ccd6e3aadc19e65599747ecb6d63dcfd13a21527e481560bf11f",
+      "size_bytes": 1955,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_017.apk",
+      "index": 17,
+      "injected_rules": [
+        "AMASA-CRYPTO-003"
+      ],
+      "injected_titles": [
+        "MD5 used for security purposes"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "1873ca5c7055466c4250f1953fe6e10128f88826fa7e3937e4ceb5f837d1e67a",
+      "size_bytes": 1947,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_018.apk",
+      "index": 18,
+      "injected_rules": [
+        "AMASA-CRYPTO-004"
+      ],
+      "injected_titles": [
+        "SHA-1 used for security purposes"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "68251e20132654c8847e93b3182963cde48ec220c4057434d18a58c72ab213fb",
+      "size_bytes": 1948,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_019.apk",
+      "index": 19,
+      "injected_rules": [
+        "AMASA-CRYPTO-005"
+      ],
+      "injected_titles": [
+        "Insecure random number generation (java.util.Random)"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "8097a6647d0d258995ac65af04421a97149291cd9203a58955cf44ef124d5ae1",
+      "size_bytes": 1933,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_020.apk",
+      "index": 20,
+      "injected_rules": [
+        "AMASA-CRYPTO-006"
+      ],
+      "injected_titles": [
+        "Hardcoded cryptographic key"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "e46950f4c8cefdfe2a6161df350d562e53eb95b3446455c394b448ac2e648fdf",
+      "size_bytes": 1963,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_021.apk",
+      "index": 21,
+      "injected_rules": [
+        "AMASA-CRYPTO-007"
+      ],
+      "injected_titles": [
+        "Hardcoded or static initialization vector"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "c4513ed15dc116d165a33533c4aa754d14469458f3fe4a5dc42f081d115607f3",
+      "size_bytes": 1962,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_022.apk",
+      "index": 22,
+      "injected_rules": [
+        "AMASA-CRYPTO-008"
+      ],
+      "injected_titles": [
+        "Static salt used in password hashing"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "5acd7530196f789d7b7729f51f9bf091706a8a3a3b33254e1c204d65cbfb3cc3",
+      "size_bytes": 1952,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_023.apk",
+      "index": 23,
+      "injected_rules": [
+        "AMASA-CRYPTO-009"
+      ],
+      "injected_titles": [
+        "Weak key derivation (low PBKDF2 iterations)"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "bb1e317630c74c74c98ee590cdb2d6958d336f47ff52d0915fa74b616e0a7f57",
+      "size_bytes": 1954,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_024.apk",
+      "index": 24,
+      "injected_rules": [
+        "AMASA-CRYPTO-010"
+      ],
+      "injected_titles": [
+        "RSA encryption without OAEP padding"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "c91dc1fdfff6d88ad7b8ccf53915b5751550225443d0e2b0eb4c1fd367f2c9b7",
+      "size_bytes": 1956,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_025.apk",
+      "index": 25,
+      "injected_rules": [
+        "AMASA-CRYPTO-011"
+      ],
+      "injected_titles": [
+        "Custom cryptographic implementation"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "66814d5623d3a1db2321d1c734f4e534f62726048f384fb12c473635a3595011",
+      "size_bytes": 1968,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_026.apk",
+      "index": 26,
+      "injected_rules": [
+        "AMASA-CRYPTO-012"
+      ],
+      "injected_titles": [
+        "Insecure Android KeyStore key generation or storage"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "075003e475ffe82dac582fea1aa8c44f640dfdc0be9a9cf87387dba16cae9bca",
+      "size_bytes": 1989,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_027.apk",
+      "index": 27,
+      "injected_rules": [
+        "AMASA-CRYPTO-013"
+      ],
+      "injected_titles": [
+        "Base64 encoding treated as encryption"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "3617dcaa4d146491d9b4bead78cf7a183ce7d11bd1ae934eda654621a1615a0b",
+      "size_bytes": 1963,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_028.apk",
+      "index": 28,
+      "injected_rules": [
+        "AMASA-CRYPTO-014"
+      ],
+      "injected_titles": [
+        "Encryption without integrity protection (unauthenticated CBC)"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "5c13a80a28452314a904b77ef49ea4a5ce6e2b85992bc78f01d9e3a8478fc8b4",
+      "size_bytes": 1956,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_029.apk",
+      "index": 29,
+      "injected_rules": [
+        "AMASA-AUTH-001"
+      ],
+      "injected_titles": [
+        "Weak biometric authentication implementation"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "6b16a14c5ad191abecbdf06fbaaad500390ea25db6bd17810cff6185e87c645a",
+      "size_bytes": 1959,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_030.apk",
+      "index": 30,
+      "injected_rules": [
+        "AMASA-AUTH-002"
+      ],
+      "injected_titles": [
+        "Session tokens without expiry or invalidation"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "2317a370a618b09092b0e22ad16a9b8aab2134b97997980ee64f8d207ace2fc3",
+      "size_bytes": 1912,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_031.apk",
+      "index": 31,
+      "injected_rules": [
+        "AMASA-AUTH-003"
+      ],
+      "injected_titles": [
+        "Passwords stored in plaintext or reversible form"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "332be646cd141b649510d55500f5bb2698950360a4a64779224eb309fda29906",
+      "size_bytes": 1953,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_032.apk",
+      "index": 32,
+      "injected_rules": [
+        "AMASA-AUTH-004"
+      ],
+      "injected_titles": [
+        "Weak password policy enforcement"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "1e071f5153a72f6c8b469b1d110da2ce7d97927ee2ce9c3a04a7804cbbbc3b9e",
+      "size_bytes": 1916,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_033.apk",
+      "index": 33,
+      "injected_rules": [
+        "AMASA-AUTH-005"
+      ],
+      "injected_titles": [
+        "Hardcoded user credentials"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "48c90f98add06c5edbcfcc99bddfe203bee72b325f14cd8b95a49320fede56f9",
+      "size_bytes": 1940,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_034.apk",
+      "index": 34,
+      "injected_rules": [
+        "AMASA-AUTH-006"
+      ],
+      "injected_titles": [
+        "Authentication tokens stored in plaintext"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "b54548692babe2bf12c690762ce755fc65ad9664868eb8b87ed3bdfc78b27965",
+      "size_bytes": 1958,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_035.apk",
+      "index": 35,
+      "injected_rules": [
+        "AMASA-AUTH-007"
+      ],
+      "injected_titles": [
+        "Sensitive actions without re-authentication"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "159b7d70dffd58abaa8726503302597552625d03e2c39b92048f810e40b06e4f",
+      "size_bytes": 1904,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_036.apk",
+      "index": 36,
+      "injected_rules": [
+        "AMASA-AUTH-008"
+      ],
+      "injected_titles": [
+        "Insecure authentication deep-link callback"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "07cbe95a393d12e37378270963158212bb5f09747871e59cf71880889906a5c6",
+      "size_bytes": 1954,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_037.apk",
+      "index": 37,
+      "injected_rules": [
+        "AMASA-AUTH-009"
+      ],
+      "injected_titles": [
+        "OAuth implicit flow or missing PKCE"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "427a220467ad638d17569ef972cfac40764afa1f3576df8fea4a6017cc7190b7",
+      "size_bytes": 1965,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_038.apk",
+      "index": 38,
+      "injected_rules": [
+        "AMASA-AUTH-010"
+      ],
+      "injected_titles": [
+        "JWT signature not verified"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "db137c08819d29c7513838c588d65e8696d684cdbc15621a4462f62cbdb95d52",
+      "size_bytes": 1942,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_039.apk",
+      "index": 39,
+      "injected_rules": [
+        "AMASA-AUTH-011"
+      ],
+      "injected_titles": [
+        "Session token transmitted in URL"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "cffff6945af2b37a3ab497e1ea541e55f2522e21c86d1c9b2502983372361785",
+      "size_bytes": 1965,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_040.apk",
+      "index": 40,
+      "injected_rules": [
+        "AMASA-AUTH-012"
+      ],
+      "injected_titles": [
+        "Account enumeration via distinct error messages"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "385d75bfcebd9f869c629dbd55d69fe277cac47bb761b74ba305c53a3e4bbcae",
+      "size_bytes": 1950,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_041.apk",
+      "index": 41,
+      "injected_rules": [
+        "AMASA-NETWORK-001"
+      ],
+      "injected_titles": [
+        "Cleartext HTTP communication"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "fd8a8f3f42c993a45f1729edf908827137129abca102a2f193d5b77b071f8b2a",
+      "size_bytes": 1953,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_042.apk",
+      "index": 42,
+      "injected_rules": [
+        "AMASA-NETWORK-002"
+      ],
+      "injected_titles": [
+        "Cleartext traffic permitted in manifest or network config"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "47b6a51f1fc523981dce66744a5dfb468f1213cd98273abda0826add2b44be27",
+      "size_bytes": 1967,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_043.apk",
+      "index": 43,
+      "injected_rules": [
+        "AMASA-NETWORK-003"
+      ],
+      "injected_titles": [
+        "Certificate pinning not implemented for sensitive endpoints"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "9148092f2517c7fa72aea0845f523dad2445cbc6e2ee672fbd677d056ec2698f",
+      "size_bytes": 1901,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_044.apk",
+      "index": 44,
+      "injected_rules": [
+        "AMASA-NETWORK-004"
+      ],
+      "injected_titles": [
+        "Custom TrustManager that accepts all certificates"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "e079a0fc164fbe763db9cc3a887baa2ccf299cc502bff4bb878b10818b90481a",
+      "size_bytes": 1954,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_045.apk",
+      "index": 45,
+      "injected_rules": [
+        "AMASA-NETWORK-005"
+      ],
+      "injected_titles": [
+        "HostnameVerifier that accepts all hostnames"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "1f842a1e47ea906e77360e2fc842645f603ed813ad78631c66ea53a81f05e966",
+      "size_bytes": 1980,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_046.apk",
+      "index": 46,
+      "injected_rules": [
+        "AMASA-NETWORK-006"
+      ],
+      "injected_titles": [
+        "SSL error handler proceeds despite certificate errors"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "98032796e8367ebcdfc0284bccb7181ebba6ea15f8dfcc533a631bb075d06083",
+      "size_bytes": 1983,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_047.apk",
+      "index": 47,
+      "injected_rules": [
+        "AMASA-NETWORK-007"
+      ],
+      "injected_titles": [
+        "Weak TLS protocol versions enabled"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "e091cec80a6f12dd8151589c1159b92e86787f8ac9948871ba49eda1055a8f12",
+      "size_bytes": 1948,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_048.apk",
+      "index": 48,
+      "injected_rules": [
+        "AMASA-NETWORK-008"
+      ],
+      "injected_titles": [
+        "Insecure WebView SSL error handling"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "03631bbc353b22b668419068d9751c3eb8ea964c79ca8102b824485c2b95fc52",
+      "size_bytes": 1976,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_049.apk",
+      "index": 49,
+      "injected_rules": [
+        "AMASA-NETWORK-009"
+      ],
+      "injected_titles": [
+        "Network security config trusts user-installed CAs"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "032883d141cbfe2cf576a692f76ba3399860cf2e542648345b8e6e6236bec219",
+      "size_bytes": 1991,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_050.apk",
+      "index": 50,
+      "injected_rules": [
+        "AMASA-NETWORK-010"
+      ],
+      "injected_titles": [
+        "Sensitive data in HTTP headers or request logs"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "26af15338bb321da8b7cecd057f3c7ad70374c83af316d2594390ee7f044f48d",
+      "size_bytes": 1957,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_051.apk",
+      "index": 51,
+      "injected_rules": [
+        "AMASA-NETWORK-011"
+      ],
+      "injected_titles": [
+        "Insecure WebSocket (ws://) communication"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "ae2b7135322637f72f5a9abfe738913399295202ef4f4b74187d93857f801f23",
+      "size_bytes": 1964,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_052.apk",
+      "index": 52,
+      "injected_rules": [
+        "AMASA-NETWORK-012"
+      ],
+      "injected_titles": [
+        "Hardcoded staging or development endpoints in release build"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "8917b51e66b8ddf22e95238a08c8dcb9aceae87cedc7a9791ed9dd544af2f6da",
+      "size_bytes": 1961,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_053.apk",
+      "index": 53,
+      "injected_rules": [
+        "AMASA-NETWORK-013"
+      ],
+      "injected_titles": [
+        "Network requests without timeouts"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "5651a54c36d21966e344dd0d6884e65fcd326be10892cd50755aecdf56d39317",
+      "size_bytes": 1923,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_054.apk",
+      "index": 54,
+      "injected_rules": [
+        "AMASA-NETWORK-014"
+      ],
+      "injected_titles": [
+        "Hardcoded API keys or cloud secrets (Firebase/AWS)"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "5b8c0d27294f252d221bc680febbb0c23c8204f6a467eecc41945ee05ad56cdb",
+      "size_bytes": 1963,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_055.apk",
+      "index": 55,
+      "injected_rules": [
+        "AMASA-PLATFORM-001"
+      ],
+      "injected_titles": [
+        "Exported Activity without permission protection"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "8789d76681d1e830f37a738fe9945fafa36ad789ead9af1cfeec709717f78b9f",
+      "size_bytes": 1975,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_056.apk",
+      "index": 56,
+      "injected_rules": [
+        "AMASA-PLATFORM-002"
+      ],
+      "injected_titles": [
+        "Exported Service without permission protection"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "71d472073e0c04ab4af2f1b17b3d2261873bcc12e969a5d42f49ebd340fc8b81",
+      "size_bytes": 1988,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_057.apk",
+      "index": 57,
+      "injected_rules": [
+        "AMASA-PLATFORM-003"
+      ],
+      "injected_titles": [
+        "Exported BroadcastReceiver without permission protection"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "c5e9dd530687f6aad20d638d9bc09d4e63ee1bb013db3762e92de618dbee6f20",
+      "size_bytes": 1989,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_058.apk",
+      "index": 58,
+      "injected_rules": [
+        "AMASA-PLATFORM-004"
+      ],
+      "injected_titles": [
+        "Exported ContentProvider without permission protection"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "aac4a29b07b85ba595ff607d14e26b409d19ea759437565faf6752a308bd12e7",
+      "size_bytes": 1990,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_059.apk",
+      "index": 59,
+      "injected_rules": [
+        "AMASA-PLATFORM-005"
+      ],
+      "injected_titles": [
+        "Insecure Intent redirection (exported component)"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "494ee4234bf37687080d28ca4f75767d5b5c03d1dcf70457867ec2a614550312",
+      "size_bytes": 1967,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_060.apk",
+      "index": 60,
+      "injected_rules": [
+        "AMASA-PLATFORM-006"
+      ],
+      "injected_titles": [
+        "Mutable PendingIntent without explicit component"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "ede3d512edfe00a6f8ab86dadb3734a470acbbc6c164e849dcc7a0ce7225b05a",
+      "size_bytes": 1965,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_061.apk",
+      "index": 61,
+      "injected_rules": [
+        "AMASA-PLATFORM-007"
+      ],
+      "injected_titles": [
+        "Deep links accepting unvalidated input"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "d63eac69278f1026bac33795938678f377d96d80d0396741f2e1e984df2e872c",
+      "size_bytes": 1946,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_062.apk",
+      "index": 62,
+      "injected_rules": [
+        "AMASA-PLATFORM-008"
+      ],
+      "injected_titles": [
+        "WebView JavaScript enabled for untrusted content"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "2ca70892286d91eee6ec7a7aea50a1d4d1ebb3c484bf3f92903a8ad54868414e",
+      "size_bytes": 1960,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_063.apk",
+      "index": 63,
+      "injected_rules": [
+        "AMASA-PLATFORM-009"
+      ],
+      "injected_titles": [
+        "WebView JavaScript bridge exposed (addJavascriptInterface)"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "5f45b89288841ef554019ba9e772edf5fd7b66f5c21e17d29f6d1c3d55ae4ca3",
+      "size_bytes": 1966,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_064.apk",
+      "index": 64,
+      "injected_rules": [
+        "AMASA-PLATFORM-010"
+      ],
+      "injected_titles": [
+        "WebView file access or universal access from file URLs"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "39df15fecdbc83ca1b2c397d4d41a6b39287587f99f647ba8fbd331401305f6f",
+      "size_bytes": 1956,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_065.apk",
+      "index": 65,
+      "injected_rules": [
+        "AMASA-PLATFORM-011"
+      ],
+      "injected_titles": [
+        "Debuggable flag enabled in release manifest"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "b1a863060d548f00153c2d2f45209e148679035195fdef0a86c684bd8d80845a",
+      "size_bytes": 1964,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_066.apk",
+      "index": 66,
+      "injected_rules": [
+        "AMASA-PLATFORM-012"
+      ],
+      "injected_titles": [
+        "Dangerous permissions requested"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "21adbcd148631b87f9e7e3bc92ae4e0582145ca9f0c60f93e2a94f82035e78d5",
+      "size_bytes": 1978,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_067.apk",
+      "index": 67,
+      "injected_rules": [
+        "AMASA-PLATFORM-013"
+      ],
+      "injected_titles": [
+        "Excessive permissions beyond application purpose"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "ff593d1062bfa9dd48baa3b0cb67f6445744d2f198838ce36ba987d942602606",
+      "size_bytes": 2023,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_068.apk",
+      "index": 68,
+      "injected_rules": [
+        "AMASA-PLATFORM-014"
+      ],
+      "injected_titles": [
+        "Tapjacking protection missing on sensitive screens"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "6a6ac2c59497082414499a50cacc14a6f73732d54d5b9374c64b6e3842225384",
+      "size_bytes": 1914,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_069.apk",
+      "index": 69,
+      "injected_rules": [
+        "AMASA-PLATFORM-015"
+      ],
+      "injected_titles": [
+        "ContentProvider path traversal"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "557c0faa69d383a1d91592adea0f1f8fd51f6c6867a6250499fe9684091b49a9",
+      "size_bytes": 1976,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_070.apk",
+      "index": 70,
+      "injected_rules": [
+        "AMASA-PLATFORM-016"
+      ],
+      "injected_titles": [
+        "Sensitive data sent via implicit broadcast"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "ae2e17d1c32f212d3cfe4a3f3fb335b13307d5b2201bf8651ba87de55f356e03",
+      "size_bytes": 1977,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_071.apk",
+      "index": 71,
+      "injected_rules": [
+        "AMASA-CODE-001"
+      ],
+      "injected_titles": [
+        "SQL injection via string-concatenated queries"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "1f91cbf3615be7df5cf92ede58f6be81be2e13f1318b204e5cd6529d80a407ec",
+      "size_bytes": 1966,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_072.apk",
+      "index": 72,
+      "injected_rules": [
+        "AMASA-CODE-002"
+      ],
+      "injected_titles": [
+        "OS command injection (Runtime.exec with input)"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "bb687c802d25d1fa4154e08cec1fe41b645048b4cc6993e6619588110857ddf8",
+      "size_bytes": 1941,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_073.apk",
+      "index": 73,
+      "injected_rules": [
+        "AMASA-CODE-003"
+      ],
+      "injected_titles": [
+        "Path traversal in file operations"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "ed7103cc93894db30f8f4b17f5f71a501391efba4bb8786cc9573f7ddfca98a8",
+      "size_bytes": 1945,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_074.apk",
+      "index": 74,
+      "injected_rules": [
+        "AMASA-CODE-004"
+      ],
+      "injected_titles": [
+        "Insecure deserialization of untrusted data"
+      ],
+      "severities": [
+        "CRITICAL"
+      ],
+      "sha256": "b9cac6cf3f980bf22b3385cead6dbd17903b09e4281505204c5e7fe4ae07728c",
+      "size_bytes": 1946,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_075.apk",
+      "index": 75,
+      "injected_rules": [
+        "AMASA-CODE-005"
+      ],
+      "injected_titles": [
+        "Dynamic code loading from untrusted locations"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "f5b33ad4a8e0472a4b1ac9e2710a8bb63beed50faf4a95e7a0d9b81b297864b9",
+      "size_bytes": 1961,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_076.apk",
+      "index": 76,
+      "injected_rules": [
+        "AMASA-CODE-006"
+      ],
+      "injected_titles": [
+        "Reflection invoked with untrusted input"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "48142e8f55738f10962df98a9e18dc5c4151e11b4f4d3dee7d04ce92f7739a40",
+      "size_bytes": 1946,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_077.apk",
+      "index": 77,
+      "injected_rules": [
+        "AMASA-CODE-007"
+      ],
+      "injected_titles": [
+        "Insecure XML parsing (XXE)"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "e9e1b7571350ca08dc27893673beb5cbc6b062e9b227f57507b521d8c1a28176",
+      "size_bytes": 1956,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_078.apk",
+      "index": 78,
+      "injected_rules": [
+        "AMASA-CODE-008"
+      ],
+      "injected_titles": [
+        "Zip Slip archive extraction traversal"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "b28d8d35802f651679fdf9585a1b72d0e63a6c0330d4be076c8c71409c04bc31",
+      "size_bytes": 1944,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_079.apk",
+      "index": 79,
+      "injected_rules": [
+        "AMASA-CODE-009"
+      ],
+      "injected_titles": [
+        "Log injection or unsanitized log output"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "9336aa4aa314ce12ca38af31c856d1598c3c9906653436da62d625796bd5bf56",
+      "size_bytes": 1943,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_080.apk",
+      "index": 80,
+      "injected_rules": [
+        "AMASA-CODE-010"
+      ],
+      "injected_titles": [
+        "Regular-expression denial of service patterns"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "00d2a5d5a9ddc548bd5f8fab5ebc29ea6214f247316ce025fdbc84c454eede8c",
+      "size_bytes": 1937,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_081.apk",
+      "index": 81,
+      "injected_rules": [
+        "AMASA-CODE-011"
+      ],
+      "injected_titles": [
+        "Unsafe native (JNI) code patterns"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "6de3965332b58bcd03f386fe46cf4cf4d4b50e0a618fe938b72d64bd90d97deb",
+      "size_bytes": 1936,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_082.apk",
+      "index": 82,
+      "injected_rules": [
+        "AMASA-CODE-012"
+      ],
+      "injected_titles": [
+        "Debug code or test endpoints in release build"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "24e6f989eb9fbcb564bdb38c64c3b9039a84fe9cb66f84c2e28944b448e051d0",
+      "size_bytes": 1954,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_083.apk",
+      "index": 83,
+      "injected_rules": [
+        "AMASA-CODE-013"
+      ],
+      "injected_titles": [
+        "Stack traces or internal errors exposed to users"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "51c4acda80e089c6df52f9a97b15382d124fd1fabfabc630d85bf95c75bc0121",
+      "size_bytes": 1932,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_084.apk",
+      "index": 84,
+      "injected_rules": [
+        "AMASA-CODE-014"
+      ],
+      "injected_titles": [
+        "Missing input validation on external input"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "6c76dbc6d03e5c943a051c95bebdebaa4539873cb8507b6cd30cf2149a7373e6",
+      "size_bytes": 1918,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_085.apk",
+      "index": 85,
+      "injected_rules": [
+        "AMASA-CODE-015"
+      ],
+      "injected_titles": [
+        "Sensitive assets or directory contents exposed in APK"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "2cecb94f1bd557c992a2f13ba525f97847bd6e3f7c4f87aa2281e5ba8262fcfb",
+      "size_bytes": 1934,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_086.apk",
+      "index": 86,
+      "injected_rules": [
+        "AMASA-CODE-016"
+      ],
+      "injected_titles": [
+        "Outdated or known-vulnerable third-party libraries"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "9a892b3a86f219c3d9c3cbc71877754949b127ee77a5c35ded6304fc6d26bed5",
+      "size_bytes": 1954,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_087.apk",
+      "index": 87,
+      "injected_rules": [
+        "AMASA-RESILIENCE-001"
+      ],
+      "injected_titles": [
+        "Root detection not implemented"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "1f817650930b95e3e886ffa8e623f4d39df12cdb4ea11f897653941cd09de228",
+      "size_bytes": 1927,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_088.apk",
+      "index": 88,
+      "injected_rules": [
+        "AMASA-RESILIENCE-002"
+      ],
+      "injected_titles": [
+        "Debugger detection not implemented"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "bf6748cd2733abe93d5dda9fb066a40727cd830d7933ae00af7ac48ac6cc9385",
+      "size_bytes": 1924,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_089.apk",
+      "index": 89,
+      "injected_rules": [
+        "AMASA-RESILIENCE-003"
+      ],
+      "injected_titles": [
+        "Emulator detection not implemented"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "42242ef54596a3a928218659fa1e7661f1751714c71211d804730e4c496968f4",
+      "size_bytes": 1932,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_090.apk",
+      "index": 90,
+      "injected_rules": [
+        "AMASA-RESILIENCE-004"
+      ],
+      "injected_titles": [
+        "Code obfuscation absent or ineffective"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "d20ce218f8280ae9cd51a53234d6698096c976ee760d9eda0f9415d168aca8b1",
+      "size_bytes": 1921,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_091.apk",
+      "index": 91,
+      "injected_rules": [
+        "AMASA-RESILIENCE-005"
+      ],
+      "injected_titles": [
+        "Anti-tampering or signature verification missing"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "d22598ddfabbb1295cbb9ffaba6813fb157b065e3d39973995d56a4af55719e2",
+      "size_bytes": 1931,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_092.apk",
+      "index": 92,
+      "injected_rules": [
+        "AMASA-RESILIENCE-006"
+      ],
+      "injected_titles": [
+        "Runtime hooking (Frida/Xposed) detection missing"
+      ],
+      "severities": [
+        "LOW"
+      ],
+      "sha256": "8d21c06b8415ab65bdd736fbb013343a9e7cfa14775076ef55bc4449164c1e70",
+      "size_bytes": 1931,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_093.apk",
+      "index": 93,
+      "injected_rules": [
+        "AMASA-RESILIENCE-007"
+      ],
+      "injected_titles": [
+        "Sensitive strings not obfuscated in binary"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "1ce89074a0bdafeadf45f52a1b9a0052d19d69035c02f5afd69f455197e9ae8b",
+      "size_bytes": 1949,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_094.apk",
+      "index": 94,
+      "injected_rules": [
+        "AMASA-PRIVACY-001"
+      ],
+      "injected_titles": [
+        "Persistent tracking identifiers collected"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "6304a614c81905f464c005ee716e035610efbc874fc32a23e5dd309b0991319e",
+      "size_bytes": 1952,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_095.apk",
+      "index": 95,
+      "injected_rules": [
+        "AMASA-PRIVACY-002"
+      ],
+      "injected_titles": [
+        "Precise location data over-collected"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "ced79801bc2cc94f76d7395f2cae35ce152331258d57d3948c2fdd3e3d32b932",
+      "size_bytes": 1968,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_096.apk",
+      "index": 96,
+      "injected_rules": [
+        "AMASA-PRIVACY-003"
+      ],
+      "injected_titles": [
+        "Contacts or SMS data accessed beyond purpose"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "9f33a56e63b2ba0661bd6cd97cdf930c0161f8740713aa6399bf885574e8fc87",
+      "size_bytes": 1976,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_097.apk",
+      "index": 97,
+      "injected_rules": [
+        "AMASA-PRIVACY-004"
+      ],
+      "injected_titles": [
+        "Third-party SDKs sharing user data"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "57ed51d4b8311635736ccafbf53b37d76d0f2155242f105338bb6c7e7c85b3f6",
+      "size_bytes": 1961,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_098.apk",
+      "index": 98,
+      "injected_rules": [
+        "AMASA-PRIVACY-005"
+      ],
+      "injected_titles": [
+        "Personally identifiable information sent to analytics"
+      ],
+      "severities": [
+        "HIGH"
+      ],
+      "sha256": "5498f040b6bdee6aa77c92bb3f51a378782c336c65080b38b9aa2417a75cc904",
+      "size_bytes": 1969,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_099.apk",
+      "index": 99,
+      "injected_rules": [
+        "AMASA-PRIVACY-006"
+      ],
+      "injected_titles": [
+        "Crash reports containing personally identifiable information"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "ceef80c392167cb868f32ac743a2286fb62884a18560743c51b2104983d27770",
+      "size_bytes": 1967,
+      "synthetic": true
+    },
+    {
+      "apk": "synthetic_apk_100.apk",
+      "index": 100,
+      "injected_rules": [
+        "AMASA-PRIVACY-007"
+      ],
+      "injected_titles": [
+        "Privacy consent flow missing before data collection"
+      ],
+      "severities": [
+        "MEDIUM"
+      ],
+      "sha256": "a0cf014a5a66da3d541f3ecae2d84e5d2c738d453e0395046d0944c6046f10f7",
+      "size_bytes": 1918,
+      "synthetic": true
+    }
+  ],
+  "note": "Synthetic detector-training/evaluation fixtures, not installable apps and not real-world samples.",
+  "rules_covered": 110,
+  "synthetic": true
+}
