@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Correlation Matrix - AMASA</title>
+<style>body{margin:0;background:#060d16;color:#e8f2fb;font:13px system-ui,Arial;padding:24px}
+a{color:#19e3a2}table{width:100%;border-collapse:collapse;background:#0b1624}
+th,td{border-bottom:1px solid #1b2f47;padding:7px;text-align:left;vertical-align:top}th{color:#8fa8bf}
+.FOUND{color:#ff8b96;font-weight:700}.NOT_FOUND{color:#19e3a2}.mut{color:#8fa8bf}</style></head><body>
+<p><a href="/">← AMASA Dashboard</a> · <a href="/jobs/{{job.job_id}}/reports/report_correlation.pdf">Download correlation PDF</a></p>
+<h1>Correlation Matrix — {{job.job_id}}</h1>
+{% if job.synthetic %}<p class="mut">SYNTHETIC DEMONSTRATION DATA</p>{% endif %}
+<p class="mut">Agreement means multiple engines reported a corresponding finding; it does not
+establish a verified vulnerability. Ambiguous evidence matches are flagged separately.</p>
+<table><tr><th>Rule</th><th>Title</th><th>JADX</th><th>Apktool</th><th>Androguard</th>
+<th>Agreement</th><th>Evidence</th><th>References / limitations</th></tr>
+{% for r in rows %}<tr><td>{{r.rule_id}}</td><td>{{r.title}}</td>
+<td class="{{r.statuses.jadx}}">{{r.statuses.jadx}}</td>
+<td class="{{r.statuses.apktool}}">{{r.statuses.apktool}}</td>
+<td class="{{r.statuses.androguard}}">{{r.statuses.androguard}}</td>
+<td>{{r.classification}}</td><td>{{r.evidence_agreement}}</td>
+<td>{{r.evidence_refs}}<br><span class="mut">{{r.ambiguous_matches|join(' ')}} {{r.limitations|join(' ')}}</span></td></tr>
+{% endfor %}</table></body></html>
