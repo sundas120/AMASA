@@ -1,0 +1,268 @@
+"""Flask integration (P5): dashboard + job/engine/correlation/report routes.
+
+Existing public routes are preserved in spirit (this scaffold had none to
+preserve — see docs/P0_AUDIT.md). Job IDs are strictly validated, report
+downloads are whitelisted to the four generated PDFs, and an optional
+AMASA_API_TOKEN protects writes/downloads when deployed.
+"""
+from __future__ import annotations
+
+import os
+from collections import Counter
+from pathlib import Path
+
+from flask import (Flask, abort, jsonify, redirect, render_template,
+                   request, send_file, url_for)
+
+from .apk_scan import MAX_APK_BYTES, analyze_apk
+from .catalog import catalog_metadata, get_catalog
+from .correlation import correlate, correlation_statistics
+from .demo import DEMO_COMPONENTS, DEMO_JOB_ID, DEMO_PERMISSIONS, DEMO_TREND, build_demo_job
+from .engines import detector_coverage
+from .evaluation import research_gap_summary
+from .models import ENGINE_LABELS, ENGINES, Job, ResultStatus, SEVERITIES
+from .redaction import redact
+from .reports import REPORT_FILES
+from .storage import JobStore
+
+_SEVERITY_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
+_SEVERITY_ORDER = {s: i for i, s in enumerate(SEVERITIES)}
+
+
+def dashboard_context(job: Job) -> dict:
+    catalog = {r.rule_id: r for r in get_catalog()}
+    rows = correlate(job)
+    stats = correlation_statistics(job, rows)
+    found_rows = [r for r in rows
+                  if any(s == ResultStatus.FOUND for s in r.statuses.values())]
+    severity_counts = Counter(r.rule.severity for r in found_rows)
+    penalty = sum(_SEVERITY_WEIGHT[r.rule.severity] for r in found_rows)
+    max_penalty = sum(_SEVERITY_WEIGHT[r.severity] for r in catalog.values()) or 1
+    health = max(0, min(100, round(100 * (1 - penalty / max_penalty))))
+    grade = ("A" if health >= 90 else "B+" if health >= 80 else "B" if health >= 70
+              else "C" if health >= 55 else "D")
+
+    applicable = sum(v["applicable_rules"] for v in stats["per_engine"].values())
+    completed = sum(v["evaluated_completed"] for v in stats["per_engine"].values())
+    compliance = round(100 * completed / applicable, 1) if applicable else 0.0
+
+    categories: dict[str, dict] = {}
+    for row in rows:
+        cat = categories.setdefault(row.rule.category, {"total": 0, "clean": 0})
+        cat["total"] += 1
+        if row.classification.value == "NO_FINDING":
+            cat["clean"] += 1
+    masvs = [{"name": f"MASVS-{cat}",
+              "pct": round(100 * v["clean"] / v["total"]) if v["total"] else 0}
+             for cat, v in sorted(categories.items())]
+
+    findings = []
+    for row in sorted(found_rows, key=lambda r: (_SEVERITY_ORDER[r.rule.severity],
+                                                  r.rule.rule_id))[:12]:
+        engines_found = [ENGINE_LABELS[e] for e in ENGINES
+                         if row.statuses[e] == ResultStatus.FOUND]
+        location = next((refs[0] for refs in row.evidence_refs.values() if refs), "-")
+        findings.append({
+            "rule_id": row.rule.rule_id, "title": row.rule.title,
+            "engines": "+".join(engines_found), "severity": row.rule.severity,
+            "location": location, "masvs": row.rule.masvs or "-",
+            "status": row.classification.value.replace("_", " "),
+        })
+
+    trend = DEMO_TREND if job.synthetic else []
+    trend_points = ""
+    if trend:
+        max_v = max(t["findings"] for t in trend)
+        trend_points = " ".join(
+            f"{20 + i * 52},{150 - int(125 * t['findings'] / max_v)}"
+            for i, t in enumerate(trend))
+
+    total_components = sum(DEMO_COMPONENTS.values()) or 1
+    donut_parts, acc, colors = [], 0.0, ["#19e3a2", "#2ea8ff", "#ffb02e", "#5b6b7c"]
+    for (name, count), color in zip(DEMO_COMPONENTS.items(), colors):
+        pct = 100 * count / total_components
+        donut_parts.append(f"{color} {acc:.1f}% {acc + pct:.1f}%")
+        acc += pct
+
+    return {
+        "job": job, "stats": stats, "health": health, "grade": grade,
+        "severity_counts": {s: severity_counts.get(s, 0) for s in SEVERITIES},
+        "total_findings": len(found_rows), "compliance": compliance,
+        "masvs": masvs, "findings": findings, "trend": trend,
+        "trend_points": trend_points, "components": DEMO_COMPONENTS,
+        "permissions": DEMO_PERMISSIONS,
+        "donut_gradient": ", ".join(donut_parts),
+        "catalog_total": len(catalog),
+        "report_files": REPORT_FILES,
+    }
+
+
+def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> Flask:
+    app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = MAX_APK_BYTES
+    root = Path(store_root or os.environ.get(
+        "AMASA_DATA_DIR", Path(__file__).resolve().parent.parent / "data" / "jobs"))
+    store = JobStore(root)
+    app.config["AMASA_STORE"] = store
+    if seed_demo and not store.exists(DEMO_JOB_ID):
+        store.save(build_demo_job())
+
+    def require_token() -> None:
+        token = os.environ.get("AMASA_API_TOKEN")
+        if token and request.headers.get("X-AMASA-Token") != token:
+            abort(401, description="Missing or invalid X-AMASA-Token")
+
+    def load_or_404(job_id: str) -> Job:
+        try:
+            return store.load(job_id)
+        except (FileNotFoundError, ValueError):
+            abort(404, description=f"No such job: {job_id}")
+
+    @app.get("/healthz")
+    def healthz():
+        return jsonify(status="ok", catalog_rules=catalog_metadata()["total_rules"],
+                       detectors=detector_coverage())
+
+    @app.get("/")
+    def dashboard():
+        job = load_or_404(request.args.get("job", DEMO_JOB_ID))
+        return render_template("dashboard.html", **dashboard_context(job))
+
+    @app.get("/jobs/<job_id>")
+    def job_status(job_id: str):
+        job = load_or_404(job_id)
+        return render_template("dashboard.html", **dashboard_context(job))
+
+    @app.get("/api/jobs")
+    def api_jobs():
+        return jsonify(jobs=store.list_jobs())
+
+    @app.get("/api/jobs/<job_id>")
+    def api_job(job_id: str):
+        job = load_or_404(job_id)
+        data = job.to_dict()
+        data["statistics"] = correlation_statistics(job)
+        return jsonify(data)
+
+    @app.post("/api/jobs/demo")
+    def api_create_demo():
+        require_token()
+        job = build_demo_job()
+        store.save(job)
+        return jsonify(job_id=job.job_id, synthetic=True), 201
+
+    def _scan_uploaded_apk():
+        require_token()
+        upload = request.files.get("apk")
+        if upload is None or not upload.filename:
+            abort(400, description="Choose an .apk file to upload")
+        if not upload.filename.lower().endswith(".apk"):
+            abort(400, description="File must end with .apk")
+        try:
+            job = analyze_apk(upload.read(), upload.filename)
+        except ValueError as exc:
+            abort(400, description=str(exc))
+        store.save(job)  # also generates the 4 PDF reports
+        return job
+
+    @app.post("/upload")
+    def upload_apk():
+        """Browser upload: scan a real APK, then open its dashboard."""
+        job = _scan_uploaded_apk()
+        return redirect(url_for("job_status", job_id=job.job_id))
+
+    @app.post("/api/jobs/upload")
+    def api_upload_apk():
+        job = _scan_uploaded_apk()
+        found = sum(1 for r in job.results
+                    if r.status == ResultStatus.FOUND)
+        return jsonify(job_id=job.job_id, apk_name=job.apk_name,
+                       package=job.package, synthetic=False,
+                       engine_versions=job.engine_versions,
+                       found_results=found,
+                       dashboard=f"/jobs/{job.job_id}",
+                       reports=list(REPORT_FILES.values())), 201
+
+    @app.post("/api/jobs")
+    def api_import_job():
+        """Import normalized engine results (existing analyzer integration)."""
+        require_token()
+        payload = request.get_json(force=True, silent=True)
+        if not payload:
+            abort(400, description="JSON job payload required")
+        try:
+            job = Job.from_dict(payload)
+        except Exception as exc:
+            abort(400, description=f"Invalid job payload: {exc}")
+        store.save(job)
+        return jsonify(job_id=job.job_id,
+                       reports=list(REPORT_FILES.values())), 201
+
+    @app.get("/jobs/<job_id>/engines")
+    def engine_summaries(job_id: str):
+        job = load_or_404(job_id)
+        stats = correlation_statistics(job)
+        return render_template("simple.html", title=f"Engine summaries - {job_id}",
+                               job=job, payload=stats["per_engine"])
+
+    @app.get("/api/jobs/<job_id>/engines")
+    def api_engine_summaries(job_id: str):
+        job = load_or_404(job_id)
+        return jsonify(correlation_statistics(job)["per_engine"])
+
+    @app.get("/jobs/<job_id>/correlation")
+    def correlation_page(job_id: str):
+        job = load_or_404(job_id)
+        rows = [r.to_dict() for r in correlate(job)]
+        return render_template("correlation.html", job=job, rows=rows,
+                               stats=correlation_statistics(job))
+
+    @app.get("/api/jobs/<job_id>/correlation")
+    def api_correlation(job_id: str):
+        job = load_or_404(job_id)
+        return jsonify(rows=[r.to_dict() for r in correlate(job)],
+                       statistics=correlation_statistics(job))
+
+    @app.get("/jobs/<job_id>/reports/<report_name>")
+    def download_report(job_id: str, report_name: str):
+        require_token()
+        if report_name not in REPORT_FILES.values():
+            abort(404, description="Unknown report")
+        load_or_404(job_id)
+        path = store.report_path(job_id, report_name)
+        return send_file(path, as_attachment=True, download_name=report_name,
+                         mimetype="application/pdf")
+
+    @app.get("/catalog")
+    def catalog_page():
+        return render_template("catalog.html", metadata=catalog_metadata(),
+                               rules=get_catalog())
+
+    @app.get("/api/catalog")
+    def api_catalog():
+        return jsonify(metadata=catalog_metadata(),
+                       rules=[r.to_dict() for r in get_catalog()])
+
+    @app.get("/jobs/<job_id>/evaluation")
+    def evaluation_page(job_id: str):
+        job = load_or_404(job_id)
+        summary = research_gap_summary(job)
+        return render_template("simple.html", title=f"Research-gap evaluation - {job_id}",
+                               job=job, payload={
+                                   k: {"title": v.get("title"), "status": v.get("status"),
+                                       "reason": v.get("reason", "")}
+                                   for k, v in summary.items() if isinstance(v, dict)})
+
+    @app.get("/api/jobs/<job_id>/evaluation")
+    def api_evaluation(job_id: str):
+        job = load_or_404(job_id)
+        return jsonify(research_gap_summary(job))
+
+    @app.errorhandler(404)
+    def not_found(err):
+        if request.path.startswith("/api/"):
+            return jsonify(error=str(err)), 404
+        return err
+
+    app.jinja_env.filters["redact"] = redact
+    return app
