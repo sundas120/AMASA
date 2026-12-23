@@ -1,0 +1,2290 @@
+{
+  "any_engine_confusion_metrics": {
+    "accuracy": 0.9988181818181818,
+    "confusion_matrix": {
+      "fn": 0,
+      "fp": 13,
+      "tn": 10877,
+      "tp": 110
+    },
+    "excluded_predicted_only": 0,
+    "excluded_truth_only": 0,
+    "f1": 0.944206008583691,
+    "false_positive_rate": 0.0011937557392102847,
+    "precision": 0.8943089430894309,
+    "recall": 1.0,
+    "scored_rules": 11000
+  },
+  "apk_count": 100,
+  "cross_fire_extra_findings": {
+    "AMASA-AUTH-005": 2,
+    "AMASA-CODE-017": 1,
+    "AMASA-NETWORK-008": 1,
+    "AMASA-NETWORK-014": 1,
+    "AMASA-PRIVACY-003": 1,
+    "AMASA-RESILIENCE-007": 5,
+    "AMASA-STORAGE-007": 1,
+    "AMASA-STORAGE-011": 1
+  },
+  "cross_fire_note": "Extra findings are overlapping indicators: one injected snippet legitimately matching a second rule, counted honestly against precision.",
+  "dataset": "AMASA synthetic labelled APK dataset",
+  "detected_vulnerabilities": 110,
+  "detection_by_category": {
+    "AUTH": {
+      "detected": 13,
+      "injected": 13
+    },
+    "CODE": {
+      "detected": 18,
+      "injected": 18
+    },
+    "CRYPTO": {
+      "detected": 15,
+      "injected": 15
+    },
+    "NETWORK": {
+      "detected": 16,
+      "injected": 16
+    },
+    "PLATFORM": {
+      "detected": 17,
+      "injected": 17
+    },
+    "PRIVACY": {
+      "detected": 8,
+      "injected": 8
+    },
+    "RESILIENCE": {
+      "detected": 8,
+      "injected": 8
+    },
+    "STORAGE": {
+      "detected": 15,
+      "injected": 15
+    }
+  },
+  "injected_detection_rate": 1.0,
+  "injected_vulnerabilities": 110,
+  "missed": [],
+  "per_apk": [
+    {
+      "apk": "synthetic_apk_001.apk",
+      "detected_rules": [
+        "AMASA-STORAGE-001",
+        "AMASA-STORAGE-015"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-STORAGE-001",
+          "AMASA-STORAGE-015"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-001"
+        ],
+        "jadx": [
+          "AMASA-STORAGE-001",
+          "AMASA-STORAGE-015"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-STORAGE-001",
+        "AMASA-STORAGE-015"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_002.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-015",
+        "AMASA-STORAGE-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-015",
+          "AMASA-STORAGE-002"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-002"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-015",
+          "AMASA-STORAGE-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-015",
+        "AMASA-STORAGE-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_003.apk",
+      "detected_rules": [
+        "AMASA-AUTH-013",
+        "AMASA-STORAGE-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-013",
+          "AMASA-STORAGE-003"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-003"
+        ],
+        "jadx": [
+          "AMASA-AUTH-013",
+          "AMASA-STORAGE-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-013",
+        "AMASA-STORAGE-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_004.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-015",
+        "AMASA-STORAGE-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-015",
+          "AMASA-STORAGE-004"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-015",
+          "AMASA-STORAGE-004"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-015",
+          "AMASA-STORAGE-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-015",
+        "AMASA-STORAGE-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_005.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-017",
+        "AMASA-STORAGE-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-017",
+          "AMASA-STORAGE-005"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-017",
+          "AMASA-STORAGE-005"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-017",
+          "AMASA-STORAGE-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-017",
+        "AMASA-STORAGE-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_006.apk",
+      "detected_rules": [
+        "AMASA-CODE-017",
+        "AMASA-STORAGE-006"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-NETWORK-014",
+        "AMASA-RESILIENCE-007"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-017",
+          "AMASA-NETWORK-014",
+          "AMASA-RESILIENCE-007",
+          "AMASA-STORAGE-006"
+        ],
+        "apktool": [
+          "AMASA-CODE-017",
+          "AMASA-NETWORK-014",
+          "AMASA-RESILIENCE-007",
+          "AMASA-STORAGE-006"
+        ],
+        "jadx": [
+          "AMASA-CODE-017",
+          "AMASA-NETWORK-014",
+          "AMASA-RESILIENCE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-017",
+        "AMASA-STORAGE-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_007.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-008",
+        "AMASA-STORAGE-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-008",
+          "AMASA-STORAGE-007"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-007"
+        ],
+        "jadx": [
+          "AMASA-RESILIENCE-008",
+          "AMASA-STORAGE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-008",
+        "AMASA-STORAGE-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_008.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-008",
+        "AMASA-STORAGE-008"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-008",
+          "AMASA-STORAGE-008"
+        ],
+        "apktool": [
+          "AMASA-PRIVACY-008"
+        ],
+        "jadx": [
+          "AMASA-PRIVACY-008",
+          "AMASA-STORAGE-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-008",
+        "AMASA-STORAGE-008"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_009.apk",
+      "detected_rules": [
+        "AMASA-CODE-018",
+        "AMASA-STORAGE-009"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-018",
+          "AMASA-STORAGE-009"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-018",
+          "AMASA-STORAGE-009"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-018",
+        "AMASA-STORAGE-009"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_010.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-016",
+        "AMASA-STORAGE-010"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-016",
+          "AMASA-STORAGE-010"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-NETWORK-016",
+          "AMASA-STORAGE-010"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-016",
+        "AMASA-STORAGE-010"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_011.apk",
+      "detected_rules": [
+        "AMASA-STORAGE-011"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-STORAGE-011"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-011"
+        ],
+        "jadx": [
+          "AMASA-STORAGE-011"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-STORAGE-011"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_012.apk",
+      "detected_rules": [
+        "AMASA-STORAGE-012"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-STORAGE-012"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-012"
+        ],
+        "jadx": [
+          "AMASA-STORAGE-012"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-STORAGE-012"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_013.apk",
+      "detected_rules": [
+        "AMASA-STORAGE-013"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-AUTH-005",
+        "AMASA-RESILIENCE-007"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-005",
+          "AMASA-RESILIENCE-007",
+          "AMASA-STORAGE-013"
+        ],
+        "apktool": [
+          "AMASA-AUTH-005",
+          "AMASA-RESILIENCE-007",
+          "AMASA-STORAGE-013"
+        ],
+        "jadx": [
+          "AMASA-AUTH-005",
+          "AMASA-RESILIENCE-007",
+          "AMASA-STORAGE-013"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-STORAGE-013"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_014.apk",
+      "detected_rules": [
+        "AMASA-STORAGE-014"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-STORAGE-014"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-STORAGE-014"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-STORAGE-014"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_015.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-001"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-001"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_016.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-002"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-002"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_017.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-003"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-003"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_018.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-004"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-004"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_019.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-005"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-005"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_020.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-006"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-006"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-006"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-006"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_021.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-007"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-007"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_022.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-008"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-008"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CRYPTO-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-008"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_023.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-009"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-009"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CRYPTO-009"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-009"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_024.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-010"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-010"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CRYPTO-010"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-010"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_025.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-011"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-011"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CRYPTO-011"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-011"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_026.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-012"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-AUTH-005",
+        "AMASA-RESILIENCE-007"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-005",
+          "AMASA-CRYPTO-012",
+          "AMASA-RESILIENCE-007"
+        ],
+        "apktool": [
+          "AMASA-AUTH-005",
+          "AMASA-CRYPTO-012",
+          "AMASA-RESILIENCE-007"
+        ],
+        "jadx": [
+          "AMASA-AUTH-005",
+          "AMASA-CRYPTO-012",
+          "AMASA-RESILIENCE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-012"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_027.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-013"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-013"
+        ],
+        "apktool": [
+          "AMASA-CRYPTO-013"
+        ],
+        "jadx": [
+          "AMASA-CRYPTO-013"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-013"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_028.apk",
+      "detected_rules": [
+        "AMASA-CRYPTO-014"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CRYPTO-014"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CRYPTO-014"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CRYPTO-014"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_029.apk",
+      "detected_rules": [
+        "AMASA-AUTH-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-001"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_030.apk",
+      "detected_rules": [
+        "AMASA-AUTH-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-002"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_031.apk",
+      "detected_rules": [
+        "AMASA-AUTH-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-003"
+        ],
+        "apktool": [
+          "AMASA-AUTH-003"
+        ],
+        "jadx": [
+          "AMASA-AUTH-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_032.apk",
+      "detected_rules": [
+        "AMASA-AUTH-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-004"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_033.apk",
+      "detected_rules": [
+        "AMASA-AUTH-005"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-RESILIENCE-007"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-005",
+          "AMASA-RESILIENCE-007"
+        ],
+        "apktool": [
+          "AMASA-AUTH-005",
+          "AMASA-RESILIENCE-007"
+        ],
+        "jadx": [
+          "AMASA-AUTH-005",
+          "AMASA-RESILIENCE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_034.apk",
+      "detected_rules": [
+        "AMASA-AUTH-006"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-006"
+        ],
+        "apktool": [
+          "AMASA-AUTH-006"
+        ],
+        "jadx": [
+          "AMASA-AUTH-006"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_035.apk",
+      "detected_rules": [
+        "AMASA-AUTH-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-007"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_036.apk",
+      "detected_rules": [
+        "AMASA-AUTH-008"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-008"
+        ],
+        "apktool": [
+          "AMASA-AUTH-008"
+        ],
+        "jadx": [
+          "AMASA-AUTH-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-008"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_037.apk",
+      "detected_rules": [
+        "AMASA-AUTH-009"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-009"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-009"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-009"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_038.apk",
+      "detected_rules": [
+        "AMASA-AUTH-010"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-010"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-010"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-010"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_039.apk",
+      "detected_rules": [
+        "AMASA-AUTH-011"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-011"
+        ],
+        "apktool": [
+          "AMASA-AUTH-011"
+        ],
+        "jadx": [
+          "AMASA-AUTH-011"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-011"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_040.apk",
+      "detected_rules": [
+        "AMASA-AUTH-012"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-AUTH-012"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-AUTH-012"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-AUTH-012"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_041.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-001"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-001"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_042.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-002"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-002"
+        ],
+        "jadx": []
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_043.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-003"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-003"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_044.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-004"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-004"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_045.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-005"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-005"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_046.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-006"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-NETWORK-008"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-006",
+          "AMASA-NETWORK-008"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-NETWORK-006",
+          "AMASA-NETWORK-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_047.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-007"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-007"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_048.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-008"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-008"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-NETWORK-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-008"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_049.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-009"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-009"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-009"
+        ],
+        "jadx": []
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-009"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_050.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-010"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-STORAGE-007"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-010",
+          "AMASA-STORAGE-007"
+        ],
+        "apktool": [
+          "AMASA-STORAGE-007"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-010",
+          "AMASA-STORAGE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-010"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_051.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-011"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-011"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-011"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-011"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-011"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_052.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-012"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-012"
+        ],
+        "apktool": [
+          "AMASA-NETWORK-012"
+        ],
+        "jadx": [
+          "AMASA-NETWORK-012"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-012"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_053.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-013"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-NETWORK-013"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-NETWORK-013"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-013"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_054.apk",
+      "detected_rules": [
+        "AMASA-NETWORK-014"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-CODE-017",
+        "AMASA-RESILIENCE-007"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-017",
+          "AMASA-NETWORK-014",
+          "AMASA-RESILIENCE-007"
+        ],
+        "apktool": [
+          "AMASA-CODE-017",
+          "AMASA-NETWORK-014",
+          "AMASA-RESILIENCE-007"
+        ],
+        "jadx": [
+          "AMASA-CODE-017",
+          "AMASA-NETWORK-014",
+          "AMASA-RESILIENCE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-NETWORK-014"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_055.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-001"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-001"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_056.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-002"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-002"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_057.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-003"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-003"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_058.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-004"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-004"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_059.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-005"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_060.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-006"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-006"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-006"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_061.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-007"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-007"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_062.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-008"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-008"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-008"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_063.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-009"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-009"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-009"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-009"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_064.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-010"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-010"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-010"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-010"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_065.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-011"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-011"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-011"
+        ],
+        "jadx": []
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-011"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_066.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-012"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-PRIVACY-003"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-012",
+          "AMASA-PRIVACY-003"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-012",
+          "AMASA-PRIVACY-003"
+        ],
+        "jadx": [
+          "AMASA-PRIVACY-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-012"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_067.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-013"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-013"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-013"
+        ],
+        "jadx": []
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-013"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_068.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-014"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-014"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-014"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-014"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_069.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-015"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-015"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PLATFORM-015"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-015"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_070.apk",
+      "detected_rules": [
+        "AMASA-PLATFORM-016"
+      ],
+      "extra_findings_cross_fire": [
+        "AMASA-STORAGE-011"
+      ],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PLATFORM-016",
+          "AMASA-STORAGE-011"
+        ],
+        "apktool": [
+          "AMASA-PLATFORM-016",
+          "AMASA-STORAGE-011"
+        ],
+        "jadx": [
+          "AMASA-PLATFORM-016",
+          "AMASA-STORAGE-011"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PLATFORM-016"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_071.apk",
+      "detected_rules": [
+        "AMASA-CODE-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-001"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_072.apk",
+      "detected_rules": [
+        "AMASA-CODE-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-002"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_073.apk",
+      "detected_rules": [
+        "AMASA-CODE-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-003"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_074.apk",
+      "detected_rules": [
+        "AMASA-CODE-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-004"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_075.apk",
+      "detected_rules": [
+        "AMASA-CODE-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-005"
+        ],
+        "apktool": [
+          "AMASA-CODE-005"
+        ],
+        "jadx": [
+          "AMASA-CODE-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_076.apk",
+      "detected_rules": [
+        "AMASA-CODE-006"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-006"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-006"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_077.apk",
+      "detected_rules": [
+        "AMASA-CODE-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-007"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_078.apk",
+      "detected_rules": [
+        "AMASA-CODE-008"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-008"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-008"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-008"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_079.apk",
+      "detected_rules": [
+        "AMASA-CODE-009"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-009"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-009"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-009"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_080.apk",
+      "detected_rules": [
+        "AMASA-CODE-010"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-010"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-010"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-010"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_081.apk",
+      "detected_rules": [
+        "AMASA-CODE-011"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-011"
+        ],
+        "apktool": [
+          "AMASA-CODE-011"
+        ],
+        "jadx": []
+      },
+      "injected_rules": [
+        "AMASA-CODE-011"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_082.apk",
+      "detected_rules": [
+        "AMASA-CODE-012"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-012"
+        ],
+        "apktool": [
+          "AMASA-CODE-012"
+        ],
+        "jadx": [
+          "AMASA-CODE-012"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-012"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_083.apk",
+      "detected_rules": [
+        "AMASA-CODE-013"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-013"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-013"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-013"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_084.apk",
+      "detected_rules": [
+        "AMASA-CODE-014"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-014"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-CODE-014"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-014"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_085.apk",
+      "detected_rules": [
+        "AMASA-CODE-015"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-015"
+        ],
+        "apktool": [
+          "AMASA-CODE-015"
+        ],
+        "jadx": []
+      },
+      "injected_rules": [
+        "AMASA-CODE-015"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_086.apk",
+      "detected_rules": [
+        "AMASA-CODE-016"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-CODE-016"
+        ],
+        "apktool": [
+          "AMASA-CODE-016"
+        ],
+        "jadx": [
+          "AMASA-CODE-016"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-CODE-016"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_087.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-001"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-RESILIENCE-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_088.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-002"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-RESILIENCE-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_089.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-003"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-RESILIENCE-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_090.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-004"
+        ],
+        "apktool": [
+          "AMASA-RESILIENCE-004"
+        ],
+        "jadx": [
+          "AMASA-RESILIENCE-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_091.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-005"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-RESILIENCE-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_092.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-006"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-006"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-RESILIENCE-006"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_093.apk",
+      "detected_rules": [
+        "AMASA-RESILIENCE-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-RESILIENCE-007"
+        ],
+        "apktool": [
+          "AMASA-RESILIENCE-007"
+        ],
+        "jadx": [
+          "AMASA-RESILIENCE-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-RESILIENCE-007"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_094.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-001"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-001"
+        ],
+        "apktool": [
+          "AMASA-PRIVACY-001"
+        ],
+        "jadx": [
+          "AMASA-PRIVACY-001"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-001"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_095.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-002"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-002"
+        ],
+        "apktool": [
+          "AMASA-PRIVACY-002"
+        ],
+        "jadx": [
+          "AMASA-PRIVACY-002"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-002"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_096.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-003"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-003"
+        ],
+        "apktool": [
+          "AMASA-PRIVACY-003"
+        ],
+        "jadx": [
+          "AMASA-PRIVACY-003"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-003"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_097.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-004"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-004"
+        ],
+        "apktool": [
+          "AMASA-PRIVACY-004"
+        ],
+        "jadx": [
+          "AMASA-PRIVACY-004"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-004"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_098.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-005"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-005"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PRIVACY-005"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-005"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_099.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-006"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-006"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PRIVACY-006"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-006"
+      ],
+      "missed_rules": []
+    },
+    {
+      "apk": "synthetic_apk_100.apk",
+      "detected_rules": [
+        "AMASA-PRIVACY-007"
+      ],
+      "extra_findings_cross_fire": [],
+      "found_by_engine": {
+        "androguard": [
+          "AMASA-PRIVACY-007"
+        ],
+        "apktool": [],
+        "jadx": [
+          "AMASA-PRIVACY-007"
+        ]
+      },
+      "injected_rules": [
+        "AMASA-PRIVACY-007"
+      ],
+      "missed_rules": []
+    }
+  ],
+  "per_engine_detection": {
+    "androguard": {
+      "detected": 110,
+      "injected_applicable": 110,
+      "rate": 1.0
+    },
+    "apktool": {
+      "detected": 58,
+      "injected_applicable": 58,
+      "rate": 1.0
+    },
+    "jadx": {
+      "detected": 102,
+      "injected_applicable": 102,
+      "rate": 1.0
+    }
+  },
+  "rules_covered": 110,
+  "synthetic": true
+}
