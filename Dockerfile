@@ -11,7 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -s /opt/jadx/bin/jadx /usr/local/bin/jadx \
     && rm /tmp/jadx.zip \
     && apt-get purge -y curl unzip \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && command -v jadx && command -v apktool && command -v java
 
 WORKDIR /app
 COPY requirements.txt .
@@ -23,9 +24,10 @@ COPY amasa-project.tar.gz.b64.part* ./
 RUN if ls amasa-project.tar.gz.b64.part* >/dev/null 2>&1; then cat amasa-project.tar.gz.b64.part* | base64 -d | tar -xzf -; fi
 COPY . .
 
-# Cap the JVM heap (JADX/Apktool) so scans fit small free instances
-# such as Render Free (512 MB RAM); larger hosts can override this.
+# JADX OOM-killed a real 7 MB APK at -Xmx256m on Railway (2026-12-24
+# AndroGoat scan: died at 47%). 1 GB heap + limited JADX threads fits
+# Railway trial RAM; smaller hosts can override JAVA_TOOL_OPTIONS.
 ENV HOST=0.0.0.0 PORT=7860 AMASA_DATA_DIR=/tmp/amasa-jobs \
-    JAVA_TOOL_OPTIONS="-Xmx256m"
+    JAVA_TOOL_OPTIONS="-Xmx1024m"
 EXPOSE 7860
 CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-7860} --workers 1 --threads 4 --timeout 600 app:app"]
