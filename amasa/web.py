@@ -78,7 +78,7 @@ def dashboard_context(job: Job) -> dict:
             for i, t in enumerate(trend))
 
     total_components = sum(DEMO_COMPONENTS.values()) or 1
-    donut_parts, acc, colors = [], 0.0, ["#19e3a2", "#2ea8ff", "#ffb02e", "#5b6b7c"]
+    donut_parts, acc, colors = [], 0.0, ["#33566e", "#7fa3a1", "#b7c3cf", "#4a5a6a"]
     for (name, count), color in zip(DEMO_COMPONENTS.items(), colors):
         pct = 100 * count / total_components
         donut_parts.append(f"{color} {acc:.1f}% {acc + pct:.1f}%")
