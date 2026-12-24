@@ -10,7 +10,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && unzip -q /tmp/jadx.zip -d /opt/jadx \
     && ln -s /opt/jadx/bin/jadx /usr/local/bin/jadx \
     && rm /tmp/jadx.zip \
-    && apt-get purge -y curl unzip \
     && rm -rf /var/lib/apt/lists/* \
     && command -v jadx && command -v apktool && command -v java
 
