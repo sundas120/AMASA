@@ -23,6 +23,7 @@ from .evaluation import research_gap_summary
 from .models import ENGINE_LABELS, ENGINES, Job, ResultStatus, SEVERITIES
 from .redaction import redact
 from .reports import REPORT_FILES
+from .risk import compute_risk
 from .storage import JobStore
 
 _SEVERITY_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
@@ -94,6 +95,7 @@ def dashboard_context(job: Job) -> dict:
         "donut_gradient": ", ".join(donut_parts),
         "catalog_total": len(catalog),
         "report_files": REPORT_FILES,
+        "risk": job.raw_outputs.get("risk_engine") or compute_risk(job),
     }
 
 
@@ -150,6 +152,11 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         data = job.to_dict()
         data["statistics"] = correlation_statistics(job)
         return jsonify(data)
+
+    @app.get("/api/jobs/<job_id>/risk")
+    def api_job_risk(job_id: str):
+        job = load_or_404(job_id)
+        return jsonify(job.raw_outputs.get("risk_engine") or compute_risk(job))
 
     @app.post("/api/jobs/demo")
     def api_create_demo():
