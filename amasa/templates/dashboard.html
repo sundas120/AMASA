@@ -88,7 +88,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       <div class="pipeline">
         <div class="step">JADX<br>Decompile</div><div class="step">Apktool<br>Manifest/Smali</div>
         <div class="step">Androguard<br>DEX Analysis</div><div class="step">Normalization<br>Shared Catalog</div>
-        <div class="step">Correlation<br>Agreement Stats</div><div class="step pending">AI Remediation<br>Future / Offline</div>
+        <div class="step">Risk Engine<br>EPSS·SSVC·CVSS</div><div class="step">Correlation<br>Agreement Stats</div><div class="step pending">AI Remediation<br>Future / Offline</div>
       </div></div>
     <div class="card" id="reports">
       <form method="post" action="/upload" enctype="multipart/form-data">
@@ -132,6 +132,19 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       </div></div>
   </section>
 
+  <section class="row" style="grid-template-columns:1fr">
+    <div class="card"><h3>Risk Engine — EPSS · SSVC · LEV · DREAD · CVSS</h3>
+      <div class="mut">Job risk score <b>{{risk.job_risk_score}}/100</b> · {{risk.findings_scored}} findings scored ·
+      SSVC: <b>Act {{risk.ssvc_actions.Act}}</b> · Attend {{risk.ssvc_actions.Attend}} · Track {{risk.ssvc_actions.Track}} ·
+      Max CVSS {{risk.max_cvss}} · Max EPSS estimate {{risk.max_epss_estimate}}</div>
+      <table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>Composite risk</th></tr>
+      {% for f in risk.findings[:10] %}<tr><td class="mono">{{f.rule_id}}</td><td>{{f.severity}}</td>
+      <td>{{f.cvss_score}}</td><td>{{f.epss_estimate}}</td><td>{{f.lev_estimate}}</td>
+      <td>{{f.dread.average}}</td><td><b>{{f.ssvc.action}}</b></td><td>{{f.composite_risk}}</td></tr>{% endfor %}
+      </table>
+      <div class="mut">EPSS/LEV are deterministic local estimates (no CVE feed, no trained model). Full risk data: /api/jobs/{{job.job_id}}/risk</div>
+    </div>
+  </section>
   <section class="row r-low">
     <div class="card"><h3>Mobile Component Attack Surface &amp; Permissions</h3>
       <div style="display:grid;grid-template-columns:150px 1fr 1.4fr;gap:16px;align-items:center">
