@@ -9,6 +9,7 @@ from .correlation import correlate, correlation_statistics
 from .models import ENGINE_LABELS, ENGINES, Job, ResultStatus, SEVERITIES
 from .pdf import LANDSCAPE, PdfDocument
 from .redaction import redact
+from .risk import compute_risk
 
 REPORT_FILES = {
     "jadx": "report_jadx.pdf",
@@ -42,6 +43,27 @@ def _job_header(doc: PdfDocument, job: Job, subtitle: str) -> None:
         ["Catalog version", catalog_metadata()["catalog_version"]],
     ]
     doc.table(["Field", "Value"], rows, col_widths=[130, 380], size=8.5)
+
+
+def _risk_section(doc: PdfDocument, job: Job) -> None:
+    risk = job.raw_outputs.get("risk_engine") or compute_risk(job)
+    doc.heading("Risk Engine (EPSS / SSVC / LEV / DREAD / CVSS)", 2)
+    doc.paragraph(
+        f"Job risk score {risk['job_risk_score']}/100 over "
+        f"{risk['findings_scored']} unique findings. SSVC actions: "
+        f"Act {risk['ssvc_actions']['Act']}, Attend {risk['ssvc_actions']['Attend']}, "
+        f"Track {risk['ssvc_actions']['Track']}. Highest CVSS estimate "
+        f"{risk['max_cvss']}, highest EPSS estimate {risk['max_epss_estimate']}. "
+        + risk["note"])
+    if risk["findings"]:
+        doc.table(
+            ["Rule", "Severity", "CVSS", "EPSS est.", "LEV est.",
+             "DREAD avg", "SSVC", "Composite"],
+            [[f["rule_id"], f["severity"], str(f["cvss_score"]),
+              str(f["epss_estimate"]), str(f["lev_estimate"]),
+              str(f["dread"]["average"]), f["ssvc"]["action"],
+              str(f["composite_risk"])] for f in risk["findings"][:30]],
+            col_widths=[150, 75, 55, 75, 75, 80, 60, 80], size=8)
 
 
 def engine_report_pdf(job: Job, engine: str) -> bytes:
@@ -146,6 +168,8 @@ def correlation_report_pdf(job: Job) -> bytes:
         f"Evidence-level matches: {stats['evidence_matched_agreements']} matched, "
         f"{stats['evidence_ambiguous_agreements']} ambiguous (same rule, unrelated "
         "locations - recorded separately below, not treated as the same finding).")
+
+    _risk_section(doc, job)
 
     doc.heading("Per-engine evaluation coverage", 2)
     doc.table(
