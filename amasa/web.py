@@ -125,8 +125,15 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/")
     def dashboard():
-        job = load_or_404(request.args.get("job", DEMO_JOB_ID))
-        return render_template("dashboard.html", **dashboard_context(job))
+        requested = request.args.get("job")
+        if requested:
+            job = load_or_404(requested)
+            return render_template("dashboard.html", **dashboard_context(job))
+        real = [j for j in store.list_jobs() if j != DEMO_JOB_ID]
+        if not real:
+            return render_template("empty.html")
+        latest = max(real, key=lambda j: (store.root / j / "job.json").stat().st_mtime)
+        return render_template("dashboard.html", **dashboard_context(load_or_404(latest)))
 
     @app.get("/jobs/<job_id>")
     def job_status(job_id: str):
