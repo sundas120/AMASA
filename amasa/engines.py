@@ -21,6 +21,7 @@ verification, and original engine output is preserved in
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -414,18 +415,32 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         return {"engine": engine, "status": "not_invoked",
                 "detail": "Androguard is a Python library; use scan_artifact_tree "
                           "on its exported artifacts or extend this adapter."}
-    binary = shutil.which(engine)
+    binary = shutil.which(engine) or next(
+        (c for c in (f"/usr/local/bin/{engine}", f"/usr/bin/{engine}",
+                     f"/bin/{engine}", f"/opt/{engine}/bin/{engine}")
+         if Path(c).exists()), None)
     if binary is None:
         return {"engine": engine, "status": "unavailable",
                 "detail": f"{engine} binary not found on PATH; rules must be "
                           "reported NOT_EVALUATED, not NOT_FOUND."}
-    cmd = ([binary, "-d", str(out_dir), str(apk_path)] if engine == "jadx"
+    threads = os.environ.get("AMASA_JADX_THREADS", "2")
+    cmd = ([binary, "-j", threads, "-d", str(out_dir), str(apk_path)] if engine == "jadx"
            else [binary, "d", "-f", "-o", str(out_dir), str(apk_path)])
     started = time.monotonic()
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        env = dict(os.environ)
+        # Railway service variables once pinned -Xmx256m and JADX OOM'd on
+        # a real APK; the analyzer sets its own heap explicitly.
+        env["JAVA_TOOL_OPTIONS"] = os.environ.get(
+            "AMASA_JAVA_HEAP", "-Xmx1024m")
+        env["PATH"] = env.get("PATH", "") + ":/usr/local/bin:/usr/bin:/bin"
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=timeout, env=env)
+        has_artifacts = any(out_dir.rglob("*"))
         return {"engine": engine,
-                "status": "completed" if proc.returncode == 0 else "engine_error",
+                "status": ("completed" if proc.returncode == 0 else
+                           "completed_partial" if has_artifacts
+                           else "engine_error"),
                 "returncode": proc.returncode,
                 "duration_seconds": round(time.monotonic() - started, 3),
                 "stdout_tail": proc.stdout[-2000:], "stderr_tail": proc.stderr[-2000:],
