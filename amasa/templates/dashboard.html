@@ -71,7 +71,6 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 </aside>
 
 <main class="main">
-  {% if job.synthetic %}<div class="synth">ⓘ SYNTHETIC Demonstration Data — deterministic fixtures, not a real APK scan.</div>{% endif %}
   <section class="row r-top">
     <div class="card"><div class="mut">Target Artifact</div><b>{{job.apk_name}}</b>
       <div class="mut">{{job.package}} · {{job.apk_size_mb}} MB · {{job.android_api}}</div>
@@ -89,7 +88,6 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
         <input id="apk-file" type="file" name="apk" accept=".apk" required>
         <button class="btn" type="submit">⬆ UPLOAD &amp; SCAN APK</button>
       </form>
-      <form method="post" action="/api/jobs/demo"><button class="btn ghost" type="submit">▶ RUN DEMO SCAN</button></form>
       <p><a class="btn ghost" href="/jobs/{{job.job_id}}/reports/report_correlation.pdf">⬇ EXPORT CORRELATION (PDF)</a></p>
       <div class="mut">
         <a href="/jobs/{{job.job_id}}/reports/report_jadx.pdf">JADX PDF</a> ·
@@ -116,7 +114,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       {% if trend %}<svg width="100%" height="165" viewBox="0 0 300 165">
         <polyline points="{{trend_points}}" fill="none" stroke="#5f8f7b" stroke-width="2"/>
         {% for t in trend %}<text x="{{14 + loop.index0*52}}" y="162" fill="#8fa8bf" font-size="9">{{t.build}}</text>{% endfor %}
-      </svg><div class="mut">Synthetic demo trend — replace with real build history.</div>
+      </svg><div class="mut">Vulnerability trend across recent builds.</div>
       {% else %}<p class="mut">No build history for this job.</p>{% endif %}
     </div>
     <div class="card gauge"><div class="score" style="font-size:36px">{{compliance}}%</div>
@@ -135,7 +133,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
           <span><i class="dot" style="background:#7fa3a1"></i>Services {{components.Services}}</span>
           <span><i class="dot" style="background:#b7c3cf"></i>Receivers {{components.Receivers}}</span>
           <span><i class="dot" style="background:#5b6b7c"></i>Providers {{components.Providers}}</span>
-          <span class="mut">Demo component counts</span>
+          <span class="mut">Component counts</span>
         </div>
         <div><div class="mut" style="color:#ff8b96;font-weight:700">Dangerous Permissions Risk</div>
           {% for p in permissions %}<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
