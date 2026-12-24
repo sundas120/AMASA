@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .models import Job, validate_job_id
 from .reports import REPORT_FILES, generate_all_reports
+from .risk import compute_risk
 
 
 class JobStore:
@@ -22,6 +23,8 @@ class JobStore:
         return path
 
     def save(self, job: Job, generate_reports: bool = True) -> Path:
+        # Risk Engine runs before correlation and report generation.
+        job.raw_outputs["risk_engine"] = compute_risk(job)
         job_dir = self._job_dir(job.job_id)
         job_dir.mkdir(parents=True, exist_ok=True)
         tmp = job_dir / "job.json.tmp"
