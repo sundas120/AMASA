@@ -216,7 +216,7 @@ def test_flask_dashboard_and_routes(client):
     assert client.get("/healthz").json["catalog_rules"] == 110
     dash = client.get("/")
     assert dash.status_code == 200
-    assert b"AMASA" in dash.data and b"SYNTHETIC" in dash.data
+    assert b"AMASA" in dash.data and b"UPLOAD" in dash.data
     assert b"SECURITY HEALTH SCORE" in dash.data
     assert client.get("/catalog").status_code == 200
     assert client.get("/api/catalog").json["metadata"]["total_rules"] == 110
