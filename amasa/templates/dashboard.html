@@ -3,51 +3,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AMASA // Automated Mobile Application Security Analyzer</title>
 <style>
-:root{--bg:#060d16;--panel:#0b1624;--panel2:#0e1c2e;--line:#1b2f47;--txt:#e8f2fb;--mut:#8fa8bf;--grn:#19e3a2;--grn2:#0bbf7e;--red:#ff4d5e;--org:#ffb02e;--yel:#ffd23e;--blu:#2ea8ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#10263d,var(--bg));color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
-a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
-.top{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:#08121f;position:sticky;top:0;z-index:5}
-.top b{letter-spacing:.06em}.top .ver{color:var(--mut);font-weight:400}
-.search{margin-left:auto;background:#0d1b2c;border:1px solid var(--line);border-radius:20px;padding:6px 14px;color:var(--mut);min-width:280px}
-.live{color:var(--grn);border:1px solid #14532d;background:#052e1b;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
-.layout{display:grid;grid-template-columns:215px 1fr;min-height:calc(100vh - 49px)}
-.side{border-right:1px solid var(--line);padding:16px 12px;background:#07111d}
-.logo{font-size:24px;font-weight:800;letter-spacing:.04em}.logo span{color:var(--grn)}
-.logo small{display:block;font-size:10px;color:var(--mut);letter-spacing:.18em;font-weight:600}
-.nav{margin-top:22px;display:grid;gap:4px}.nav a{color:#c7d8e8;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between}
-.nav a.active{background:#12283f;color:#fff}.badge{font-size:10px;border-radius:10px;padding:1px 7px;background:#123524;color:var(--grn)}
-.badge.red{background:#3d1220;color:#ff8b96}.vip{margin-top:26px;border:1px solid #14532d;background:#06281a;border-radius:10px;padding:12px;color:var(--grn);font-weight:700}
-.vip small{display:block;color:var(--mut);font-weight:500}.user{margin-top:16px;color:var(--mut);font-size:12px}
-.main{padding:16px;display:grid;gap:14px;align-content:start}
+:root{--bg:#f3f6fa;--panel:#ffffff;--panel2:#ffffff;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--grn:#0e9f6e;--grn2:#0b7a55;--red:#d92d20;--org:#dc6803;--yel:#b54708;--blu:#175cd3;--navy:#0a1626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--grn2);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+.top b{letter-spacing:.03em;color:var(--txt)}.top .ver{color:var(--mut);font-weight:400}
+.search{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 14px;color:var(--mut);min-width:300px}
+.live{color:var(--grn2);border:1px solid #a6f4c5;background:#ecfdf3;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 53px)}
+.side{padding:18px 14px;background:linear-gradient(180deg,#0d1d33,var(--navy));color:#dbe7f5}
+.logo{font-size:23px;font-weight:800;letter-spacing:.03em;color:#fff}.logo span{color:#2ee6a8}
+.logo small{display:block;font-size:9.5px;color:#8fa8bf;letter-spacing:.16em;font-weight:600;margin-top:2px}
+.nav{margin-top:24px;display:grid;gap:3px}.nav a{color:#c7d8e8;padding:9px 11px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+.nav a:hover{background:#14283f;text-decoration:none}.nav a.active{background:#1a3350;color:#fff}
+.badge{font-size:10px;border-radius:10px;padding:1px 7px;background:#123524;color:#2ee6a8}
+.badge.red{background:#3d1220;color:#ff8b96}.vip{margin-top:28px;border:1px solid #1e4a6b;background:#0e2238;border-radius:10px;padding:12px;color:#2ee6a8;font-weight:700;font-size:12.5px}
+.vip small{display:block;color:#8fa8bf;font-weight:500;margin-top:3px}.user{margin-top:16px;color:#8fa8bf;font-size:12px}
+.main{padding:18px;display:grid;gap:14px;align-content:start}
 .row{display:grid;gap:14px}.r-top{grid-template-columns:1.15fr 2.2fr .8fr}.r-mid{grid-template-columns:1.25fr 1.5fr 1.25fr 1.25fr}.r-low{grid-template-columns:1.7fr 1.4fr}
-.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.card h3{margin:0 0 12px;font-size:14px}.mut{color:var(--mut);font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
-.btn{display:inline-block;background:linear-gradient(90deg,var(--grn2),var(--grn));color:#03251a;font-weight:800;border:0;border-radius:9px;padding:10px 16px;cursor:pointer}
-.btn.ghost{background:#0d1b2c;color:var(--txt);border:1px solid var(--line);font-weight:600}
-.pipeline{display:flex;align-items:flex-start;gap:0;margin-top:10px}.step{flex:1;text-align:center;font-size:11px;color:var(--mut);position:relative}
-.step:before{content:"✓";display:grid;place-items:center;width:20px;height:20px;margin:0 auto 5px;border-radius:50%;background:#0a3d27;color:var(--grn);border:1px solid var(--grn2);font-weight:800}
-.step:after{content:"";position:absolute;top:10px;left:calc(50% + 12px);right:calc(-50% + 12px);height:2px;background:#14532d}
-.step:last-child:after{display:none}.step.pending:before{content:"…";background:#13263c;color:var(--mut);border-color:var(--line)}
-.gauge{text-align:center}.score{font-size:44px;font-weight:800;color:var(--grn)}.score small{font-size:18px;color:var(--mut)}
-.pill{display:inline-block;border:1px solid #14532d;background:#052e1b;color:var(--grn);border-radius:14px;padding:2px 10px;font-size:11px;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(16,35,59,.06)}
+.card h3{margin:0 0 12px;font-size:14px}.mut{color:var(--mut);font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;color:var(--mut)}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;width:100%;text-align:center}
+.btn:hover{background:#14283f}.btn.ghost{background:#fff;color:var(--txt);border:1px solid var(--line);font-weight:600}
+input[type=file]{width:100%;margin:8px 0;font-size:12.5px;color:var(--mut)}
+.pipeline{display:flex;align-items:flex-start;gap:0;margin-top:14px}.step{flex:1;text-align:center;font-size:11px;color:var(--mut);position:relative}
+.step:before{content:"✓";display:grid;place-items:center;width:21px;height:21px;margin:0 auto 5px;border-radius:50%;background:#ecfdf3;color:var(--grn2);border:1.5px solid var(--grn);font-weight:800}
+.step:after{content:"";position:absolute;top:10px;left:calc(50% + 13px);right:calc(-50% + 13px);height:2px;background:#a6f4c5}
+.step:last-child:after{display:none}.step.pending:before{content:"…";background:#f2f4f7;color:var(--mut);border-color:var(--line)}
+.gauge{text-align:center}.score{font-size:44px;font-weight:800;color:var(--txt)}.score small{font-size:18px;color:var(--mut)}
+.pill{display:inline-block;border:1px solid #a6f4c5;background:#ecfdf3;color:var(--grn2);border-radius:14px;padding:2px 10px;font-size:11px;font-weight:700}
 .sev{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sev div{border-radius:11px;padding:12px;border:1px solid var(--line)}
-.sev b{font-size:28px;display:block}.sev .c{background:#2a0f18}.sev .c b,.sev .c span{color:var(--red)}
-.sev .h{background:#2a1d08}.sev .h b,.sev .h span{color:var(--org)}.sev .m{background:#262208}.sev .m b,.sev .m span{color:var(--yel)}
-.sev .l{background:#0a2238}.sev .l b,.sev .l span{color:var(--blu)}.sev span{font-size:11px;font-weight:800;letter-spacing:.08em}
-.bar{height:6px;background:#13263c;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--org),var(--red))}
-.masvs{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;font-size:12px}.masvs div{display:flex;justify-content:space-between;border-bottom:1px solid #14273d;padding:3px 0}
+.sev b{font-size:28px;display:block}.sev .c{background:#fff4f2}.sev .c b,.sev .c span{color:var(--red)}
+.sev .h{background:#fffaeb}.sev .h b,.sev .h span{color:var(--org)}.sev .m{background:#fffaeb}.sev .m b,.sev .m span{color:var(--yel)}
+.sev .l{background:#eff8ff}.sev .l b,.sev .l span{color:var(--blu)}.sev span{font-size:11px;font-weight:800;letter-spacing:.08em}
+.bar{height:6px;background:#eaeef4;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--org),var(--red))}
+.masvs{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;font-size:12px}.masvs div{display:flex;justify-content:space-between;border-bottom:1px solid #edf1f6;padding:3px 0}
 .donut{width:138px;height:138px;border-radius:50%;margin:auto;position:relative}
 .donut:after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--panel)}
 .legend{font-size:12px;color:var(--mut);display:grid;gap:5px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}th{color:var(--mut);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid #122338;vertical-align:top}.tag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px}
-.CRITICAL{background:#3d1220;color:#ff8b96}.HIGH{background:#3a2708;color:var(--org)}.MEDIUM{background:#38300a;color:var(--yel)}.LOW{background:#0a2c4a;color:var(--blu)}.INFO{background:#1c2b3d;color:var(--mut)}
+td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px}
+.CRITICAL{background:#fee4e2;color:var(--red)}.HIGH{background:#fef0c7;color:var(--org)}.MEDIUM{background:#fef0c7;color:var(--yel)}.LOW{background:#d1e9ff;color:var(--blu)}.INFO{background:#eaeef4;color:var(--mut)}
 .filters span{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:11px;color:var(--mut);margin-left:5px}
-.foot{color:var(--mut);font-size:11.5px;display:flex;gap:16px;flex-wrap:wrap}.synth{color:var(--yel);font-weight:700}
+.foot{color:var(--mut);font-size:11.5px;display:flex;gap:16px;flex-wrap:wrap}
+.synth{color:#363f72;background:#eef4ff;border:1px solid #d1e0ff;border-radius:10px;padding:10px 14px;font-size:13px}
 @media(max-width:1100px){.layout{grid-template-columns:1fr}.side{display:none}.r-top,.r-mid,.r-low{grid-template-columns:1fr}.search{display:none}}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
-<div class="search">Search findings, API endpoints, CWEs…</div><div class="live">● LIVE ANALYZER: ACTIVE</div></header>
+<div class="search">Search findings, rule IDs, CWEs…</div><div class="live">● Live Analyzer: Active</div></header>
 <div class="layout">
 <aside class="side">
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
@@ -68,13 +71,13 @@ td{padding:8px;border-bottom:1px solid #122338;vertical-align:top}.tag{font-size
 </aside>
 
 <main class="main">
-  {% if job.synthetic %}<div class="synth">SYNTHETIC DEMONSTRATION DATA — deterministic fixtures, not a real APK scan. Import a real job via POST /api/jobs.</div>{% endif %}
+  {% if job.synthetic %}<div class="synth">ⓘ SYNTHETIC Demonstration Data — deterministic fixtures, not a real APK scan.</div>{% endif %}
   <section class="row r-top">
-    <div class="card"><div class="mut">🤖 TARGET</div><b>{{job.apk_name}}</b>
+    <div class="card"><div class="mut">Target Artifact</div><b>{{job.apk_name}}</b>
       <div class="mut">{{job.package}} · {{job.apk_size_mb}} MB · {{job.android_api}}</div>
       <div class="mono">SHA-256: {{job.apk_sha256[:24]}}…{{job.apk_sha256[-6:]}}</div>
       <div class="mut">Job: {{job.job_id}} · Status: {{job.status}}</div></div>
-    <div class="card"><div class="mut">AUTOMATED ANALYSIS PIPELINE // {{catalog_total}} SHARED RULES × 3 ENGINES</div>
+    <div class="card"><div class="mut">Automated Analysis Pipeline · {{catalog_total}} SHARED RULES × 3 ENGINES</div>
       <div class="pipeline">
         <div class="step">JADX<br>Decompile</div><div class="step">Apktool<br>Manifest/Smali</div>
         <div class="step">Androguard<br>DEX Analysis</div><div class="step">Normalization<br>Shared Catalog</div>
