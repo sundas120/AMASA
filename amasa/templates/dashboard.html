@@ -3,21 +3,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AMASA // Automated Mobile Application Security Analyzer</title>
 <style>
-:root{--bg:#f3f6fa;--panel:#ffffff;--panel2:#ffffff;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--grn:#0e9f6e;--grn2:#0b7a55;--red:#d92d20;--org:#dc6803;--yel:#b54708;--blu:#175cd3;--navy:#0a1626}
+:root{--bg:#f3f6fa;--panel:#ffffff;--panel2:#ffffff;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--grn:#5f8f7b;--grn2:#4a7263;--red:#b42318;--org:#b54708;--yel:#93370d;--blu:#175cd3;--navy:#0a1626}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
 a{color:var(--grn2);text-decoration:none}a:hover{text-decoration:underline}
 .top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
 .top b{letter-spacing:.03em;color:var(--txt)}.top .ver{color:var(--mut);font-weight:400}
 .search{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 14px;color:var(--mut);min-width:300px}
-.live{color:var(--grn2);border:1px solid #a6f4c5;background:#ecfdf3;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.live{color:var(--grn2);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
 .layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 53px)}
 .side{padding:18px 14px;background:linear-gradient(180deg,#0d1d33,var(--navy));color:#dbe7f5}
-.logo{font-size:23px;font-weight:800;letter-spacing:.03em;color:#fff}.logo span{color:#2ee6a8}
+.logo{font-size:23px;font-weight:800;letter-spacing:.03em;color:#fff}.logo span{color:#9fc5b4}
 .logo small{display:block;font-size:9.5px;color:#8fa8bf;letter-spacing:.16em;font-weight:600;margin-top:2px}
 .nav{margin-top:24px;display:grid;gap:3px}.nav a{color:#c7d8e8;padding:9px 11px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
 .nav a:hover{background:#14283f;text-decoration:none}.nav a.active{background:#1a3350;color:#fff}
-.badge{font-size:10px;border-radius:10px;padding:1px 7px;background:#123524;color:#2ee6a8}
-.badge.red{background:#3d1220;color:#ff8b96}.vip{margin-top:28px;border:1px solid #1e4a6b;background:#0e2238;border-radius:10px;padding:12px;color:#2ee6a8;font-weight:700;font-size:12.5px}
+.badge{font-size:10px;border-radius:10px;padding:1px 7px;background:#1c2f42;color:#b9cdc2}
+.badge.red{background:#3d1220;color:#ff8b96}.vip{margin-top:28px;border:1px solid #1e3a52;background:#0e2238;border-radius:10px;padding:12px;color:#b9cdc2;font-weight:700;font-size:12.5px}
 .vip small{display:block;color:#8fa8bf;font-weight:500;margin-top:3px}.user{margin-top:16px;color:#8fa8bf;font-size:12px}
 .main{padding:18px;display:grid;gap:14px;align-content:start}
 .row{display:grid;gap:14px}.r-top{grid-template-columns:1.15fr 2.2fr .8fr}.r-mid{grid-template-columns:1.25fr 1.5fr 1.25fr 1.25fr}.r-low{grid-template-columns:1.7fr 1.4fr}
@@ -27,23 +27,23 @@ a{color:var(--grn2);text-decoration:none}a:hover{text-decoration:underline}
 .btn:hover{background:#14283f}.btn.ghost{background:#fff;color:var(--txt);border:1px solid var(--line);font-weight:600}
 input[type=file]{width:100%;margin:8px 0;font-size:12.5px;color:var(--mut)}
 .pipeline{display:flex;align-items:flex-start;gap:0;margin-top:14px}.step{flex:1;text-align:center;font-size:11px;color:var(--mut);position:relative}
-.step:before{content:"✓";display:grid;place-items:center;width:21px;height:21px;margin:0 auto 5px;border-radius:50%;background:#ecfdf3;color:var(--grn2);border:1.5px solid var(--grn);font-weight:800}
-.step:after{content:"";position:absolute;top:10px;left:calc(50% + 13px);right:calc(-50% + 13px);height:2px;background:#a6f4c5}
+.step:before{content:"✓";display:grid;place-items:center;width:21px;height:21px;margin:0 auto 5px;border-radius:50%;background:#f2f7f4;color:var(--grn2);border:1.5px solid #b9cdc2;font-weight:800}
+.step:after{content:"";position:absolute;top:10px;left:calc(50% + 13px);right:calc(-50% + 13px);height:2px;background:#d7e3dc}
 .step:last-child:after{display:none}.step.pending:before{content:"…";background:#f2f4f7;color:var(--mut);border-color:var(--line)}
 .gauge{text-align:center}.score{font-size:44px;font-weight:800;color:var(--txt)}.score small{font-size:18px;color:var(--mut)}
-.pill{display:inline-block;border:1px solid #a6f4c5;background:#ecfdf3;color:var(--grn2);border-radius:14px;padding:2px 10px;font-size:11px;font-weight:700}
+.pill{display:inline-block;border:1px solid #cfddd4;background:#f2f7f4;color:var(--grn2);border-radius:14px;padding:2px 10px;font-size:11px;font-weight:700}
 .sev{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sev div{border-radius:11px;padding:12px;border:1px solid var(--line)}
-.sev b{font-size:28px;display:block}.sev .c{background:#fff4f2}.sev .c b,.sev .c span{color:var(--red)}
-.sev .h{background:#fffaeb}.sev .h b,.sev .h span{color:var(--org)}.sev .m{background:#fffaeb}.sev .m b,.sev .m span{color:var(--yel)}
-.sev .l{background:#eff8ff}.sev .l b,.sev .l span{color:var(--blu)}.sev span{font-size:11px;font-weight:800;letter-spacing:.08em}
-.bar{height:6px;background:#eaeef4;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--org),var(--red))}
+.sev b{font-size:28px;display:block}.sev .c{background:#fff}.sev .c b,.sev .c span{color:var(--red)}
+.sev .h{background:#fff}.sev .h b,.sev .h span{color:var(--org)}.sev .m{background:#fff}.sev .m b,.sev .m span{color:var(--yel)}
+.sev .l{background:#fff}.sev .l b,.sev .l span{color:var(--blu)}.sev span{font-size:11px;font-weight:800;letter-spacing:.08em}
+.bar{height:4px;background:#eaeef4;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#8a4b3a}
 .masvs{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;font-size:12px}.masvs div{display:flex;justify-content:space-between;border-bottom:1px solid #edf1f6;padding:3px 0}
 .donut{width:138px;height:138px;border-radius:50%;margin:auto;position:relative}
 .donut:after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--panel)}
 .legend{font-size:12px;color:var(--mut);display:grid;gap:5px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}th{color:var(--mut);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px}
-.CRITICAL{background:#fee4e2;color:var(--red)}.HIGH{background:#fef0c7;color:var(--org)}.MEDIUM{background:#fef0c7;color:var(--yel)}.LOW{background:#d1e9ff;color:var(--blu)}.INFO{background:#eaeef4;color:var(--mut)}
+.CRITICAL{background:#f6e8e6;color:var(--red)}.HIGH{background:#f7efe3;color:var(--org)}.MEDIUM{background:#f7efe3;color:var(--yel)}.LOW{background:#e8eef6;color:var(--blu)}.INFO{background:#eaeef4;color:var(--mut)}
 .filters span{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:11px;color:var(--mut);margin-left:5px}
 .foot{color:var(--mut);font-size:11.5px;display:flex;gap:16px;flex-wrap:wrap}
 .synth{color:#363f72;background:#eef4ff;border:1px solid #d1e0ff;border-radius:10px;padding:10px 14px;font-size:13px}
@@ -100,8 +100,8 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 
   <section class="row r-mid">
     <div class="card gauge">
-      <svg width="210" height="118" viewBox="0 0 210 118"><path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#1b2f47" stroke-width="15" stroke-linecap="round"/>
-      <path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#19e3a2" stroke-width="15" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="{{267 - 267*health/100}}"/></svg>
+      <svg width="210" height="118" viewBox="0 0 210 118"><path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#d7dee6" stroke-width="15" stroke-linecap="round"/>
+      <path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#5f8f7b" stroke-width="13" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="{{267 - 267*health/100}}"/></svg>
       <div class="score" style="margin-top:-72px">{{health}}<small> /100</small></div>
       <div class="mut">SECURITY HEALTH SCORE</div><p><span class="pill">GRADE: {{grade}}</span></p>
       <div class="mut">Weighted by unique-rule severity across engines</div>
@@ -114,7 +114,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
     </div>
     <div class="card"><h3>Vulnerability Trend (Build v4.1.0 → v4.5.2)</h3>
       {% if trend %}<svg width="100%" height="165" viewBox="0 0 300 165">
-        <polyline points="{{trend_points}}" fill="none" stroke="#19e3a2" stroke-width="2.5"/>
+        <polyline points="{{trend_points}}" fill="none" stroke="#5f8f7b" stroke-width="2"/>
         {% for t in trend %}<text x="{{14 + loop.index0*52}}" y="162" fill="#8fa8bf" font-size="9">{{t.build}}</text>{% endfor %}
       </svg><div class="mut">Synthetic demo trend — replace with real build history.</div>
       {% else %}<p class="mut">No build history for this job.</p>{% endif %}
@@ -131,9 +131,9 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       <div style="display:grid;grid-template-columns:150px 1fr 1.4fr;gap:16px;align-items:center">
         <div class="donut" style="background:conic-gradient({{donut_gradient}})"></div>
         <div class="legend">
-          <span><i class="dot" style="background:#19e3a2"></i>Activities {{components.Activities}}</span>
-          <span><i class="dot" style="background:#2ea8ff"></i>Services {{components.Services}}</span>
-          <span><i class="dot" style="background:#ffb02e"></i>Receivers {{components.Receivers}}</span>
+          <span><i class="dot" style="background:#33566e"></i>Activities {{components.Activities}}</span>
+          <span><i class="dot" style="background:#7fa3a1"></i>Services {{components.Services}}</span>
+          <span><i class="dot" style="background:#b7c3cf"></i>Receivers {{components.Receivers}}</span>
           <span><i class="dot" style="background:#5b6b7c"></i>Providers {{components.Providers}}</span>
           <span class="mut">Demo component counts</span>
         </div>
