@@ -185,7 +185,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                 run = run_external_engine(engine, apk_path, out_dir)
                 raw[engine] = run
                 durations[engine] = run.get("duration_seconds")
-                if run["status"] == "completed":
+                if run["status"] in ("completed", "completed_partial"):
                     version = shutil.which(engine) or engine
                     res, cov = scan_artifact_tree(
                         engine, out_dir, job_id=job_id, apk_sha256=sha256,
