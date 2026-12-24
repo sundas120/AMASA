@@ -27,6 +27,14 @@ input[type=file]{width:100%;margin:8px 0;font-size:12.5px;color:var(--mut)}
 .sev b{font-size:28px;display:block;color:#98a8ba}.sev span{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mut)}
 .big{font-size:40px;font-weight:800;color:#98a8ba;text-align:center}
 @media(max-width:1100px){.layout{grid-template-columns:1fr}.side{display:none}.row,.r-mid{grid-template-columns:1fr}}
+
+.upload-overlay{position:fixed;inset:0;background:rgba(10,22,38,.55);display:none;place-items:center;z-index:50}
+.upload-box{background:#fff;border-radius:14px;padding:28px 34px;width:min(420px,90vw);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.spinner{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:5px solid #dbe4ee;border-top-color:#4a7263;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.up-bar{height:8px;background:#eaeef4;border-radius:5px;overflow:hidden;margin:14px 0 8px}
+.up-bar i{display:block;height:100%;width:35%;background:#5f8f7b;border-radius:5px;animation:slide 1.2s ease-in-out infinite alternate}
+@keyframes slide{from{margin-left:0}to{margin-left:65%}}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
 <div class="live">● Live Analyzer: Active</div></header>
@@ -66,4 +74,30 @@ input[type=file]{width:100%;margin:8px 0;font-size:12.5px;color:var(--mut)}
     <div class="card"><h3>Evaluation Coverage / Compliance</h3><div class="big">--%</div>
       <div class="mut" style="text-align:center">Computed from your scan results</div></div>
   </section>
-</main></div></body></html>
+</main></div>
+<div class="upload-overlay" id="upload-overlay"><div class="upload-box">
+  <div class="spinner"></div>
+  <b id="upload-title">Uploading APK…</b>
+  <div class="mut" id="upload-file"></div>
+  <div class="up-bar"><i></i></div>
+  <div class="mut" id="upload-stage">Sending file to the analyzer…</div>
+  <div class="mut">JADX · Apktool · Androguard — 110 rules. Large APKs can take a few minutes, please keep this tab open.</div>
+</div></div>
+<script>
+document.querySelectorAll('form[action="/upload"]').forEach(function(f){
+  var input=f.querySelector('input[type=file]');
+  input.addEventListener('change',function(){
+    if(input.files.length){f.querySelector('button[type=submit]').textContent='⬆ UPLOAD & SCAN: '+input.files[0].name;}
+  });
+  f.addEventListener('submit',function(){
+    if(!input.files.length)return;
+    var ov=document.getElementById('upload-overlay');
+    document.getElementById('upload-file').textContent=input.files[0].name+' ('+(input.files[0].size/1048576).toFixed(1)+' MB)';
+    ov.style.display='grid';
+    var btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='⏳ UPLOADING…';
+    setTimeout(function(){document.getElementById('upload-title').textContent='Scanning APK…';
+      document.getElementById('upload-stage').textContent='Running JADX, Apktool and Androguard (110 rules)…';},4000);
+  });
+});
+</script>
+</body></html>
