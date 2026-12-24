@@ -16,10 +16,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
 # Binary files (100 synthetic APKs, sample PDFs, demo_job.json) travelled
-# as a base64 archive because the upload channel is text-only; unpack here.
+# as a base64 archive because the upload channel is text-only; unpack
+# FIRST, then copy the repo over it so newer repo files always win.
+COPY amasa-project.tar.gz.b64.part* ./
 RUN if ls amasa-project.tar.gz.b64.part* >/dev/null 2>&1; then cat amasa-project.tar.gz.b64.part* | base64 -d | tar -xzf -; fi
+COPY . .
 
 # Cap the JVM heap (JADX/Apktool) so scans fit small free instances
 # such as Render Free (512 MB RAM); larger hosts can override this.
