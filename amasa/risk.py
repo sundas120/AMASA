@@ -5,11 +5,21 @@ generation. All values are deterministic local estimates derived from
 the rule catalog (severity, category, CWE, detector confidence).
 AMASA has no CVE feed and no trained model, so EPSS/LEV here are
 labelled estimates in the spirit of those systems, not official
-FIRST.org EPSS scores or NIST LEV values for a specific CVE.
+FIRST.org EPSS scores or NIST LEV values for a specific CVE. The
+official fields (``epss_official`` / ``lev_official`` / ``kev``) stay
+None (N/A) unless verified CVE data is supplied via ``cve_data``.
+
+Scores:
+- ``amasa_index`` (dual-catalog v2 spec):
+  ``round(70 * (cvss / 10) + 30 * B, 1)`` where B is business
+  criticality in [0, 1]. None when CVSS or B is unknown.
+- ``composite_risk``: kept for backward compatibility; it is an
+  internal experimental index, not official/calibrated.
 """
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
 
 from .models import Job, ResultStatus
@@ -40,7 +50,84 @@ def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, x))
 
 
-def _finding_risk(rule, confidence: float) -> dict:
+COMPOSITE_LABEL = "internal experimental index, not official/calibrated"
+AMASA_INDEX_FORMULA = "AMASA Index = round(70*(CVSS/10) + 30*B, 1), B = business criticality in [0,1]"
+
+# Default business-criticality rubric (B). Deterministic and documented so
+# it can be audited/overridden: category base reflects how directly the
+# category touches identity, money, secrets or remote attackers; severity
+# adjusts for blast radius. Callers may override B per job or per rule via
+# compute_risk(..., business_criticality=...) / job.business_criticality.
+_BUSINESS_BASE = {
+    "AUTH": 0.85, "NETWORK": 0.80, "STORAGE": 0.75, "CRYPTO": 0.75,
+    "PRIVACY": 0.70, "CODE": 0.70, "PLATFORM": 0.65, "RESILIENCE": 0.45,
+}
+_BUSINESS_SEVERITY_ADJ = {"CRITICAL": 0.10, "HIGH": 0.05, "MEDIUM": 0.0,
+                          "LOW": -0.10, "INFO": -0.20}
+_CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.I)
+
+
+def amasa_index(cvss, business_criticality):
+    """AMASA Index 0-100, or None (N/A) if CVSS or B is unknown."""
+    if cvss is None or business_criticality is None:
+        return None
+    if not 0.0 <= float(cvss) <= 10.0:
+        raise ValueError(f"cvss must be in [0, 10], got {cvss!r}")
+    if not 0.0 <= float(business_criticality) <= 1.0:
+        raise ValueError(
+            f"business_criticality must be in [0, 1], got {business_criticality!r}")
+    return round(70 * (float(cvss) / 10) + 30 * float(business_criticality), 1)
+
+
+def default_business_criticality(category: str, severity: str) -> tuple[float, str]:
+    base = _BUSINESS_BASE.get(category, 0.60)
+    adj = _BUSINESS_SEVERITY_ADJ.get(severity, 0.0)
+    value = round(_clamp(base + adj), 2)
+    rationale = (f"default rubric: category {category} base {base:.2f} "
+                 f"+ severity {severity} adjustment {adj:+.2f} = {value:.2f}")
+    return value, rationale
+
+
+def _resolve_business_criticality(rule, override):
+    """override: None | float (job-wide) | dict rule_id -> float|None."""
+    if isinstance(override, dict):
+        if rule.rule_id in override:
+            value = override[rule.rule_id]
+            if value is None:
+                return None, "business criticality explicitly unknown (N/A)"
+            return float(value), "caller-supplied per-rule business criticality"
+    elif override is not None:
+        return float(override), "caller-supplied job-wide business criticality"
+    return default_business_criticality(rule.category, rule.severity)
+
+
+def _official_cve_fields(rule_id: str, cve_data) -> dict:
+    """Official EPSS/LEV/KEV only from verified CVE input; else all None.
+
+    cve_data maps rule_id -> {"cve_id": "CVE-YYYY-NNNN", "verified": True,
+    "epss_official": float, "lev_official": float, "kev": bool}.
+    Unverified or malformed entries are ignored (stay N/A), never guessed.
+    """
+    fields = {"cve_id": None, "epss_official": None,
+              "lev_official": None, "kev": None}
+    entry = (cve_data or {}).get(rule_id)
+    if not isinstance(entry, dict) or entry.get("verified") is not True:
+        return fields
+    cve_id = str(entry.get("cve_id") or "")
+    if not _CVE_RE.match(cve_id):
+        return fields
+    fields["cve_id"] = cve_id.upper()
+    for name in ("epss_official", "lev_official"):
+        value = entry.get(name)
+        if isinstance(value, (int, float)) and 0.0 <= float(value) <= 1.0:
+            fields[name] = float(value)
+    if isinstance(entry.get("kev"), bool):
+        fields["kev"] = entry["kev"]
+    return fields
+
+
+def _finding_risk(rule, confidence: float, business_criticality=None,
+                  cve_data=None) -> dict:
     sev_w = _SEVERITY_WEIGHT[rule.severity]
     base = _CATEGORY_BASE.get(rule.category, 0.4)
 
@@ -91,6 +178,8 @@ def _finding_risk(rule, confidence: float) -> dict:
         + 0.15 * (dread["average"] / 10)
         + 0.10 * {"Act": 1.0, "Attend": 0.6, "Track": 0.25}[action]), 1)
 
+    b_value, b_rationale = _resolve_business_criticality(
+        rule, business_criticality)
     return {
         "rule_id": rule.rule_id, "title": rule.title,
         "category": rule.category, "severity": rule.severity,
@@ -98,17 +187,32 @@ def _finding_risk(rule, confidence: float) -> dict:
         "cvss_score": cvss, "cvss_vector": _CVSS_VECTOR.get(
             rule.category, _CVSS_VECTOR["CODE"]),
         "epss_estimate": epss, "lev_estimate": lev,
+        **_official_cve_fields(rule.rule_id, cve_data),
         "dread": dread,
         "ssvc": {"exploitation": exploitation, "exposure": exposure,
                  "automatable": automatable, "technical_impact": impact,
                  "action": action},
+        "business_criticality": b_value,
+        "business_criticality_rationale": b_rationale,
+        "amasa_index": amasa_index(cvss, b_value),
         "composite_risk": composite,
+        "composite_label": COMPOSITE_LABEL,
     }
 
 
-def compute_risk(job: Job) -> dict:
-    """Risk for every unique FOUND rule; deterministic for a given job."""
+def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
+    """Risk for every unique FOUND rule; deterministic for a given job.
+
+    business_criticality: None (documented default rubric, or
+    ``job.business_criticality`` if the job carries one), a float in
+    [0, 1] applied job-wide, or a dict rule_id -> float|None
+    (None = unknown, so that finding's AMASA Index is N/A).
+    cve_data: optional verified CVE data per rule_id; without it the
+    official EPSS/LEV/KEV fields are None (N/A).
+    """
     from .catalog import get_catalog
+    if business_criticality is None:
+        business_criticality = getattr(job, "business_criticality", None)
     catalog = {rule.rule_id: rule for rule in get_catalog()}
     best: dict[str, tuple] = {}
     for r in job.results:
@@ -118,23 +222,32 @@ def compute_risk(job: Job) -> dict:
         if r.rule_id not in best or conf > best[r.rule_id][1]:
             best[r.rule_id] = (catalog[r.rule_id], conf)
     findings = sorted(
-        (_finding_risk(rule, conf) for rule, conf in best.values()),
+        (_finding_risk(rule, conf, business_criticality, cve_data)
+         for rule, conf in best.values()),
         key=lambda f: -f["composite_risk"])
     actions = Counter(f["ssvc"]["action"] for f in findings)
     top = findings[0]["composite_risk"] if findings else 0.0
     mean = (round(sum(f["composite_risk"] for f in findings) / len(findings), 1)
             if findings else 0.0)
+    indices = [f["amasa_index"] for f in findings if f["amasa_index"] is not None]
     return {
         "engine": "AMASA Risk Engine v1.0",
         "position": "after static engines, before correlation and reports",
         "note": ("EPSS/LEV are deterministic local estimates (no CVE feed, "
-                 "no trained model); CVSS vectors are catalog-derived "
-                 "estimates; SSVC follows the CMU SEI/CISA decision tree; "
-                 "DREAD is the classic 5-factor rating."),
+                 "no trained model); official EPSS/LEV/KEV are N/A unless "
+                 "verified CVE data is supplied. CVSS vectors are "
+                 "catalog-derived estimates; SSVC follows the CMU SEI/CISA "
+                 "decision tree; DREAD is the classic 5-factor rating. "
+                 f"composite_risk is an {COMPOSITE_LABEL}."),
+        "amasa_index_formula": AMASA_INDEX_FORMULA,
+        "composite_label": COMPOSITE_LABEL,
         "findings_scored": len(findings),
         "job_risk_score": round(0.6 * top + 0.4 * mean, 1) if findings else 0.0,
         "max_composite_risk": top,
         "mean_composite_risk": mean,
+        "max_amasa_index": max(indices) if indices else None,
+        "mean_amasa_index": (round(sum(indices) / len(indices), 1)
+                             if indices else None),
         "ssvc_actions": {a: actions.get(a, 0) for a in ("Act", "Attend", "Track")},
         "max_epss_estimate": max((f["epss_estimate"] for f in findings), default=0.0),
         "max_cvss": max((f["cvss_score"] for f in findings), default=0.0),
