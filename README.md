@@ -18,6 +18,8 @@ amasa
 # then open http://127.0.0.1:5000
 ```
 
+> If `./install.sh` says "Permission denied", run `chmod +x install.sh` first.
+
 `install.sh` checks for Kali/Debian, apt-installs the dependencies
 (`jadx apktool default-jre-headless python3-venv python3-pip git`),
 creates `.venv`, pip-installs `requirements.txt`, and installs an `amasa`
