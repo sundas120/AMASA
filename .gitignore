@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 data/
 *.pyc
+
+# Dual catalog v2 data is source, not runtime data
+!amasa/data/
+amasa/data/*
+!amasa/data/dual_catalog_v2.json
