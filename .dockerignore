@@ -6,3 +6,7 @@ data/
 .git/
 
 push_to_github.sh
+
+!amasa/data/
+amasa/data/*
+!amasa/data/dual_catalog_v2.json
