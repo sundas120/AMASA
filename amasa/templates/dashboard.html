@@ -136,13 +136,16 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
     <div class="card"><h3>Risk Engine — EPSS · SSVC · LEV · DREAD · CVSS</h3>
       <div class="mut">Job risk score <b>{{risk.job_risk_score}}/100</b> · {{risk.findings_scored}} findings scored ·
       SSVC: <b>Act {{risk.ssvc_actions.Act}}</b> · Attend {{risk.ssvc_actions.Attend}} · Track {{risk.ssvc_actions.Track}} ·
-      Max CVSS {{risk.max_cvss}} · Max EPSS estimate {{risk.max_epss_estimate}}</div>
-      <table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>Composite risk</th></tr>
+      Max CVSS {{risk.max_cvss}} · Max EPSS estimate {{risk.max_epss_estimate}} ·
+      AMASA Index max {{risk.get('max_amasa_index') if risk.get('max_amasa_index') is not none else 'N/A'}} ·
+      mean {{risk.get('mean_amasa_index') if risk.get('mean_amasa_index') is not none else 'N/A'}}</div>
+      <table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>AMASA Index</th><th>Composite risk*</th></tr>
       {% for f in risk.findings[:10] %}<tr><td class="mono">{{f.rule_id}}</td><td>{{f.severity}}</td>
       <td>{{f.cvss_score}}</td><td>{{f.epss_estimate}}</td><td>{{f.lev_estimate}}</td>
-      <td>{{f.dread.average}}</td><td><b>{{f.ssvc.action}}</b></td><td>{{f.composite_risk}}</td></tr>{% endfor %}
+      <td>{{f.dread.average}}</td><td><b>{{f.ssvc.action}}</b></td>
+      <td>{{f.get('amasa_index') if f.get('amasa_index') is not none else 'N/A'}}</td><td>{{f.composite_risk}}</td></tr>{% endfor %}
       </table>
-      <div class="mut">EPSS/LEV are deterministic local estimates (no CVE feed, no trained model). Full risk data: /api/jobs/{{job.job_id}}/risk</div>
+      <div class="mut">AMASA Index = round(70·(CVSS/10) + 30·B, 1), B = business criticality. *Composite risk is an internal experimental index, not official/calibrated. EPSS/LEV are deterministic local estimates (no CVE feed, no trained model); official EPSS/LEV/KEV are N/A without verified CVE data. Full risk data: /api/jobs/{{job.job_id}}/risk</div>
     </div>
   </section>
   <section class="row r-low">
