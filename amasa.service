@@ -1,0 +1,24 @@
+# AMASA systemd *user* service (optional).
+# install.sh --service copies this to ~/.config/systemd/user/amasa.service
+# with __AMASA_DIR__ replaced by your clone path, then enables it.
+# Manual install:
+#   sed "s|__AMASA_DIR__|$PWD|g" amasa.service > ~/.config/systemd/user/amasa.service
+#   systemctl --user daemon-reload && systemctl --user enable --now amasa
+#   systemctl --user status amasa     # dashboard: http://127.0.0.1:5000
+# Uninstall:
+#   systemctl --user disable --now amasa && rm ~/.config/systemd/user/amasa.service
+[Unit]
+Description=AMASA - Automated Mobile Application Security Analyzer (static)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=__AMASA_DIR__
+Environment=HOST=127.0.0.1
+Environment=PORT=5000
+ExecStart=__AMASA_DIR__/.venv/bin/python __AMASA_DIR__/app.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
