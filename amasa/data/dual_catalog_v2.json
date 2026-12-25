@@ -1,0 +1,1503 @@
+{
+ "catalog": "AMASA Dual-Analysis Vulnerability Catalog",
+ "version": "2.0-proposed",
+ "date": "2026-12-25",
+ "status": "candidate catalog - detectors not all implemented, P1 monitoring-first",
+ "rules": [
+  {
+   "id": "AM-001",
+   "title": "Weak security hashing",
+   "cwe": "CWE-327",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "MD5/SHA-1 flows into password, signature or integrity protection.",
+   "dynamic_validation": "Trace digest selection and protected data purpose during the relevant workflow.",
+   "fp_guard_remediation": "Ignore non-security checksums; use appropriate modern hash or password KDF."
+  },
+  {
+   "id": "AM-002",
+   "title": "Broken symmetric cipher",
+   "cwe": "CWE-327",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "DES, 3DES or RC4 selected for protecting sensitive data.",
+   "dynamic_validation": "Observe effective cipher transformation and a completed relevant operation.",
+   "fp_guard_remediation": "Exclude compatibility-only dead code; migrate to authenticated modern encryption."
+  },
+  {
+   "id": "AM-003",
+   "title": "ECB mode for sensitive data",
+   "cwe": "CWE-327",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Explicit ECB or provider-resolved default mode protecting sensitive data.",
+   "dynamic_validation": "Record effective encryption mode and completed operation.",
+   "fp_guard_remediation": "Do not infer ECB solely from the string AES; use AEAD."
+  },
+  {
+   "id": "AM-004",
+   "title": "Hardcoded symmetric key",
+   "cwe": "CWE-321",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Literal or deterministically reconstructed secret is used as a symmetric key.",
+   "dynamic_validation": "Match a redacted fingerprint of the active key to the static literal.",
+   "fp_guard_remediation": "Ignore public/test constants; generate and protect keys appropriately."
+  },
+  {
+   "id": "AM-005",
+   "title": "Predictable CBC IV",
+   "cwe": "CWE-329",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Constant or predictable IV passed into CBC encryption.",
+   "dynamic_validation": "Observe IV generation and repeated operations with synthetic inputs.",
+   "fp_guard_remediation": "Do not confuse decryption IVs with encryption; generate fresh unpredictable IVs."
+  },
+  {
+   "id": "AM-006",
+   "title": "AEAD nonce reuse",
+   "cwe": "CWE-323",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Nonce generation or persistence can repeat under the same AEAD key.",
+   "dynamic_validation": "Correlate repeated nonces with the same key fingerprint across completed encryptions.",
+   "fp_guard_remediation": "Nonce repetition with different keys is not sufficient; enforce uniqueness."
+  },
+  {
+   "id": "AM-007",
+   "title": "Non-cryptographic PRNG in security flow",
+   "cwe": "CWE-338",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Predictable PRNG output reaches key, token, PIN or challenge generation.",
+   "dynamic_validation": "Observe generator and output use in a real security workflow.",
+   "fp_guard_remediation": "Exclude UI/game randomness; use CSPRNG."
+  },
+  {
+   "id": "AM-008",
+   "title": "Predictable security seed or time-derived secret",
+   "cwe": "CWE-337",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Constant or predictable seed/time value determines security-sensitive randomness.",
+   "dynamic_validation": "Observe initialization and reproducibility with safe synthetic runs.",
+   "fp_guard_remediation": "A seed API alone is not proof of predictability; use adequate entropy."
+  },
+  {
+   "id": "AM-009",
+   "title": "Undersized RSA key",
+   "cwe": "CWE-326",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "RSA key generation or embedded active key has insufficient strength.",
+   "dynamic_validation": "Record actual key length in a sensitive operation.",
+   "fp_guard_remediation": "Exclude obsolete unused keys and respect documented policy; use adequate strength."
+  },
+  {
+   "id": "AM-010",
+   "title": "Unsafe RSA encryption padding",
+   "cwe": "CWE-780",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "RSA encryption uses no padding, or legacy padding in an unsafe context.",
+   "dynamic_validation": "Trace effective padding and operation type during encryption.",
+   "fp_guard_remediation": "Do not flag signature padding or every legacy interoperability case; use OAEP where appropriate."
+  },
+  {
+   "id": "AM-011",
+   "title": "Weak password KDF parameters",
+   "cwe": "CWE-916",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Password derivation uses a work factor or parameters below reviewed policy.",
+   "dynamic_validation": "Observe algorithm, iterations, memory and password-purpose metadata.",
+   "fp_guard_remediation": "Evaluate against the algorithm and threat model, not one universal threshold."
+  },
+  {
+   "id": "AM-012",
+   "title": "Reused static password salt",
+   "cwe": "CWE-760",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Password-derived secrets are generated using a shared fixed salt.",
+   "dynamic_validation": "Compare salts across independent synthetic users or derivations.",
+   "fp_guard_remediation": "Exclude stable non-password identifiers; use unique random salts."
+  },
+  {
+   "id": "AM-013",
+   "title": "Ciphertext lacks integrity protection",
+   "cwe": "CWE-353",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Sensitive ciphertext is accepted with malleable encryption and no adequate authentication.",
+   "dynamic_validation": "Validate rejection of a harmless altered test ciphertext.",
+   "fp_guard_remediation": "Differentiate authenticated compositions; use AEAD or correctly composed authentication."
+  },
+  {
+   "id": "AM-014",
+   "title": "Weak elliptic-curve parameters",
+   "cwe": "CWE-326",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Security-sensitive EC operations select an insufficient-strength curve.",
+   "dynamic_validation": "Record actual curve and operation in runtime crypto metadata.",
+   "fp_guard_remediation": "Only flag a genuinely weak curve under policy; use approved curves."
+  },
+  {
+   "id": "AM-015",
+   "title": "Weak finite-field key agreement",
+   "cwe": "CWE-326",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "DH uses insufficient group strength or unvalidated weak parameters.",
+   "dynamic_validation": "Inspect the effective group and agreement operation.",
+   "fp_guard_remediation": "Do not treat all DH as weak; use approved parameters and validation."
+  },
+  {
+   "id": "AM-016",
+   "title": "Insufficient authentication tag length",
+   "cwe": "CWE-326",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "AEAD or MAC verification requests an inadequate tag length for the security context.",
+   "dynamic_validation": "Record actual tag length and verification configuration.",
+   "fp_guard_remediation": "Apply protocol-specific standards; do not flag standard truncation automatically."
+  },
+  {
+   "id": "AM-017",
+   "title": "Encryption and MAC key reuse",
+   "cwe": "CWE-320",
+   "priority": "P2",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "One secret is reused across independent encryption and MAC operations without approved derivation.",
+   "dynamic_validation": "Compare key fingerprints at both operations for the same protocol.",
+   "fp_guard_remediation": "Allow approved constructions; derive separate contextual keys."
+  },
+  {
+   "id": "AM-018",
+   "title": "Cryptographic verification fail-open",
+   "cwe": "CWE-347",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Cryptography",
+   "static_evidence": "Failed signature or MAC verification is ignored before trusting security-sensitive data.",
+   "dynamic_validation": "Use synthetic invalid test data; confirm the sensitive action still proceeds.",
+   "fp_guard_remediation": "Distinguish diagnostic-only checks; fail closed on verification errors."
+  },
+  {
+   "id": "AM-019",
+   "title": "Cleartext communication",
+   "cwe": "CWE-319",
+   "priority": "P1",
+   "capabilities": [
+    "N"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "HTTP or other unprotected network endpoint flows into a live client.",
+   "dynamic_validation": "Attribute observed plaintext traffic to the tested app and endpoint.",
+   "fp_guard_remediation": "Exclude local test and non-network literals; encrypt relevant communications."
+  },
+  {
+   "id": "AM-020",
+   "title": "TLS certificate-chain validation bypass",
+   "cwe": "CWE-295",
+   "priority": "P1",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Unsafe TrustManager or equivalent certificate validation is used.",
+   "dynamic_validation": "Verify acceptance of an invalid chain against a controlled endpoint without modifying checks.",
+   "fp_guard_remediation": "A successful proxy connection with a trusted CA is not a bypass; validate chains."
+  },
+  {
+   "id": "AM-021",
+   "title": "TLS hostname verification bypass",
+   "cwe": "CWE-297",
+   "priority": "P1",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Hostname verification always accepts or fails to check intended hostname.",
+   "dynamic_validation": "Use an authorized endpoint with a certificate hostname mismatch; observe acceptance.",
+   "fp_guard_remediation": "Ensure chain validity separately; enforce endpoint identity."
+  },
+  {
+   "id": "AM-022",
+   "title": "Obsolete TLS protocol",
+   "cwe": "CWE-327",
+   "priority": "P1",
+   "capabilities": [
+    "N",
+    "H"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Client enables obsolete SSL/TLS for production connections.",
+   "dynamic_validation": "Inspect actual negotiated insecure protocol on controlled service.",
+   "fp_guard_remediation": "Unused SSL strings or provider defaults are insufficient; enforce supported secure versions."
+  },
+  {
+   "id": "AM-023",
+   "title": "Weak TLS cipher suite",
+   "cwe": "CWE-327",
+   "priority": "P1",
+   "capabilities": [
+    "N",
+    "H"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Explicitly enabled weak cipher suite reaches a real TLS client.",
+   "dynamic_validation": "Inspect negotiated weak suite during an authorized connection.",
+   "fp_guard_remediation": "Do not infer from supported-suite lists; remove weak negotiated choices."
+  },
+  {
+   "id": "AM-024",
+   "title": "Improper production CA trust",
+   "cwe": "CWE-295",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Production trust config accepts inappropriate CA sources for a documented sensitive endpoint.",
+   "dynamic_validation": "Validate trust of a certificate that violates that endpoint policy.",
+   "fp_guard_remediation": "User CA support may be intentional; require documented trust boundary."
+  },
+  {
+   "id": "AM-025",
+   "title": "Required certificate pinning ineffective",
+   "cwe": "CWE-295",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Explicitly required/configured pins are ignored or disabled on a protected route.",
+   "dynamic_validation": "Test a valid but nonmatching certificate in the authorized environment.",
+   "fp_guard_remediation": "No pinning by itself is not a finding; enforce the applicable pin policy."
+  },
+  {
+   "id": "AM-026",
+   "title": "HTTPS downgrade",
+   "cwe": "CWE-319",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Sensitive request logic allows redirect from protected to insecure transport.",
+   "dynamic_validation": "Observe an insecure redirected request using a controlled service.",
+   "fp_guard_remediation": "Deduplicate with cleartext finding at the same flow; restrict redirects."
+  },
+  {
+   "id": "AM-027",
+   "title": "Cross-origin forwarding of credentials",
+   "cwe": "CWE-200",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Authorization or cookies are forwarded to a different untrusted origin.",
+   "dynamic_validation": "Check redirection or endpoint behavior with synthetic credentials.",
+   "fp_guard_remediation": "Allow only explicitly trusted origins; strip secrets on origin change."
+  },
+  {
+   "id": "AM-028",
+   "title": "Authentication token in URL",
+   "cwe": "CWE-598",
+   "priority": "P1",
+   "capabilities": [
+    "N"
+   ],
+   "category": "Network and TLS",
+   "static_evidence": "Sensitive token flows into URL path/query rather than a protected channel.",
+   "dynamic_validation": "Capture redacted request showing the test token in the URL.",
+   "fp_guard_remediation": "Exclude non-secret public IDs; keep credentials out of URLs."
+  },
+  {
+   "id": "AM-029",
+   "title": "Embedded private key in active workflow",
+   "cwe": "CWE-321",
+   "priority": "P1",
+   "capabilities": [
+    "H"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Usable private key is embedded and referenced by an active signing/decryption path.",
+   "dynamic_validation": "Match its fingerprint to the key used in runtime; never retain raw key.",
+   "fp_guard_remediation": "Ignore public certificates and test-only fixtures; remove embedded secrets."
+  },
+  {
+   "id": "AM-030",
+   "title": "Hardcoded authentication credential",
+   "cwe": "CWE-798",
+   "priority": "P1",
+   "capabilities": [
+    "H",
+    "N"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Embedded password or privileged credential reaches authentication logic.",
+   "dynamic_validation": "Observe fingerprint match in a controlled test authentication.",
+   "fp_guard_remediation": "Do not test real credentials against external services; rotate and remove secrets."
+  },
+  {
+   "id": "AM-031",
+   "title": "Embedded privileged cloud/API secret",
+   "cwe": "CWE-798",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "N"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Secret credential (not public identifier) reaches a privileged API client.",
+   "dynamic_validation": "Observe its use with test service or redacted request metadata.",
+   "fp_guard_remediation": "Public restricted API identifiers are not secrets; move privileged credentials server-side."
+  },
+  {
+   "id": "AM-032",
+   "title": "Sensitive data in logs",
+   "cwe": "CWE-532",
+   "priority": "P1",
+   "capabilities": [
+    "F",
+    "H"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive input flows into logging or exception output.",
+   "dynamic_validation": "Match synthetic sensitive marker in app-attributed Logcat or app logs.",
+   "fp_guard_remediation": "Generic logging API presence is not a finding; redact or remove sensitive values."
+  },
+  {
+   "id": "AM-033",
+   "title": "Unprotected SharedPreferences secrets",
+   "cwe": "CWE-312",
+   "priority": "P1",
+   "capabilities": [
+    "F"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive data written to preferences without protection required by profile.",
+   "dynamic_validation": "Inspect app-owned stored preferences after exercising test workflow.",
+   "fp_guard_remediation": "Private sandbox alone may satisfy lower-risk policy; apply relevant storage protection."
+  },
+  {
+   "id": "AM-034",
+   "title": "Unprotected database secrets",
+   "cwe": "CWE-312",
+   "priority": "P1",
+   "capabilities": [
+    "F"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive records stored in a database lacking required protection.",
+   "dynamic_validation": "Inspect test database contents after runtime write.",
+   "fp_guard_remediation": "Database API presence is not evidence; protect data according to threat model."
+  },
+  {
+   "id": "AM-035",
+   "title": "Unprotected internal file secrets",
+   "cwe": "CWE-312",
+   "priority": "P1",
+   "capabilities": [
+    "F"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive data written to an internal file lacking required protection.",
+   "dynamic_validation": "Inspect generated internal flat files for synthetic secrets.",
+   "fp_guard_remediation": "Exclude preference/database findings and benign files; protect sensitive records."
+  },
+  {
+   "id": "AM-036",
+   "title": "Sensitive data in shared storage",
+   "cwe": "CWE-922",
+   "priority": "P1",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive data reaches broadly accessible shared/external storage.",
+   "dynamic_validation": "Verify data visibility to an unprivileged test app under target OS rules.",
+   "fp_guard_remediation": "Scoped storage and user-created exports may be appropriate; restrict access."
+  },
+  {
+   "id": "AM-037",
+   "title": "Unauthorized file permissions",
+   "cwe": "CWE-732",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive file is created with excessive read/write access.",
+   "dynamic_validation": "Inspect permissions and verify unauthorized test-reader access.",
+   "fp_guard_remediation": "Platform version and actual access matter; minimize permissions."
+  },
+  {
+   "id": "AM-038",
+   "title": "Sensitive backup exposure",
+   "cwe": "CWE-530",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Backup configuration includes sensitive files without required safeguards.",
+   "dynamic_validation": "Use supported backup/restore on authorized test device; inspect synthetic data.",
+   "fp_guard_remediation": "allowBackup alone is insufficient; consider Android version and backup rules."
+  },
+  {
+   "id": "AM-039",
+   "title": "Sensitive clipboard exposure",
+   "cwe": "CWE-200",
+   "priority": "P1",
+   "capabilities": [
+    "V",
+    "H"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Secret or private data placed on clipboard without appropriate safeguards.",
+   "dynamic_validation": "Observe synthetic secret exposed by clipboard in relevant OS conditions.",
+   "fp_guard_remediation": "User-authorized sharing may be allowed; minimize and protect clipboard data."
+  },
+  {
+   "id": "AM-040",
+   "title": "Insecure sensitive temporary files",
+   "cwe": "CWE-377",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive temp data created at unsafe location or with inadequate permissions.",
+   "dynamic_validation": "Observe accessible test temp file or persistence beyond intended lifetime.",
+   "fp_guard_remediation": "Temporary file creation is normal; restrict access and remove promptly."
+  },
+  {
+   "id": "AM-041",
+   "title": "Sensitive screenshots and recents previews",
+   "cwe": "CWE-200",
+   "priority": "P1",
+   "capabilities": [
+    "V"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive screen rendered without applicable screenshot protection.",
+   "dynamic_validation": "Check screenshots or task previews using synthetic data.",
+   "fp_guard_remediation": "Only apply where profile requires protection; avoid reporting all screenshots."
+  },
+  {
+   "id": "AM-042",
+   "title": "Sensitive input cached by keyboard",
+   "cwe": "CWE-524",
+   "priority": "P2",
+   "capabilities": [
+    "V",
+    "H"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Secret input field configured to permit inappropriate learning or suggestions.",
+   "dynamic_validation": "Verify synthetic sensitive input is retained/suggested by a test keyboard.",
+   "fp_guard_remediation": "Keyboard UI and OS behavior differ; do not flag normal text fields."
+  },
+  {
+   "id": "AM-043",
+   "title": "Sensitive lock-screen notifications",
+   "cwe": "CWE-200",
+   "priority": "P1",
+   "capabilities": [
+    "V"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Sensitive values inserted in notifications not suitably redacted.",
+   "dynamic_validation": "Observe lock-screen visibility using synthetic values and relevant settings.",
+   "fp_guard_remediation": "POST_NOTIFICATIONS permission alone is not a vulnerability; redact previews."
+  },
+  {
+   "id": "AM-044",
+   "title": "Exposed locally generated cryptographic key",
+   "cwe": "CWE-320",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "H"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Generated secret key stored beside protected data or in inadequately protected file.",
+   "dynamic_validation": "Match key fingerprint to protected workflow and observable stored key.",
+   "fp_guard_remediation": "Exclude hardcoded-key duplicate; use protected Android Keystore where appropriate."
+  },
+  {
+   "id": "AM-045",
+   "title": "Security-critical local data lacks integrity",
+   "cwe": "CWE-345",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Security decision trusts mutable local data without required integrity validation.",
+   "dynamic_validation": "Modify only synthetic state in an authorized test and verify rejection or acceptance.",
+   "fp_guard_remediation": "Applies to meaningful security decisions, not normal settings; authenticate state."
+  },
+  {
+   "id": "AM-046",
+   "title": "Sensitive data sent in crash telemetry",
+   "cwe": "CWE-200",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "H"
+   ],
+   "category": "Storage and secrets",
+   "static_evidence": "Crash-report payload includes disallowed credentials or private user data.",
+   "dynamic_validation": "Inspect redacted test crash report destination and synthetic values.",
+   "fp_guard_remediation": "Do not count ordinary telemetry or duplicate log leakage; redact before collection."
+  },
+  {
+   "id": "AM-047",
+   "title": "Unauthorized exported Activity operation",
+   "cwe": "CWE-926",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Exported activity reaches privileged action without sufficient authorization.",
+   "dynamic_validation": "Use unprivileged test app and confirm unintended harmless privileged action.",
+   "fp_guard_remediation": "Launcher/public screens are legitimate; enforce access at sensitive action."
+  },
+  {
+   "id": "AM-048",
+   "title": "Unauthorized exported Service operation",
+   "cwe": "CWE-926",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Exported service exposes a privileged operation without authorization.",
+   "dynamic_validation": "Invoke controlled benign service workflow from test app; verify inadequate access checks.",
+   "fp_guard_remediation": "Public services may be intended; enforce authorization."
+  },
+  {
+   "id": "AM-049",
+   "title": "Unauthorized manifest Receiver operation",
+   "cwe": "CWE-925",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Exported receiver handles untrusted broadcast that triggers a privileged action.",
+   "dynamic_validation": "Send controlled benign broadcast from unprivileged test app; observe action.",
+   "fp_guard_remediation": "Ignore protected broadcasts and public actions; enforce sender/access policy."
+  },
+  {
+   "id": "AM-050",
+   "title": "Unauthorized ContentProvider data access",
+   "cwe": "CWE-926",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Provider exports sensitive records without sufficient read/write controls.",
+   "dynamic_validation": "Verify unprivileged test app can read/write synthetic private records contrary to policy.",
+   "fp_guard_remediation": "Public providers are legitimate; protect queries and mutations."
+  },
+  {
+   "id": "AM-051",
+   "title": "Weak custom permission protection",
+   "cwe": "CWE-276",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Sensitive component relies on weak or incorrectly applied custom permission.",
+   "dynamic_validation": "Verify an unauthorized test app can obtain privilege and access benign protected operation.",
+   "fp_guard_remediation": "Permission declaration alone is not a defect; choose suitable protection level."
+  },
+  {
+   "id": "AM-052",
+   "title": "Overbroad FileProvider path exposure",
+   "cwe": "CWE-732",
+   "priority": "P2",
+   "capabilities": [
+    "A",
+    "F"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Provider path config includes excessive sensitive directory scope.",
+   "dynamic_validation": "Verify unintended access to synthetic files outside intended sharing scope.",
+   "fp_guard_remediation": "Broad path alone is a candidate; narrow configured paths."
+  },
+  {
+   "id": "AM-053",
+   "title": "Intent redirection",
+   "cwe": "CWE-940",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Untrusted nested intent reaches privileged component launch without validation.",
+   "dynamic_validation": "Verify unintended benign internal component access in test harness.",
+   "fp_guard_remediation": "Require actual privilege crossing; validate destination and grants."
+  },
+  {
+   "id": "AM-054",
+   "title": "Unsafe mutable PendingIntent",
+   "cwe": "CWE-927",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Mutable PendingIntent exposes modifiable security-relevant fields to untrusted party.",
+   "dynamic_validation": "Verify unintended modification in an isolated test app.",
+   "fp_guard_remediation": "Mutability may be necessary; check exposed fields and receiver restrictions."
+  },
+  {
+   "id": "AM-055",
+   "title": "Sensitive implicit Activity intent",
+   "cwe": "CWE-927",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Sensitive extras sent by implicit activity intent to uncontrolled destination.",
+   "dynamic_validation": "Verify a test recipient can receive synthetic sensitive extras.",
+   "fp_guard_remediation": "Public share actions chosen by user may be expected; constrain recipient."
+  },
+  {
+   "id": "AM-056",
+   "title": "Sensitive unprotected broadcast",
+   "cwe": "CWE-927",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Sensitive extras sent via broadcast insufficiently scoped or protected.",
+   "dynamic_validation": "Observe synthetic secret in an unauthorized test receiver.",
+   "fp_guard_remediation": "Do not count benign broadcasts; restrict recipients or access."
+  },
+  {
+   "id": "AM-057",
+   "title": "Unprotected runtime-registered Receiver",
+   "cwe": "CWE-925",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Dynamically registered receiver accepts untrusted triggers for privileged behavior.",
+   "dynamic_validation": "Observe registration and verify unauthorized benign invocation.",
+   "fp_guard_remediation": "Account for API level and exported flags; require permission or nonexported scope."
+  },
+  {
+   "id": "AM-058",
+   "title": "Unsafe deep-link authorization",
+   "cwe": "CWE-939",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Untrusted deep link reaches sensitive action without URL/access validation.",
+   "dynamic_validation": "Validate rejection of unauthorized synthetic deep-link request.",
+   "fp_guard_remediation": "Legitimate deep linking is not a finding; verify host, input and authorization."
+  },
+  {
+   "id": "AM-059",
+   "title": "Overbroad delegated URI permission",
+   "cwe": "CWE-732",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "URI grants convey broader read/write access than required by share operation.",
+   "dynamic_validation": "Verify unauthorized access to synthetic files via granted scope.",
+   "fp_guard_remediation": "Explicit narrow intended grants are safe; limit modes and scope."
+  },
+  {
+   "id": "AM-060",
+   "title": "URI grant retained beyond intended use",
+   "cwe": "CWE-269",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Grant lifetime is not restricted when access should be revoked.",
+   "dynamic_validation": "Check test recipient access after documented expiry/revocation event.",
+   "fp_guard_remediation": "Persistable grants may be intended; follow documented lifecycle."
+  },
+  {
+   "id": "AM-061",
+   "title": "Missing per-call Binder authorization",
+   "cwe": "CWE-862",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Privileged Binder method lacks appropriate caller identity/access check.",
+   "dynamic_validation": "Verify method authorization from a separate unprivileged test process.",
+   "fp_guard_remediation": "Binding restriction may already suffice; enforce correct per-operation boundary."
+  },
+  {
+   "id": "AM-062",
+   "title": "Untrusted activity-result handling",
+   "cwe": "CWE-20",
+   "priority": "P2",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Data returned from an external activity is trusted in a sensitive decision or write.",
+   "dynamic_validation": "Return synthetic invalid result from controlled component; observe unsafe acceptance.",
+   "fp_guard_remediation": "Require meaningful security impact; validate results and origin."
+  },
+  {
+   "id": "AM-063",
+   "title": "Task-affinity hijacking",
+   "cwe": "CWE-1021",
+   "priority": "P3",
+   "capabilities": [
+    "V",
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Affected version and task config allow deceptive task association of a sensitive screen.",
+   "dynamic_validation": "Verify unintended task/UI association on appropriate isolated Android version.",
+   "fp_guard_remediation": "Platform mitigations matter; do not flag custom affinity alone."
+  },
+  {
+   "id": "AM-064",
+   "title": "Tapjacking of sensitive controls",
+   "cwe": "CWE-1021",
+   "priority": "P2",
+   "capabilities": [
+    "V",
+    "A"
+   ],
+   "category": "Components and IPC",
+   "static_evidence": "Sensitive controls lack effective overlay/touch protections where needed.",
+   "dynamic_validation": "Verify harmless obscured-touch behavior using a controlled test overlay.",
+   "fp_guard_remediation": "Overlay permission by itself is not a weakness; protect sensitive controls."
+  },
+  {
+   "id": "AM-065",
+   "title": "WebView SSL error bypass",
+   "cwe": "CWE-295",
+   "priority": "P1",
+   "capabilities": [
+    "H",
+    "N",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "SSL error handler proceeds without adequate certificate validation.",
+   "dynamic_validation": "Observe acceptance of invalid test certificate without changing handler.",
+   "fp_guard_remediation": "Deduplicate TLS findings sharing the same root cause; cancel invalid connection."
+  },
+  {
+   "id": "AM-066",
+   "title": "Unsafe native JavaScript bridge",
+   "cwe": "CWE-749",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Native bridge exposes sensitive methods to untrusted WebView content.",
+   "dynamic_validation": "Verify harmless native method access from controlled untrusted page.",
+   "fp_guard_remediation": "Trusted hybrid app bridges are normal; constrain origin and interface."
+  },
+  {
+   "id": "AM-067",
+   "title": "Untrusted WebView URL loading",
+   "cwe": "CWE-939",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "External data controls WebView scheme or host without sufficient validation.",
+   "dynamic_validation": "Observe unauthorized controlled destination loading.",
+   "fp_guard_remediation": "Avoid flagging legitimate allowlisted navigation; validate canonical URI."
+  },
+  {
+   "id": "AM-068",
+   "title": "Cross-app scripting in WebView",
+   "cwe": "CWE-79",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Untrusted data reaches HTML/JavaScript execution sink without safe handling.",
+   "dynamic_validation": "Use harmless marker to verify unintended script or HTML interpretation.",
+   "fp_guard_remediation": "JS enabled alone is not evidence; encode/sanitize untrusted content."
+  },
+  {
+   "id": "AM-069",
+   "title": "Unsafe WebView local file access",
+   "cwe": "CWE-200",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Untrusted WebView content can access sensitive local files.",
+   "dynamic_validation": "Verify synthetic local file visibility in controlled content.",
+   "fp_guard_remediation": "Loading trusted packaged assets is legitimate; restrict file access."
+  },
+  {
+   "id": "AM-070",
+   "title": "Universal file-origin access",
+   "cwe": "CWE-200",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "File-origin scripts can read disallowed cross-origin data.",
+   "dynamic_validation": "Validate unintended access to synthetic controlled origin content.",
+   "fp_guard_remediation": "Check effective WebView behavior and version; avoid permissive cross-origin access."
+  },
+  {
+   "id": "AM-071",
+   "title": "Unsafe WebView content-provider access",
+   "cwe": "CWE-200",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Untrusted WebView content can read sensitive content URI data.",
+   "dynamic_validation": "Validate synthetic content exposure through controlled test URI.",
+   "fp_guard_remediation": "Legitimate trusted content access is not sufficient; restrict access."
+  },
+  {
+   "id": "AM-072",
+   "title": "Insecure mixed content",
+   "cwe": "CWE-319",
+   "priority": "P1",
+   "capabilities": [
+    "H",
+    "N"
+   ],
+   "category": "WebView",
+   "static_evidence": "Protected WebView page enables insecure subresources in sensitive workflow.",
+   "dynamic_validation": "Observe insecure subresource loading in controlled page.",
+   "fp_guard_remediation": "Do not flag inert flags; use secure resources and disallow unsafe mixed content."
+  },
+  {
+   "id": "AM-073",
+   "title": "Production WebView debugging",
+   "cwe": "CWE-489",
+   "priority": "P1",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Web debugging enabled unconditionally in release app.",
+   "dynamic_validation": "Verify runtime debugging is available on production test build.",
+   "fp_guard_remediation": "Debug/test builds are expected; disable debugging in release."
+  },
+  {
+   "id": "AM-074",
+   "title": "Sensitive WebView cookie exposure",
+   "cwe": "CWE-614",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "N",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Sensitive cookies lack required protective attributes in app-controlled handling.",
+   "dynamic_validation": "Inspect test cookie attributes and actual exposure in controlled flow.",
+   "fp_guard_remediation": "Attribute server-owned settings accurately; do not assume every cookie is secret."
+  },
+  {
+   "id": "AM-075",
+   "title": "Sensitive content retained in WebView storage",
+   "cwe": "CWE-312",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Sensitive DOM/local storage or cache persists without required protection.",
+   "dynamic_validation": "Inspect runtime WebView storage after test workflow or logout.",
+   "fp_guard_remediation": "Exclude ordinary cached assets; minimize and clear sensitive retained data."
+  },
+  {
+   "id": "AM-076",
+   "title": "Untrusted WebView message origin",
+   "cwe": "CWE-346",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "WebView",
+   "static_evidence": "Web messaging callback accepts security-sensitive messages without origin restrictions.",
+   "dynamic_validation": "Send harmless test message from disallowed controlled origin; observe acceptance.",
+   "fp_guard_remediation": "Distinguish bridge invocation; validate origin, sender and message schema."
+  },
+  {
+   "id": "AM-077",
+   "title": "SQL injection",
+   "cwe": "CWE-89",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted input reaches SQL query construction without adequate parameterization.",
+   "dynamic_validation": "Use benign test records and verify unintended query interpretation.",
+   "fp_guard_remediation": "Concatenation of constants is not a flaw; bind parameters."
+  },
+  {
+   "id": "AM-078",
+   "title": "OS command injection",
+   "cwe": "CWE-78",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted input controls privileged command execution without safe constraints.",
+   "dynamic_validation": "Observe unintended harmless command semantics in a sandbox-only test.",
+   "fp_guard_remediation": "Runtime.exec alone is not vulnerable; constrain fixed arguments."
+  },
+  {
+   "id": "AM-079",
+   "title": "Filesystem path traversal",
+   "cwe": "CWE-22",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "External input controls path without canonical containment.",
+   "dynamic_validation": "Verify access outside allowed synthetic test directory.",
+   "fp_guard_remediation": "Do not use real private data; validate and confine paths."
+  },
+  {
+   "id": "AM-080",
+   "title": "Zip Slip archive extraction",
+   "cwe": "CWE-22",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Archive entry paths are used for writes without containment validation.",
+   "dynamic_validation": "Verify controlled synthetic archive cannot write outside test directory.",
+   "fp_guard_remediation": "Archive extraction alone is benign; validate resolved destinations."
+  },
+  {
+   "id": "AM-081",
+   "title": "XML external entity processing",
+   "cwe": "CWE-611",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted XML parser permits external entities or unsafe DTD processing.",
+   "dynamic_validation": "Check benign controlled reference resolution without accessing real files.",
+   "fp_guard_remediation": "Parser API alone is not proof; disable dangerous external resolution."
+  },
+  {
+   "id": "AM-082",
+   "title": "Unsafe deserialization",
+   "cwe": "CWE-502",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted serialized data accepted by unsafe object construction.",
+   "dynamic_validation": "Validate unexpected harmless object behavior in isolated fixture.",
+   "fp_guard_remediation": "Do not use dangerous gadget chains; enforce constrained schema/types."
+  },
+  {
+   "id": "AM-083",
+   "title": "Untrusted dynamic executable code loading",
+   "cwe": "CWE-494",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "External or writable source supplies DEX code with inadequate authenticity/integrity checks.",
+   "dynamic_validation": "Observe load origin and controlled tamper rejection in test fixture.",
+   "fp_guard_remediation": "Trusted verified plugin loading is legitimate; verify authenticity."
+  },
+  {
+   "id": "AM-084",
+   "title": "Unsafe native library load path",
+   "cwe": "CWE-427",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Native loader resolves libraries from attacker-controllable location.",
+   "dynamic_validation": "Observe effective path and safe test integrity rejection.",
+   "fp_guard_remediation": "Native libraries themselves are normal; load from trusted sources."
+  },
+  {
+   "id": "AM-085",
+   "title": "Untrusted reflective invocation",
+   "cwe": "CWE-470",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted data selects a security-sensitive reflective target.",
+   "dynamic_validation": "Verify unintended harmless method selection in controlled workflow.",
+   "fp_guard_remediation": "Reflection in libraries is normal; restrict target allowlist."
+  },
+  {
+   "id": "AM-086",
+   "title": "Regular-expression denial of service",
+   "cwe": "CWE-1333",
+   "priority": "P3",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted input reaches pathological regex processing without adequate bounds.",
+   "dynamic_validation": "Measure bounded test input latency using strict resource limits.",
+   "fp_guard_remediation": "Avoid stressing real services; require reproducible excessive complexity."
+  },
+  {
+   "id": "AM-087",
+   "title": "Unbounded archive decompression",
+   "cwe": "CWE-409",
+   "priority": "P3",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted compressed input processed without appropriate size/resource limits.",
+   "dynamic_validation": "Use small bounded synthetic fixtures; verify enforcement of expansion limits.",
+   "fp_guard_remediation": "Do not deploy resource exhaustion payloads; limit decompressed size."
+  },
+  {
+   "id": "AM-088",
+   "title": "Native out-of-bounds read",
+   "cwe": "CWE-125",
+   "priority": "P3",
+   "capabilities": [
+    "X"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Disassembly or review identifies unsafe native read bounds with reachable external input.",
+   "dynamic_validation": "Verify using safe native test harness with sanitizer or fault evidence.",
+   "fp_guard_remediation": "Requires native tooling and suitable ABI; crash alone is inconclusive."
+  },
+  {
+   "id": "AM-089",
+   "title": "Native out-of-bounds write",
+   "cwe": "CWE-787",
+   "priority": "P3",
+   "capabilities": [
+    "X"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Native write can exceed destination bounds on reachable external input.",
+   "dynamic_validation": "Verify with controlled sanitizer evidence in test harness.",
+   "fp_guard_remediation": "No exploit development; distinguish from simple crash; enforce bounds."
+  },
+  {
+   "id": "AM-090",
+   "title": "Native use-after-free",
+   "cwe": "CWE-416",
+   "priority": "P3",
+   "capabilities": [
+    "X"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Reachable native use occurs after object lifetime ends.",
+   "dynamic_validation": "Reproduce sanitizer-confirmed invalid lifetime use in isolated harness.",
+   "fp_guard_remediation": "Requires additional native analysis; fix ownership and lifetime."
+  },
+  {
+   "id": "AM-091",
+   "title": "Native integer overflow affecting allocation",
+   "cwe": "CWE-190",
+   "priority": "P3",
+   "capabilities": [
+    "X"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted arithmetic may wrap allocation or bounds-related size.",
+   "dynamic_validation": "Use bounded test case and sanitizer/trace to show overflow affects allocation.",
+   "fp_guard_remediation": "Do not flag harmless overflow idioms; validate size calculations."
+  },
+  {
+   "id": "AM-092",
+   "title": "Native format-string vulnerability",
+   "cwe": "CWE-134",
+   "priority": "P3",
+   "capabilities": [
+    "X"
+   ],
+   "category": "Code and native security",
+   "static_evidence": "Untrusted data controls native format string in a security-relevant path.",
+   "dynamic_validation": "Verify unsafe formatting with benign markers in native fixture.",
+   "fp_guard_remediation": "No memory disclosure payloads; use fixed format strings."
+  },
+  {
+   "id": "AM-093",
+   "title": "JWT signature verification bypass",
+   "cwe": "CWE-347",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Client trusts JWT claims without effective signature verification where it enforces security.",
+   "dynamic_validation": "Verify synthetic invalid-signed token is rejected by local protected operation.",
+   "fp_guard_remediation": "Decoding for display is not auth; verify signatures at enforcing boundary."
+  },
+  {
+   "id": "AM-094",
+   "title": "JWT issuer or audience validation failure",
+   "cwe": "CWE-287",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Security decision accepts a valid token for wrong issuer or audience.",
+   "dynamic_validation": "Verify rejection of synthetic test token with mismatched claim.",
+   "fp_guard_remediation": "Only assess boundary implemented by app; validate expected claims."
+  },
+  {
+   "id": "AM-095",
+   "title": "Expired token accepted at local boundary",
+   "cwe": "CWE-613",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Client-side protected operation ignores token expiry when locally responsible.",
+   "dynamic_validation": "Test expired synthetic token and observe acceptance/rejection.",
+   "fp_guard_remediation": "Backend acceptance cannot be inferred from APK; enforce time policy."
+  },
+  {
+   "id": "AM-096",
+   "title": "Client-controlled authorization role",
+   "cwe": "CWE-862",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Privileged local operation trusts attacker-modifiable role or privilege state.",
+   "dynamic_validation": "Change synthetic local role under authorized setup; verify privilege is not granted.",
+   "fp_guard_remediation": "Do not infer backend authorization; independently enforce privileged action."
+  },
+  {
+   "id": "AM-097",
+   "title": "Inadequate biometric cryptographic binding",
+   "cwe": "CWE-287",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Sensitive local key operation depends only on bypassable callback despite binding requirement.",
+   "dynamic_validation": "Verify test key operation requires genuine authenticated authorization.",
+   "fp_guard_remediation": "Not every biometric UI requires cryptographic binding; apply profile."
+  },
+  {
+   "id": "AM-098",
+   "title": "Excessive authenticated-key reuse window",
+   "cwe": "CWE-613",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Authentication validity duration exceeds policy for sensitive key use.",
+   "dynamic_validation": "Measure test key use after expected authentication expiry.",
+   "fp_guard_remediation": "Policy and platform matter; set appropriate auth validity interval."
+  },
+  {
+   "id": "AM-099",
+   "title": "Authentication failure handled as success",
+   "cwe": "CWE-287",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Error or failure branches grant access to protected local workflows.",
+   "dynamic_validation": "Trigger safe failure condition and verify protected operation remains blocked.",
+   "fp_guard_remediation": "Ignore recovery paths not granting privilege; fail closed."
+  },
+  {
+   "id": "AM-100",
+   "title": "Local session survives logout",
+   "cwe": "CWE-613",
+   "priority": "P2",
+   "capabilities": [
+    "F",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Logout fails to remove local authorization artifacts or disable protected local state.",
+   "dynamic_validation": "Verify access to synthetic local protected workflow after logout.",
+   "fp_guard_remediation": "Server revocation needs authorized backend evidence; invalidate local state."
+  },
+  {
+   "id": "AM-101",
+   "title": "Missing step-up for high-risk action",
+   "cwe": "CWE-306",
+   "priority": "P3",
+   "capabilities": [
+    "V",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Documented sensitive operation requires re-authentication but client does not enforce it.",
+   "dynamic_validation": "Exercise synthetic high-risk workflow after relevant authentication state changes.",
+   "fp_guard_remediation": "Not every action needs step-up; apply explicit threat model and policy."
+  },
+  {
+   "id": "AM-102",
+   "title": "OAuth authorization code lacks PKCE",
+   "cwe": "CWE-287",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "N"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Native public client authorization code flow lacks required PKCE protection.",
+   "dynamic_validation": "Observe test authorization request and token exchange for challenge/verifier.",
+   "fp_guard_remediation": "Confirm flow type and library behavior; use PKCE per native-app guidance."
+  },
+  {
+   "id": "AM-103",
+   "title": "OAuth callback CSRF protection absent",
+   "cwe": "CWE-352",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Authorization response not bound to initiating session via suitable protection.",
+   "dynamic_validation": "Verify unsolicited/mismatched synthetic callback rejection.",
+   "fp_guard_remediation": "PKCE/nonce or equivalent may provide protection; check full protocol."
+  },
+  {
+   "id": "AM-104",
+   "title": "OIDC nonce validation missing",
+   "cwe": "CWE-287",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "ID token flow requires nonce binding but client fails to validate it.",
+   "dynamic_validation": "Verify mismatched synthetic ID-token nonce rejection.",
+   "fp_guard_remediation": "Assess applicable OIDC flow and relying party; validate nonce."
+  },
+  {
+   "id": "AM-105",
+   "title": "OAuth redirect interception risk",
+   "cwe": "CWE-939",
+   "priority": "P2",
+   "capabilities": [
+    "A",
+    "N"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "OAuth redirect can reach competing handler without appropriate safeguards.",
+   "dynamic_validation": "Verify controlled callback routing with test client and auth service.",
+   "fp_guard_remediation": "Private schemes alone do not establish exploitability; use appropriate redirects and PKCE."
+  },
+  {
+   "id": "AM-106",
+   "title": "Insecure implicit token delivery",
+   "cwe": "CWE-598",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Authentication and authorization",
+   "static_evidence": "Authorization flow exposes access tokens through browser/front channel unnecessarily.",
+   "dynamic_validation": "Observe test flow and confirm sensitive token delivery/exposure.",
+   "fp_guard_remediation": "Do not count ordinary authorization codes; use secure code flow."
+  },
+  {
+   "id": "AM-107",
+   "title": "Debuggable production app",
+   "cwe": "CWE-489",
+   "priority": "P1",
+   "capabilities": [
+    "A"
+   ],
+   "category": "Configuration, privacy and dependencies",
+   "static_evidence": "Release APK manifest enables debugging.",
+   "dynamic_validation": "Verify debugger attachability on unchanged authorized release test app.",
+   "fp_guard_remediation": "Debug builds excluded; disable debugging in production."
+  },
+  {
+   "id": "AM-108",
+   "title": "Known vulnerable dependency with affected behavior",
+   "cwe": "CWE-1395",
+   "priority": "P3",
+   "capabilities": [
+    "X",
+    "A"
+   ],
+   "category": "Configuration, privacy and dependencies",
+   "static_evidence": "Verified component identity/version and affected package path match a CVE or advisory.",
+   "dynamic_validation": "Confirm affected reachable behavior in safe version-specific test where feasible.",
+   "fp_guard_remediation": "Library presence/version alone is SCA evidence, not runtime-confirmed exposure."
+  },
+  {
+   "id": "AM-109",
+   "title": "Unauthorized personal data disclosure",
+   "cwe": "CWE-359",
+   "priority": "P2",
+   "capabilities": [
+    "H",
+    "N"
+   ],
+   "category": "Configuration, privacy and dependencies",
+   "static_evidence": "Sensitive personal data flows to an unapproved destination against documented consent/purpose.",
+   "dynamic_validation": "Observe synthetic personal data sent to that test destination.",
+   "fp_guard_remediation": "Permissions and analytics alone are not findings; document data-use policy."
+  },
+  {
+   "id": "AM-110",
+   "title": "Unauthenticated local listening service",
+   "cwe": "CWE-306",
+   "priority": "P2",
+   "capabilities": [
+    "N",
+    "A"
+   ],
+   "category": "Configuration, privacy and dependencies",
+   "static_evidence": "Application exposes sensitive local network service without sufficient access control.",
+   "dynamic_validation": "Check unauthorized benign request from isolated test client.",
+   "fp_guard_remediation": "A listener alone is normal; establish unintended sensitive access."
+  }
+ ]
+}
