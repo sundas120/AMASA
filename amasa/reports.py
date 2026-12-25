@@ -54,16 +54,22 @@ def _risk_section(doc: PdfDocument, job: Job) -> None:
         f"Act {risk['ssvc_actions']['Act']}, Attend {risk['ssvc_actions']['Attend']}, "
         f"Track {risk['ssvc_actions']['Track']}. Highest CVSS estimate "
         f"{risk['max_cvss']}, highest EPSS estimate {risk['max_epss_estimate']}. "
+        f"AMASA Index (round(70*(CVSS/10)+30*B, 1)) max "
+        f"{risk.get('max_amasa_index') if risk.get('max_amasa_index') is not None else 'N/A'}, "
+        f"mean {risk.get('mean_amasa_index') if risk.get('mean_amasa_index') is not None else 'N/A'}. "
         + risk["note"])
     if risk["findings"]:
         doc.table(
             ["Rule", "Severity", "CVSS", "EPSS est.", "LEV est.",
-             "DREAD avg", "SSVC", "Composite"],
+             "DREAD avg", "SSVC", "AMASA Index", "Composite*"],
             [[f["rule_id"], f["severity"], str(f["cvss_score"]),
               str(f["epss_estimate"]), str(f["lev_estimate"]),
               str(f["dread"]["average"]), f["ssvc"]["action"],
+              str(f["amasa_index"]) if f.get("amasa_index") is not None else "N/A",
               str(f["composite_risk"])] for f in risk["findings"][:30]],
-            col_widths=[150, 75, 55, 75, 75, 80, 60, 80], size=8)
+            col_widths=[140, 70, 50, 70, 70, 75, 55, 80, 75], size=8)
+        doc.paragraph("*Composite is an internal experimental index, "
+                      "not official/calibrated.")
 
 
 def engine_report_pdf(job: Job, engine: str) -> bytes:
