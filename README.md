@@ -8,7 +8,35 @@ dark security dashboard · shared 110-rule catalog · 3 engine PDF reports +
 > LVDAndro, CodeBERT, PyTorch, Transformers or GPU dependency. Catalog v1.1.0
 > entries are manually authored (`provenance: manual`).
 
-## Quick start (Kali Linux / any Linux)
+## Install on Kali Linux (like any other tool)
+
+```bash
+git clone https://github.com/sundas120/AMASA.git
+cd AMASA
+./install.sh
+amasa
+# then open http://127.0.0.1:5000
+```
+
+`install.sh` checks for Kali/Debian, apt-installs the dependencies
+(`jadx apktool default-jre-headless python3-venv python3-pip git`),
+creates `.venv`, pip-installs `requirements.txt`, and installs an `amasa`
+launcher in `~/.local/bin` (it prints a PATH note if that directory is not
+on your `PATH` yet). It is idempotent and non-destructive — re-running it
+is safe. Custom bind address/port: `HOST=0.0.0.0 PORT=8080 amasa`.
+
+Optional — run AMASA as a systemd user service (starts on login):
+
+```bash
+./install.sh --service        # installs amasa.service, enables + starts it
+systemctl --user status amasa # dashboard: http://127.0.0.1:5000
+```
+
+Uninstall: `rm -f ~/.local/bin/amasa`, disable/remove the user service if
+you installed it (`systemctl --user disable --now amasa`), and delete the
+clone. Apt packages are left installed on purpose.
+
+Manual alternative (any Linux):
 
 ```bash
 cd AMASA
