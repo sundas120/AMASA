@@ -166,3 +166,14 @@ See `docs/PHASES.md` for the per-phase completion report,
 `docs/LIMITATIONS.md` for assumptions, limitations and the future
 dataset-integration path, and `docs/DEMO_AND_VIVA_GUIDE.md` for a
 5-minute demo script and likely examiner questions.
+
+## Update
+
+```bash
+amasa update          # git pull --ff-only + reinstall deps
+amasa update --check  # only check if a newer version exists
+amasa --version
+```
+
+Safe: refuses if you have local changes (commit/stash first, or
+`amasa update --force`). Restart AMASA after updating.
