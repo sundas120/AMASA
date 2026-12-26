@@ -70,8 +70,18 @@ cat > "$HOME/.local/bin/amasa" <<LAUNCHER
 # AMASA launcher (installed by $PROJECT_DIR/install.sh)
 set -e
 PROJECT_DIR="\${AMASA_HOME:-$PROJECT_DIR}"
+if [ "\${1:-}" = "update" ]; then
+  shift; cd "\$PROJECT_DIR"
+  if [ -x .venv/bin/python ]; then exec .venv/bin/python scripts/update.py "\$@";
+  else exec python3 scripts/update.py "\$@"; fi
+fi
+if [ "\${1:-}" = "--version" ] || [ "\${1:-}" = "version" ]; then
+  cd "\$PROJECT_DIR"; python3 -c "from amasa import __version__; print('amasa', __version__)"; exit 0
+fi
 if [ "\${1:-}" = "--help" ] || [ "\${1:-}" = "-h" ]; then
   echo "Usage: amasa            start the AMASA dashboard"
+  echo "       amasa update     update AMASA from GitHub"
+  echo "       amasa --version  show version"
   echo "       HOST=0.0.0.0 PORT=5000 amasa   custom bind address/port"
   echo "Project: \$PROJECT_DIR"
   exit 0
