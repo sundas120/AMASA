@@ -49,6 +49,12 @@ def _risk_section(doc: PdfDocument, job: Job) -> None:
     risk = job.raw_outputs.get("risk_engine") or compute_risk(job)
     doc.heading("Risk Engine (EPSS / SSVC / LEV / DREAD / CVSS)", 2)
     doc.paragraph(
+        f"Adjusted risk (analyst triage) "
+        f"{risk.get('adjusted_risk_score', risk['job_risk_score'])}/100; "
+        f"raw pattern risk {risk.get('raw_pattern_risk', risk['job_risk_score'])}/100; "
+        f"adjusted health {risk.get('adjusted_health', 'N/A')}/100; "
+        f"raw pattern health {risk.get('raw_pattern_health', 'N/A')}/100. "
+        + risk.get("scoring_explanation", "") + " "
         f"Job risk score {risk['job_risk_score']}/100 over "
         f"{risk['findings_scored']} unique findings. SSVC actions: "
         f"Act {risk['ssvc_actions']['Act']}, Attend {risk['ssvc_actions']['Attend']}, "
