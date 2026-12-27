@@ -51,6 +51,39 @@ def _clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 
 COMPOSITE_LABEL = "internal experimental index, not official/calibrated"
+
+# Rules that fired on >90% of the 998 official F-Droid APKs in the
+# Open1000 run (plus CODE-004, CRITICAL on 10/10 mature apps). A pattern
+# that fires on almost every app is mostly noise floor: it still gets
+# listed, but it must not by itself push a mature app (WhatsApp,
+# Facebook) to a misleading "high risk" headline. Downweighted in the
+# adjusted (analyst-triage) score unless >=2 engines corroborate it.
+NOISE_FLOOR_RULES = frozenset({
+    "AMASA-AUTH-004", "AMASA-AUTH-007", "AMASA-CODE-004",
+    "AMASA-NETWORK-003", "AMASA-PLATFORM-014",
+    "AMASA-RESILIENCE-001", "AMASA-RESILIENCE-002",
+    "AMASA-RESILIENCE-003", "AMASA-RESILIENCE-005",
+    "AMASA-RESILIENCE-008", "AMASA-STORAGE-014",
+})
+_HEALTH_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
+
+
+def triage_weight(confidence: float, engines_found: int, noise_floor: bool) -> float:
+    """Confidence/agreement/noise weight in (0, 1.1] for adjusted risk.
+
+    Absence/inferred findings (confidence 0.55) count less than presence
+    findings (0.8); a single-engine pattern counts less than one two or
+    three engines agree on; a known noise-floor rule counts much less
+    unless corroborated by >=2 engines.
+    """
+    conf_w = math.sqrt(max(0.0, min(1.0, confidence)))
+    agreement_w = {0: 0.8, 1: 0.8, 2: 1.0}.get(engines_found, 1.1)
+    if noise_floor:
+        noise_w = 0.75 if engines_found >= 2 else 0.35
+    else:
+        noise_w = 1.0
+    return round(conf_w * agreement_w * noise_w, 4)
+
 AMASA_INDEX_FORMULA = "AMASA Index = round(70*(CVSS/10) + 30*B, 1), B = business criticality in [0,1]"
 
 # Default business-criticality rubric (B). Deterministic and documented so
@@ -215,21 +248,53 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
         business_criticality = getattr(job, "business_criticality", None)
     catalog = {rule.rule_id: rule for rule in get_catalog()}
     best: dict[str, tuple] = {}
+    engines_by_rule: dict[str, set] = {}
     for r in job.results:
         if r.status is not ResultStatus.FOUND or r.rule_id not in catalog:
             continue
         conf = r.confidence if r.confidence is not None else 0.6
+        engines_by_rule.setdefault(r.rule_id, set()).add(r.engine)
         if r.rule_id not in best or conf > best[r.rule_id][1]:
             best[r.rule_id] = (catalog[r.rule_id], conf)
-    findings = sorted(
-        (_finding_risk(rule, conf, business_criticality, cve_data)
-         for rule, conf in best.values()),
-        key=lambda f: -f["composite_risk"])
+    findings = []
+    for rule, conf in best.values():
+        f = _finding_risk(rule, conf, business_criticality, cve_data)
+        engines_found = len(engines_by_rule.get(rule.rule_id, ()))
+        noise = rule.rule_id in NOISE_FLOOR_RULES
+        weight = triage_weight(conf, engines_found, noise)
+        f.update({
+            "confidence": conf,
+            "inferred_absence": conf <= 0.55,
+            "engines_found": engines_found,
+            "agreement": ("AGREEMENT_3" if engines_found >= 3 else
+                          "AGREEMENT_2" if engines_found == 2 else
+                          "SINGLE_ENGINE"),
+            "noise_floor_rule": noise,
+            "triage_weight": weight,
+            "adjusted_risk": round(f["composite_risk"] * weight, 1),
+            "triage_label": (
+                "noise-floor pattern, verify before counting"
+                if noise and engines_found < 2 else
+                "inferred absence, verify" if conf <= 0.55 else
+                "single-engine pattern, verify" if engines_found < 2 else
+                "corroborated by multiple engines"),
+        })
+        findings.append(f)
+    findings.sort(key=lambda f: -f["composite_risk"])
     actions = Counter(f["ssvc"]["action"] for f in findings)
     top = findings[0]["composite_risk"] if findings else 0.0
     mean = (round(sum(f["composite_risk"] for f in findings) / len(findings), 1)
             if findings else 0.0)
     indices = [f["amasa_index"] for f in findings if f["amasa_index"] is not None]
+    adj_top = max((f["adjusted_risk"] for f in findings), default=0.0)
+    adj_mean = (round(sum(f["adjusted_risk"] for f in findings) / len(findings), 1)
+                if findings else 0.0)
+    max_penalty = sum(_HEALTH_WEIGHT[r.severity] for r in catalog.values()) or 1
+    raw_penalty = sum(_HEALTH_WEIGHT[f["severity"]] for f in findings)
+    adj_penalty = sum(_HEALTH_WEIGHT[f["severity"]] * f["triage_weight"]
+                      for f in findings)
+    raw_health = max(0, min(100, round(100 * (1 - raw_penalty / max_penalty))))
+    adj_health = max(0, min(100, round(100 * (1 - adj_penalty / max_penalty))))
     return {
         "engine": "AMASA Risk Engine v1.0",
         "position": "after static engines, before correlation and reports",
@@ -243,6 +308,24 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
         "composite_label": COMPOSITE_LABEL,
         "findings_scored": len(findings),
         "job_risk_score": round(0.6 * top + 0.4 * mean, 1) if findings else 0.0,
+        "raw_pattern_risk": round(0.6 * top + 0.4 * mean, 1) if findings else 0.0,
+        "adjusted_risk_score": (round(0.6 * adj_top + 0.4 * adj_mean, 1)
+                                if findings else 0.0),
+        "max_adjusted_risk": adj_top,
+        "mean_adjusted_risk": adj_mean,
+        "raw_pattern_health": raw_health,
+        "adjusted_health": adj_health,
+        "noise_floor_findings": sum(1 for f in findings if f["noise_floor_rule"]),
+        "scoring_explanation": (
+            "Raw pattern risk counts every pattern match at full weight. "
+            "Adjusted risk (analyst triage) downweights inferred-absence "
+            "findings (confidence 0.55), single-engine patterns, and known "
+            "noise-floor rules that fire on >90% of real apps, unless "
+            "multiple engines corroborate them. Adjusted is the headline "
+            "number; neither number proves a confirmed vulnerability. "
+            "Roman Urdu: raw number har pattern ko pura gin-ta hai, "
+            "adjusted number noise kam karke asal triage priority dikhata hai."),
+
         "max_composite_risk": top,
         "mean_composite_risk": mean,
         "max_amasa_index": max(indices) if indices else None,
