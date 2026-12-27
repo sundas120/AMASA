@@ -26,6 +26,7 @@ import hashlib
 import io
 import re
 import shutil
+import struct
 import tempfile
 import zipfile
 from pathlib import Path
@@ -85,6 +86,100 @@ def _safe_members(zf: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     return members
 
 
+def parse_binary_manifest(data: bytes) -> dict:
+    """Parse binary AndroidManifest.xml (AXML) without external tools.
+
+    Returns {"package": str, "permissions": [...], "components":
+    {"Activities": n, "Services": n, "Receivers": n, "Providers": n}}
+    or {} when the bytes are not parseable AXML. This replaces guessing
+    the package from the first package-shaped string in the manifest
+    string pool, which returned library packages such as
+    ``androidx.startup`` for real apps (e.g. AndroGoat).
+    """
+    try:
+        if len(data) < 8 or struct.unpack_from("<H", data, 0)[0] != 0x0003:
+            return {}
+        strings: list[str] = []
+        package, permissions = "", []
+        counts = {"activity": 0, "activity-alias": 0, "service": 0,
+                  "receiver": 0, "provider": 0}
+        off = 8  # skip ResXMLTree header
+        while off + 8 <= len(data):
+            typ, _hsize, size = struct.unpack_from("<HHI", data, off)
+            if size < 8 or off + size > len(data):
+                break
+            chunk = data[off:off + size]
+            if typ == 0x0001:  # ResStringPool
+                count, _styles, flags, start, _soff = struct.unpack_from(
+                    "<IIIII", chunk, 8)
+                utf8 = bool(flags & 0x100)
+                for i in range(count):
+                    p = start + struct.unpack_from("<I", chunk, 28 + 4 * i)[0]
+                    if utf8:
+                        def _len8(pos: int) -> tuple[int, int]:
+                            v = chunk[pos]
+                            if v < 0x80:
+                                return v, pos + 1
+                            return ((v & 0x7F) << 8) | chunk[pos + 1], pos + 2
+                        _, p = _len8(p)
+                        length, p = _len8(p)
+                        strings.append(
+                            chunk[p:p + length].decode("utf-8", "replace"))
+                    else:
+                        length = struct.unpack_from("<H", chunk, p)[0]
+                        p += 2
+                        if length & 0x8000:
+                            length = ((length & 0x7FFF) << 16) | \
+                                struct.unpack_from("<H", chunk, p)[0]
+                            p += 2
+                        strings.append(chunk[p:p + length * 2].decode(
+                            "utf-16-le", "replace"))
+            elif typ == 0x0102 and strings:  # ResXMLTree start element
+                _ns, name_idx = struct.unpack_from("<II", chunk, 16)
+                attr_start, attr_size, attr_count = struct.unpack_from(
+                    "<HHH", chunk, 24)
+                element = strings[name_idx] if name_idx < len(strings) else ""
+                attrs: dict[str, object] = {}
+                base = 16 + attr_start
+                for i in range(attr_count):
+                    a = base + i * attr_size
+                    if a + 20 > len(chunk):
+                        break
+                    _ans, aname, raw = struct.unpack_from("<III", chunk, a)
+                    _vs, _vz, vtype, vdata = struct.unpack_from(
+                        "<HBBI", chunk, a + 12)
+                    key = strings[aname] if aname < len(strings) else ""
+                    if raw != 0xFFFFFFFF and raw < len(strings):
+                        attrs[key] = strings[raw]
+                    elif vtype == 0x03 and vdata < len(strings):
+                        attrs[key] = strings[vdata]
+                    else:
+                        attrs[key] = vdata
+                if element == "manifest":
+                    package = str(attrs.get("package") or "")
+                elif element in counts:
+                    counts[element] += 1
+                elif element in ("uses-permission",
+                                 "uses-permission-sdk-23") \
+                        and isinstance(attrs.get("name"), str):
+                    permissions.append(attrs["name"])  # type: ignore[arg-type]
+            off += size
+        if not package and not permissions and not any(counts.values()):
+            return {}
+        return {
+            "package": package,
+            "permissions": sorted(set(permissions)),
+            "components": {
+                "Activities": counts["activity"] + counts["activity-alias"],
+                "Services": counts["service"],
+                "Receivers": counts["receiver"],
+                "Providers": counts["provider"],
+            },
+        }
+    except Exception:
+        return {}
+
+
 def _androguard_metadata(apk_bytes: bytes) -> dict:
     """Package/permissions via Androguard when installed; else {}."""
     try:
@@ -124,6 +219,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
         strings_dir = work / "androguard_artifacts"
         strings_dir.mkdir()
         manifest_strings: list[str] = []
+        manifest_bytes = b""
         dex_count = 0
         with zipfile.ZipFile(io.BytesIO(apk_bytes)) as zf:
             members = _safe_members(zf)
@@ -147,6 +243,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                     strings = extract_strings(data)
                     if base == "AndroidManifest.xml":
                         manifest_strings = strings
+                        manifest_bytes = data
                     if base.endswith(".dex"):
                         dex_count += 1
                     (strings_dir / f"{base}.strings.txt").write_text(
@@ -162,11 +259,17 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                     out.write_text(text, encoding="utf-8")
 
         meta = _androguard_metadata(apk_bytes)
-        permissions = meta.get("permissions") or sorted(
-            set(_PERMISSION.findall(" ".join(manifest_strings))))
-        package = meta.get("package") or next(
+        axml = parse_binary_manifest(manifest_bytes)
+        permissions = meta.get("permissions") or axml.get("permissions") \
+            or sorted(set(_PERMISSION.findall(" ".join(manifest_strings))))
+        # Package from the manifest element itself; the string-pool guess
+        # is only a last resort and must skip library packages that appear
+        # before the app package (androidx.startup etc.).
+        package = meta.get("package") or axml.get("package") or next(
             (s for s in manifest_strings
-             if _PACKAGE.match(s) and not s.startswith("android.")), "")
+             if _PACKAGE.match(s) and not s.startswith(
+                 ("android.", "androidx.", "com.google.", "kotlin.",
+                  "kotlinx.", "org.jetbrains."))), "")
         andro_version = ("androguard (installed) + built-in DEX strings"
                          if meta else
                          "built-in DEX/manifest string analysis "
@@ -221,5 +324,6 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
         engine_durations=durations, artifact_coverage=coverage,
         results=results,
         raw_outputs={**raw, "permissions": permissions,
+                     "components": axml.get("components"),
                      "dex_files": dex_count,
                      "manifest_strings": len(manifest_strings)})

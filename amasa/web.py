@@ -26,6 +26,34 @@ from .reports import REPORT_FILES
 from .risk import compute_risk
 from .storage import JobStore
 
+_DANGEROUS_PERMISSIONS = {
+    "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CALL_LOG",
+    "WRITE_CALL_LOG", "PROCESS_OUTGOING_CALLS", "BIND_ACCESSIBILITY_SERVICE",
+    "REQUEST_INSTALL_PACKAGES", "SYSTEM_ALERT_WINDOW",
+}
+_HIGH_PERMISSIONS = {
+    "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS",
+    "WRITE_CONTACTS", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+    "READ_PHONE_STATE", "CALL_PHONE", "BODY_SENSORS", "QUERY_ALL_PACKAGES",
+    "USE_BIOMETRIC", "USE_FINGERPRINT", "GET_ACCOUNTS", "READ_PROFILE",
+    "ACCESS_COARSE_LOCATION", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
+}
+
+
+def _permission_risk(permission: str) -> dict:
+    """Dashboard row for one real declared permission (display only)."""
+    name = permission.rsplit(".", 1)[-1]
+    if name in _DANGEROUS_PERMISSIONS:
+        risk, level = "CRITICAL", 95
+    elif name in _HIGH_PERMISSIONS:
+        risk, level = "HIGH", 75
+    elif permission.startswith("android.permission."):
+        risk, level = "LOW", 25
+    else:  # app-defined permission
+        risk, level = "INFO", 10
+    return {"name": name, "risk": risk, "level": level}
+
+
 _SEVERITY_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
 _SEVERITY_ORDER = {s: i for i, s in enumerate(SEVERITIES)}
 
@@ -78,9 +106,24 @@ def dashboard_context(job: Job) -> dict:
             f"{20 + i * 52},{150 - int(125 * t['findings'] / max_v)}"
             for i, t in enumerate(trend))
 
-    total_components = sum(DEMO_COMPONENTS.values()) or 1
+    # Component/permission panels must describe THIS job. Demo numbers
+    # belong only to the synthetic demo job; showing them on a real scan
+    # (24 activities, READ_SMS, ...) invents attack surface the app may
+    # not have. Real values come from the parsed binary manifest stored
+    # at scan time; older jobs without them show an honest empty state.
+    if job.synthetic:
+        components: dict | None = DEMO_COMPONENTS
+        permissions = DEMO_PERMISSIONS
+    else:
+        raw_components = job.raw_outputs.get("components")
+        components = raw_components if isinstance(raw_components, dict) \
+            and raw_components else None
+        permissions = [_permission_risk(p) for p in
+                       job.raw_outputs.get("permissions") or []]
+    donut_source = components or {}
+    total_components = sum(donut_source.values()) or 1
     donut_parts, acc, colors = [], 0.0, ["#33566e", "#7fa3a1", "#b7c3cf", "#4a5a6a"]
-    for (name, count), color in zip(DEMO_COMPONENTS.items(), colors):
+    for (name, count), color in zip(donut_source.items(), colors):
         pct = 100 * count / total_components
         donut_parts.append(f"{color} {acc:.1f}% {acc + pct:.1f}%")
         acc += pct
@@ -90,8 +133,8 @@ def dashboard_context(job: Job) -> dict:
         "severity_counts": {s: severity_counts.get(s, 0) for s in SEVERITIES},
         "total_findings": len(found_rows), "compliance": compliance,
         "masvs": masvs, "findings": findings, "trend": trend,
-        "trend_points": trend_points, "components": DEMO_COMPONENTS,
-        "permissions": DEMO_PERMISSIONS,
+        "trend_points": trend_points, "components": components,
+        "permissions": permissions,
         "donut_gradient": ", ".join(donut_parts),
         "catalog_total": len(catalog),
         "report_files": REPORT_FILES,

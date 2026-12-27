@@ -86,8 +86,8 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       <div class="mut">Job: {{job.job_id}} · Status: {{job.status}}</div></div>
     <div class="card"><div class="mut">Automated Analysis Pipeline · {{catalog_total}} SHARED RULES × 3 ENGINES</div>
       <div class="pipeline">
-        <div class="step">JADX<br>Decompile</div><div class="step">Apktool<br>Manifest/Smali</div>
-        <div class="step">Androguard<br>DEX Analysis</div><div class="step">Normalization<br>Shared Catalog</div>
+        <div class="step{% if stats.per_engine.jadx.evaluated_completed == 0 %} pending{% endif %}">JADX<br>{% if stats.per_engine.jadx.evaluated_completed == 0 %}NOT EVALUATED{% else %}Decompile{% endif %}</div><div class="step{% if stats.per_engine.apktool.evaluated_completed == 0 %} pending{% endif %}">Apktool<br>{% if stats.per_engine.apktool.evaluated_completed == 0 %}NOT EVALUATED{% else %}Manifest/Smali{% endif %}</div>
+        <div class="step{% if stats.per_engine.androguard.evaluated_completed == 0 %} pending{% endif %}">Androguard<br>{% if stats.per_engine.androguard.evaluated_completed == 0 %}NOT EVALUATED{% else %}DEX Analysis{% endif %}</div><div class="step">Normalization<br>Shared Catalog</div>
         <div class="step">Risk Engine<br>EPSS·SSVC·CVSS</div><div class="step">Correlation<br>Agreement Stats</div><div class="step pending">AI Remediation<br>Future / Offline</div>
       </div></div>
     <div class="card" id="reports">
@@ -151,17 +151,19 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
   <section class="row r-low">
     <div class="card"><h3>Mobile Component Attack Surface &amp; Permissions</h3>
       <div style="display:grid;grid-template-columns:150px 1fr 1.4fr;gap:16px;align-items:center">
-        <div class="donut" style="background:conic-gradient({{donut_gradient}})"></div>
+        {% if components %}<div class="donut" style="background:conic-gradient({{donut_gradient}})"></div>
         <div class="legend">
           <span><i class="dot" style="background:#33566e"></i>Activities {{components.Activities}}</span>
           <span><i class="dot" style="background:#7fa3a1"></i>Services {{components.Services}}</span>
           <span><i class="dot" style="background:#b7c3cf"></i>Receivers {{components.Receivers}}</span>
           <span><i class="dot" style="background:#5b6b7c"></i>Providers {{components.Providers}}</span>
-          <span class="mut">Component counts</span>
+          <span class="mut">Component counts{% if not job.synthetic %} (from AndroidManifest.xml){% endif %}</span>
         </div>
-        <div><div class="mut" style="color:#ff8b96;font-weight:700">Dangerous Permissions Risk</div>
+        {% else %}<div class="mut">Component counts not recorded for this job — re-upload the APK to extract them from AndroidManifest.xml.</div><div></div>{% endif %}
+        <div><div class="mut" style="color:#ff8b96;font-weight:700">Declared Permissions Risk</div>
           {% for p in permissions %}<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
-          <div class="bar"><i style="width:{{p.level}}%"></i></div></div>{% endfor %}
+          <div class="bar"><i style="width:{{p.level}}%"></i></div></div>
+          {% else %}<p class="mut">No declared permissions recorded for this job.</p>{% endfor %}
           <div class="mut">🌐 Engine agreement: {{stats.classification_counts.AGREEMENT_3}} rules ×3 engines ·
           {{stats.classification_counts.AGREEMENT_2}} ×2 · {{stats.classification_counts.SINGLE_ENGINE}} single-engine</div>
         </div>
