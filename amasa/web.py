@@ -128,8 +128,18 @@ def dashboard_context(job: Job) -> dict:
         donut_parts.append(f"{color} {acc:.1f}% {acc + pct:.1f}%")
         acc += pct
 
+    risk = job.raw_outputs.get("risk_engine") or compute_risk(job)
+    # Headline health is the adjusted (triage) number; raw pattern health
+    # stays visible so nothing is hidden. Older stored jobs without the
+    # adjusted fields fall back to the raw number.
+    adjusted_health = risk.get("adjusted_health", health)
+    adjusted_grade = ("A" if adjusted_health >= 90 else
+                      "B+" if adjusted_health >= 80 else
+                      "B" if adjusted_health >= 70 else
+                      "C" if adjusted_health >= 55 else "D")
     return {
-        "job": job, "stats": stats, "health": health, "grade": grade,
+        "job": job, "stats": stats, "health": adjusted_health,
+        "grade": adjusted_grade, "raw_pattern_health": health,
         "severity_counts": {s: severity_counts.get(s, 0) for s in SEVERITIES},
         "total_findings": len(found_rows), "compliance": compliance,
         "masvs": masvs, "findings": findings, "trend": trend,
@@ -138,7 +148,7 @@ def dashboard_context(job: Job) -> dict:
         "donut_gradient": ", ".join(donut_parts),
         "catalog_total": len(catalog),
         "report_files": REPORT_FILES,
-        "risk": job.raw_outputs.get("risk_engine") or compute_risk(job),
+        "risk": risk,
     }
 
 
