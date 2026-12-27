@@ -109,8 +109,8 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       <svg width="210" height="118" viewBox="0 0 210 118"><path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#d7dee6" stroke-width="15" stroke-linecap="round"/>
       <path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#5f8f7b" stroke-width="13" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="{{267 - 267*health/100}}"/></svg>
       <div class="score" style="margin-top:-72px">{{health}}<small> /100</small></div>
-      <div class="mut">SECURITY HEALTH SCORE</div><p><span class="pill">GRADE: {{grade}}</span></p>
-      <div class="mut">Weighted by unique-rule severity across engines</div>
+      <div class="mut">ADJUSTED HEALTH SCORE (ANALYST TRIAGE)</div><p><span class="pill">GRADE: {{grade}}</span></p>
+      <div class="mut">Raw pattern health {{raw_pattern_health}}/100 · adjusted downweights noise-floor, inferred-absence and single-engine patterns</div>
     </div>
     <div class="sev">
       <div class="c"><span>CRITICAL</span><b>{{"%02d"|format(severity_counts.CRITICAL)}}</b><small>Immediate Action</small></div>
@@ -134,18 +134,18 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 
   <section class="row" style="grid-template-columns:1fr">
     <div class="card"><h3>Risk Engine — EPSS · SSVC · LEV · DREAD · CVSS</h3>
-      <div class="mut">Job risk score <b>{{risk.job_risk_score}}/100</b> · {{risk.findings_scored}} findings scored ·
+      <div class="mut">Adjusted risk <b>{{risk.get('adjusted_risk_score', risk.job_risk_score)}}/100</b> · Raw pattern risk <b>{{risk.get('raw_pattern_risk', risk.job_risk_score)}}/100</b> · {{risk.findings_scored}} findings scored ·
       SSVC: <b>Act {{risk.ssvc_actions.Act}}</b> · Attend {{risk.ssvc_actions.Attend}} · Track {{risk.ssvc_actions.Track}} ·
       Max CVSS {{risk.max_cvss}} · Max EPSS estimate {{risk.max_epss_estimate}} ·
       AMASA Index max {{risk.get('max_amasa_index') if risk.get('max_amasa_index') is not none else 'N/A'}} ·
       mean {{risk.get('mean_amasa_index') if risk.get('mean_amasa_index') is not none else 'N/A'}}</div>
-      <table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>AMASA Index</th><th>Composite risk*</th></tr>
+      <table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>AMASA Index</th><th>Composite*</th><th>Adjusted</th><th>Triage</th></tr>
       {% for f in risk.findings[:10] %}<tr><td class="mono">{{f.rule_id}}</td><td>{{f.severity}}</td>
       <td>{{f.cvss_score}}</td><td>{{f.epss_estimate}}</td><td>{{f.lev_estimate}}</td>
       <td>{{f.dread.average}}</td><td><b>{{f.ssvc.action}}</b></td>
-      <td>{{f.get('amasa_index') if f.get('amasa_index') is not none else 'N/A'}}</td><td>{{f.composite_risk}}</td></tr>{% endfor %}
+      <td>{{f.get('amasa_index') if f.get('amasa_index') is not none else 'N/A'}}</td><td>{{f.composite_risk}}</td><td>{{f.get('adjusted_risk','-')}}</td><td>{{f.get('triage_label','-')}}</td></tr>{% endfor %}
       </table>
-      <div class="mut">AMASA Index = round(70·(CVSS/10) + 30·B, 1), B = business criticality. *Composite risk is an internal experimental index, not official/calibrated. EPSS/LEV are deterministic local estimates (no CVE feed, no trained model); official EPSS/LEV/KEV are N/A without verified CVE data. Full risk data: /api/jobs/{{job.job_id}}/risk</div>
+      <div class="mut">AMASA Index = round(70·(CVSS/10) + 30·B, 1), B = business criticality. {{risk.get('scoring_explanation','')}} *Composite risk is an internal experimental index, not official/calibrated. EPSS/LEV are deterministic local estimates (no CVE feed, no trained model); official EPSS/LEV/KEV are N/A without verified CVE data. Full risk data: /api/jobs/{{job.job_id}}/risk</div>
     </div>
   </section>
   <section class="row r-low">
