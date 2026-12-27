@@ -28,18 +28,18 @@ import subprocess
 import time
 from pathlib import Path
 
-from .catalog import get_catalog
+from .catalog import detector_quality, get_catalog
 from .models import ENGINES, EngineResult, Evidence, ResultStatus, utc_now_iso
 
 # rule_id -> (regex, vulnerable example that must match)
 PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
     # STORAGE
-    "AMASA-STORAGE-001": (r"getSharedPreferences|SharedPreferences",
-                          'SharedPreferences prefs = getSharedPreferences("user", 0);'),
+    "AMASA-STORAGE-001": (r'(?i)(putString|getString)\s*\(\s*"(password|passwd|token|secret|api[_-]?key|session|pin)"',
+                          'prefs.edit().putString("password", password).apply();'),
     "AMASA-STORAGE-002": (r"(?i)(create table|insert into)[^;]*(password|token|secret)",
                           "CREATE TABLE users(id INTEGER, password TEXT);"),
-    "AMASA-STORAGE-003": (r"getExternalStorage|Environment\.getExternal|/sdcard/",
-                          "File f = new File(Environment.getExternalStorageDirectory(), \"data.txt\");"),
+    "AMASA-STORAGE-003": (r'(?i)(getExternalStorage|/sdcard/)[^;\n]{0,120}(password|token|secret|private|backup|\.db\b|database)|(password|token|secret)[^;\n]{0,120}(getExternalStorage|/sdcard/)',
+                          'File f = new File(Environment.getExternalStorageDirectory(), "token_backup.db");'),
     "AMASA-STORAGE-004": (r"MODE_WORLD_READABLE",
                           "openFileOutput(\"data\", Context.MODE_WORLD_READABLE);"),
     "AMASA-STORAGE-005": (r"MODE_WORLD_WRITABLE",
@@ -48,16 +48,16 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
                           '<application android:allowBackup="true">'),
     "AMASA-STORAGE-007": (r"Log\.[dievw]\s*\([^)]*(?i:password|token|secret|api[_-]?key)",
                           'Log.d(TAG, "login password=" + password);'),
-    "AMASA-STORAGE-008": (r"ClipboardManager|setPrimaryClip",
-                          "clipboard.setPrimaryClip(ClipData.newPlainText(\"token\", token));"),
+    "AMASA-STORAGE-008": (r'(?i)setPrimaryClip\s*\([^)]*(password|token|secret|otp)',
+                          'clipboard.setPrimaryClip(ClipData.newPlainText("token", token));'),
     "AMASA-STORAGE-009": (r"getCacheDir\s*\(\s*\)[^;]*(?i:token|password|secret|session)",
                           'File f = new File(getCacheDir(), "session_token.txt");'),
-    "AMASA-STORAGE-010": (r"createTempFile\s*\(",
+    "AMASA-STORAGE-010": (r'(?i)createTempFile\s*\(\s*"(password|token|secret|private|export|backup)',
                           'File tmp = File.createTempFile("export", ".csv");'),
     "AMASA-STORAGE-011": (r"putExtra\s*\([^)]*(?i:password|token|secret)",
                           'intent.putExtra("auth_token", token);'),
-    "AMASA-STORAGE-012": (r"Realm\.getDefaultInstance|RealmConfiguration|SQLiteOpenHelper",
-                          "Realm realm = Realm.getDefaultInstance();"),
+    "AMASA-STORAGE-012": (r'(?i)(Realm\.getDefaultInstance|SQLiteOpenHelper|Room\.databaseBuilder)[^\n]{0,200}(password|token|secret|credential)|(password|token|secret)[^\n]{0,200}(Realm|SQLiteOpenHelper|databaseBuilder)',
+                          'Realm realm = Realm.getDefaultInstance(); // stores password records'),
     "AMASA-STORAGE-013": (r"(?i)(db|database)_?password\s*=\s*\"[^\"]+\"",
                           'String dbPassword = "SuperSecret123";'),
     "AMASA-STORAGE-015": (r"setDomStorageEnabled\s*\(\s*true\s*\)",
@@ -87,15 +87,15 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
                          "class CustomCipher { byte[] encrypt(byte[] data) { return data; } }"),
     "AMASA-CRYPTO-012": (r"(?i)keystore.*(password\s*=\s*\"|setKeyEntry)",
                          'KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); char[] password = "hardcoded".toCharArray();'),
-    "AMASA-CRYPTO-013": (r"Base64\.(encode|decode)",
-                         "String encrypted = Base64.encodeToString(data, Base64.DEFAULT);"),
+    "AMASA-CRYPTO-013": (r'(?i)(encrypt|decrypt|cipher)[^;\n]{0,80}Base64\.(encode|decode)|Base64\.(encode|decode)[^;\n]{0,80}(encrypt|decrypt)',
+                          'String encrypted = Base64.encodeToString(data, Base64.DEFAULT); // encrypt'),
     "AMASA-CRYPTO-014": (r"AES/CBC",
                          'Cipher.getInstance("AES/CBC/PKCS5Padding");'),
     "AMASA-CRYPTO-015": (r"initialize\s*\(\s*(512|1024)\s*\)|secp192|prime192",
                          "keyPairGenerator.initialize(1024);"),
     # AUTH
-    "AMASA-AUTH-001": (r"FingerprintManager|BiometricPrompt[^;]*authenticate\s*\(\s*\)",
-                       "FingerprintManager manager = getSystemService(FingerprintManager.class);"),
+    "AMASA-AUTH-001": (r'(FingerprintManager|BiometricPrompt)[^;\n]{0,160}\.authenticate\s*\(\s*\)',
+                          'FingerprintManager fm biometricPrompt.authenticate();'),
     "AMASA-AUTH-003": (r"(?i)putString\s*\(\s*\"password\"",
                        'prefs.edit().putString("password", password).apply();'),
     "AMASA-AUTH-005": (r"(?i)(password|passwd)\s*=\s*\"[^\"]{3,}\"",
@@ -112,23 +112,23 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
                        'String url = "https://api.example.com/data?access_token=" + token;'),
     "AMASA-AUTH-012": (r"(?i)user (not found|does not exist)|no account (found )?for",
                        'showError("User not found for this email");'),
-    "AMASA-AUTH-013": (r"setDeviceCredentialAllowed\s*\(\s*true\s*\)|DEVICE_CREDENTIAL",
-                       "builder.setDeviceCredentialAllowed(true);"),
+    "AMASA-AUTH-013": (r'BIOMETRIC_WEAK[^;\n]{0,120}DEVICE_CREDENTIAL|DEVICE_CREDENTIAL[^;\n]{0,120}BIOMETRIC_WEAK',
+                          'builder.setAllowedAuthenticators(BIOMETRIC_WEAK | DEVICE_CREDENTIAL);'),
     # NETWORK
-    "AMASA-NETWORK-001": (r"http://(?!schemas\.android\.com|www\.w3\.org)[A-Za-z0-9.\-]+",
-                          'String url = "http://api.example.com/login";'),
+    "AMASA-NETWORK-001": (r'http://(?!(schemas\.android\.com|www\.w3\.org|schemas\.openxmlformats\.org|ns\.adobe\.com|xmlpull\.org|apache\.org|example\.|localhost|127\.0\.0\.1|10\.0\.2\.2))[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(/|"|\s|$)',
+                          'String url = "http://api.example.org/login";'),
     "AMASA-NETWORK-002": (r"usesCleartextTraffic\s*=\s*\"true\"|cleartextTrafficPermitted\s*=\s*\"true\"",
                           '<application android:usesCleartextTraffic="true">'),
-    "AMASA-NETWORK-004": (r"X509TrustManager|checkServerTrusted\s*\([^)]*\)\s*\{\s*\}",
-                          "class MyTrustManager implements X509TrustManager { }"),
+    "AMASA-NETWORK-004": (r'checkServerTrusted\s*\([^)]*\)\s*(throws[^{]*)?\{\s*\}',
+                          'public void checkServerTrusted(X509Certificate[] chain, String authType) { }'),
     "AMASA-NETWORK-005": (r"ALLOW_ALL_HOSTNAME_VERIFIER|HostnameVerifier[^;]*return\s+true|verify\s*\([^)]*\)\s*\{\s*return\s+true",
                           "HttpsURLConnection.setDefaultHostnameVerifier(ALLOW_ALL_HOSTNAME_VERIFIER);"),
     "AMASA-NETWORK-006": (r"onReceivedSslError[^}]*\.proceed\s*\(\s*\)|handler\.proceed\s*\(\s*\)",
                           "public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError e) { handler.proceed(); }"),
     "AMASA-NETWORK-007": (r"\"SSLv3\"|\"TLSv1\"|\"TLSv1\.1\"|SSLContext\.getInstance\(\s*\"TLSv1\"",
                           'SSLContext.getInstance("TLSv1");'),
-    "AMASA-NETWORK-008": (r"onReceivedSslError",
-                          "public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) { }"),
+    "AMASA-NETWORK-008": (r'onReceivedSslError[^}]{0,200}\.proceed\s*\(\s*\)|onReceivedSslError\s*\([^)]*\)\s*\{\s*\}',
+                          'public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) { h.proceed(); }'),
     "AMASA-NETWORK-009": (r"certificates\s+src\s*=\s*\"user\"|<certificates[^>]*user",
                           '<trust-anchors><certificates src="user"/></trust-anchors>'),
     "AMASA-NETWORK-010": (r"Log\.[dievw]\s*\([^)]*(?i:authorization|cookie|bearer)",
@@ -137,8 +137,8 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
                           'WebSocket ws = new WebSocket("ws://chat.example.com/socket");'),
     "AMASA-NETWORK-012": (r"https?://(staging|dev|test|qa)[.\-]|https?://(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)",
                           'String baseUrl = "https://staging-api.example.com";'),
-    "AMASA-NETWORK-014": (r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z\-_]{20,}|(?i:api[_-]?key|aws_secret)\s*[:=]\s*\"[^\"]+\"",
-                          'String api_key = "AIzaSySYNTHETICEXAMPLEKEY00000000";'),
+    "AMASA-NETWORK-014": (r'AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z\-_]{20,}|(?i:aws_secret|private[_-]?key|client[_-]?secret)\s*[:=]\s*"(?!(your|example|test|placeholder|xxx|changeme))[A-Za-z0-9\-_]{16,}"',
+                          'String aws_secret = "wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY";'),
     "AMASA-NETWORK-015": (r"SSL_RSA_WITH|TLS_RSA_WITH|_RC4_|DES_CBC|NULL_SHA|EXPORT_WITH",
                           'String[] suites = {"TLS_RSA_WITH_RC4_128_SHA"};'),
     "AMASA-NETWORK-016": (r"LOAD_CACHE_ELSE_NETWORK|setCacheMode\s*\([^)]*CACHE",
@@ -180,28 +180,28 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
     # CODE
     "AMASA-CODE-001": (r"rawQuery\s*\([^)]*\+|execSQL\s*\([^)]*\+",
                        'db.rawQuery("SELECT * FROM users WHERE id=" + userId, null);'),
-    "AMASA-CODE-002": (r"Runtime\.getRuntime\(\)\.exec|ProcessBuilder",
-                       "Runtime.getRuntime().exec(command);"),
+    "AMASA-CODE-002": (r'Runtime\.getRuntime\(\)\.exec\s*\([^)]*(\+|input|command|cmd|extra|intent|user)|new\s+ProcessBuilder\s*\([^)]*(\+|input|command|extra|intent)',
+                          'Runtime.getRuntime().exec(command);'),
     "AMASA-CODE-003": (r"new File\s*\([^)]*,\s*(filename|fileName|path|input|name)\s*\)|FileInputStream\s*\([^)]*\+",
                        "File file = new File(baseDir, filename);"),
-    "AMASA-CODE-004": (r"ObjectInputStream|readObject\s*\(",
-                       "ObjectInputStream ois = new ObjectInputStream(input);"),
-    "AMASA-CODE-005": (r"DexClassLoader|PathClassLoader",
-                       "DexClassLoader loader = new DexClassLoader(path, dir, null, parent);"),
+    "AMASA-CODE-004": (r'ObjectInputStream[^\n]{0,160}readObject\s*\(|readObject\s*\([^)]*\)[^;\n]{0,80}(?i:input|stream|socket|extra)',
+                          'ObjectInputStream ois = new ObjectInputStream(input); Object o = ois.readObject();'),
+    "AMASA-CODE-005": (r'(DexClassLoader|PathClassLoader)\s*\([^)]*(https?://|getExternal|/sdcard/|download|extra|intent)',
+                          'DexClassLoader loader = new DexClassLoader(downloadPath, dir, null, parent);'),
     "AMASA-CODE-006": (r"Class\.forName\s*\([^)]*(input|intent|extra|className)",
                        "Class<?> clazz = Class.forName(className);"),
-    "AMASA-CODE-007": (r"DocumentBuilderFactory|SAXParserFactory|XMLReaderFactory",
-                       "DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();"),
-    "AMASA-CODE-008": (r"ZipInputStream|ZipEntry[^;]*getName",
-                       "ZipInputStream zis = new ZipInputStream(input);"),
+    "AMASA-CODE-007": (r'(DocumentBuilderFactory|SAXParserFactory|XMLReaderFactory)[^\n]{0,200}\.parse\s*\(',
+                          'DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance(); factory.newDocumentBuilder().parse(input);'),
+    "AMASA-CODE-008": (r'ZipInputStream[^\n]{0,240}(getName\s*\(\s*\)[^\n]{0,120}new File|new File[^\n]{0,120}getName)',
+                          'ZipInputStream zis = new ZipInputStream(input); File out = new File(dir, entry.getName());'),
     "AMASA-CODE-009": (r"Log\.[dievw]\s*\([^)]*\+\s*(userInput|input|intent)",
                        'Log.d(TAG, "input: " + userInput);'),
     "AMASA-CODE-010": (r"Pattern\.compile\s*\(\s*\"[^\"]*(\(\.\+\)\+|\(\.\*\)\+|\([^)]*\+\)\+)",
                        'Pattern.compile("(a+)+$");'),
     "AMASA-CODE-011": (r"\bstrcpy\s*\(|\bgets\s*\(|\bsprintf\s*\(",
                        "strcpy(buffer, user_input);"),
-    "AMASA-CODE-012": (r"BuildConfig\.DEBUG|/debug/|/test/|test[_-]?endpoint",
-                       'String url = "https://api.example.com/debug/users";'),
+    "AMASA-CODE-012": (r'https?://[^"\s]+/(debug|test|staging)/|test[_-]?endpoint\s*[:=]',
+                          'String url = "https://api.example.org/debug/users";'),
     "AMASA-CODE-013": (r"printStackTrace\s*\(\s*\)",
                        "e.printStackTrace();"),
     "AMASA-CODE-015": (r"assets/[^\s\"']*(\.pem|\.key|secret|password|private)",
@@ -217,10 +217,10 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
                              'String secret = "plain-text-secret";'),
     "AMASA-PRIVACY-001": (r"AdvertisingIdClient|getAdvertisingIdInfo|Settings\.Secure\.ANDROID_ID",
                           "String id = Settings.Secure.ANDROID_ID;"),
-    "AMASA-PRIVACY-002": (r"ACCESS_FINE_LOCATION|requestLocationUpdates",
-                          "locationManager.requestLocationUpdates(provider, 0, 0, listener);"),
-    "AMASA-PRIVACY-003": (r"READ_CONTACTS|READ_SMS|content://sms|ContactsContract",
-                          'Cursor c = resolver.query(ContactsContract.Contacts.CONTENT_URI, null, null, null, null);'),
+    "AMASA-PRIVACY-002": (r'requestLocationUpdates\s*\([^)]*,\s*0\s*,\s*0|getLastKnownLocation[^;\n]{0,120}(?i:analytics|logEvent|upload|http)',
+                          'locationManager.requestLocationUpdates(provider, 0, 0, listener);'),
+    "AMASA-PRIVACY-003": (r'(content://sms|ContactsContract)[^\n]{0,160}(?i:upload|analytics|http|logEvent|send)',
+                          'Cursor c = resolver.query(ContactsContract.Contacts.CONTENT_URI, null, null, null, null); uploadContacts(c);'),
     "AMASA-PRIVACY-004": (r"FirebaseAnalytics|FacebookSdk|AppsFlyer|Mixpanel|Amplitude",
                           "FirebaseAnalytics analytics = FirebaseAnalytics.getInstance(context);"),
     "AMASA-PRIVACY-005": (r"logEvent\s*\([^)]*(?i:email|phone|full_name)|analytics[^;]*(?i:email|phone)",
@@ -296,6 +296,67 @@ _TEXT_SUFFIXES = {".java", ".kt", ".smali", ".xml", ".txt", ".json", ".propertie
 _MAX_FILES = 4000
 _MAX_BYTES = 2_000_000
 
+# --- Audit 2026-12-27: context guards -------------------------------------
+# Library code is not the app's vulnerability. JADX/apktool trees are
+# package directories, so known library trees are skipped unless the app
+# itself lives under that prefix (e.g. Facebook's own com/facebook code).
+_LIBRARY_PREFIXES = (
+    "androidx/", "android/support/", "com/google/", "kotlin/", "kotlinx/",
+    "okhttp3/", "okio/", "retrofit2/", "org/apache/", "org/json/",
+    "com/squareup/", "io/reactivex/", "org/jetbrains/", "java/", "javax/",
+    "smali/androidx/", "smali/com/google/", "smali/kotlin/",
+    "smali/okhttp3/", "smali/org/apache/",
+)
+
+# Absence (missing-control) rules only apply when the relevant feature
+# exists in the app. No login -> no password-policy finding. No sensitive
+# data -> no root-detection finding. Feature regex is searched over the
+# whole artifact tree; if absent the rule is NOT_APPLICABLE, not FOUND.
+_FEATURE_GATES: dict[str, str] = {
+    "AMASA-AUTH-002": r"(?i)token|session|bearer",
+    "AMASA-AUTH-004": r"(?i)password|sign.?in|log.?in",
+    "AMASA-AUTH-007": r"(?i)payment|transfer|biometric|password|pin\b|checkout|wallet",
+    "AMASA-NETWORK-003": r"https://|OkHttp|Retrofit|HttpsURLConnection",
+    "AMASA-NETWORK-013": r"OkHttp|Retrofit|HttpURLConnection|URLConnection",
+    "AMASA-STORAGE-014": r"(?i)password|pin\b|otp|bank|payment|login|secret|token",
+    "AMASA-PLATFORM-014": r"(?i)password|pin\b|payment|login|otp",
+    "AMASA-CODE-014": r"getIntent|getQueryParameter|EditText|getStringExtra|deep.?link",
+    "AMASA-PRIVACY-007": r"(?i)analytics|advertising|tracking|firebase|appsflyer|mixpanel",
+}
+_SENSITIVE_APP = r"(?i)password|token|bank|payment|wallet|login|secret|credential"
+for _rid in ("AMASA-RESILIENCE-001", "AMASA-RESILIENCE-002",
+             "AMASA-RESILIENCE-003", "AMASA-RESILIENCE-004",
+             "AMASA-RESILIENCE-005", "AMASA-RESILIENCE-006",
+             "AMASA-RESILIENCE-008"):
+    _FEATURE_GATES[_rid] = _SENSITIVE_APP
+_FEATURE_COMPILED = {rid: re.compile(pat) for rid, pat in _FEATURE_GATES.items()}
+
+# File-level negative guards: pattern present BUT hardening also present
+# in the same file -> not a finding (e.g. XML parser with XXE disabled,
+# CBC with HMAC, Realm with encryption key).
+_NEGATIVE_GUARDS: dict[str, str] = {
+    "AMASA-CODE-007": r"disallow-doctype-decl|setFeature\s*\([^)]*(external|disallow)|setExpandEntityReferences\s*\(\s*false",
+    "AMASA-CRYPTO-014": r"Hmac|Mac\.getInstance|AES/GCM",
+    "AMASA-STORAGE-012": r"encryptionKey|SQLCipher|SupportFactory|EncryptedFile",
+    "AMASA-NETWORK-004": r"CertificatePinner|checkServerTrusted[^}]*throw",
+}
+_NEGATIVE_COMPILED = {rid: re.compile(pat) for rid, pat in _NEGATIVE_GUARDS.items()}
+
+_QUALITY_CONFIDENCE = {"strong": 0.8, "weak": 0.5, "useless": 0.3}
+_QUALITY_ABSENCE_CONFIDENCE = {"strong": 0.55, "weak": 0.45, "useless": 0.3}
+
+
+def _is_library_path(rel: str, app_package: str) -> bool:
+    rel_norm = rel.replace("\\", "/").lower()
+    app_path = (app_package or "").replace(".", "/").lower()
+    for prefix in _LIBRARY_PREFIXES:
+        if rel_norm.startswith(prefix) or f"/{prefix}" in rel_norm:
+            if app_path and (rel_norm.startswith(app_path)
+                             or f"/{app_path}" in rel_norm):
+                return False
+            return True
+    return False
+
 
 def detector_coverage() -> dict:
     """Prove every catalog rule has an active detector."""
@@ -309,6 +370,9 @@ def detector_coverage() -> dict:
         "rules_without_detector": sorted(catalog_ids - covered),
         "detectors_without_rule": sorted(covered - catalog_ids),
         "all_rules_active": catalog_ids == covered,
+        "by_detector_quality": {
+            q: sum(1 for rid in catalog_ids if detector_quality(rid) == q)
+            for q in ("strong", "weak", "useless")},
     }
 
 
@@ -325,7 +389,8 @@ def engine_available(engine: str) -> bool:
 
 def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                        apk_sha256: str, engine_version: str = "unknown",
-                       raw_output_ref: str = "") -> tuple[list[EngineResult], dict]:
+                       raw_output_ref: str = "",
+                       app_package: str = "") -> tuple[list[EngineResult], dict]:
     """Normalize one engine's artifact tree into catalog result records.
 
     All 110 rules are actively evaluated when artifacts exist: presence
@@ -339,6 +404,8 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                       "files_scanned": 0, **detector_coverage()}
     hits: dict[str, list[Evidence]] = {}
     control_seen: set[str] = set()
+    feature_seen: set[str] = set()
+    coverage["library_files_skipped"] = 0
     if root.exists():
         files = [p for p in sorted(root.rglob("*"))
                  if p.is_file() and p.suffix.lower() in _TEXT_SUFFIXES][:_MAX_FILES]
@@ -347,9 +414,18 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 text = path.read_bytes()[:_MAX_BYTES].decode("utf-8", "ignore")
             except OSError:
                 continue
-            coverage["files_scanned"] += 1
             rel = str(path.relative_to(root))
+            if _is_library_path(rel, app_package):
+                coverage["library_files_skipped"] += 1
+                continue
+            coverage["files_scanned"] += 1
+            for rule_id, pattern in _FEATURE_COMPILED.items():
+                if rule_id not in feature_seen and pattern.search(text):
+                    feature_seen.add(rule_id)
             for rule_id, pattern in _PRESENCE_COMPILED.items():
+                guard = _NEGATIVE_COMPILED.get(rule_id)
+                if guard is not None and guard.search(text):
+                    continue
                 for m in pattern.finditer(text):
                     line_no = text.count("\n", 0, m.start()) + 1
                     excerpt = text[m.start():m.start() + 120].split("\n")[0]
@@ -376,11 +452,24 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 error=f"{engine} artifact directory unavailable or empty: {root}",
                 **base))
         elif rule.rule_id in hits:
+            quality = detector_quality(rule.rule_id)
             results.append(EngineResult(
                 status=ResultStatus.FOUND, evidence=hits[rule.rule_id][:5],
-                confidence=0.8,
+                confidence=_QUALITY_CONFIDENCE[quality],
                 explanation=f"Vulnerable pattern for '{rule.title}' observed in "
-                            f"{engine} artifacts; analyst verification required.",
+                            f"{engine} artifacts (detector quality: {quality}); "
+                            "analyst verification required.",
+                **base))
+        elif (rule.rule_id in ABSENCE_DETECTORS
+              and rule.rule_id in _FEATURE_GATES
+              and rule.rule_id not in feature_seen):
+            # Relevant feature not present in this app: the missing
+            # control is not a finding (e.g. root detection in a
+            # flashlight app, password policy with no login).
+            results.append(EngineResult(
+                status=ResultStatus.NOT_APPLICABLE,
+                explanation="Relevant feature not observed in this app; "
+                            "missing-control rule does not apply.",
                 **base))
         elif rule.rule_id in ABSENCE_DETECTORS and rule.rule_id not in control_seen:
             control_name = ABSENCE_DETECTORS[rule.rule_id][2]
@@ -392,7 +481,7 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                     excerpt=f"No {control_name} pattern observed in "
                             f"{coverage['files_scanned']} scanned artifact file(s).",
                     kind="inferred")],
-                confidence=0.55,
+                confidence=_QUALITY_ABSENCE_CONFIDENCE[detector_quality(rule.rule_id)],
                 explanation=f"Missing-control indicator: {control_name} was not "
                             f"observed in {engine} artifacts. Inferred finding; "
                             "confirm the control is not implemented elsewhere.",

@@ -55,7 +55,8 @@ def clean_scans(tmp_path_factory):
     root = tmp_path_factory.mktemp("clean")
     controls = "\n".join(ex for _p, ex, _n in ABSENCE_DETECTORS.values())
     (root / "Clean.java").write_text(
-        "class Clean { void run() { int x = 1; } }\n" + controls,
+        "class Clean { String password; String token; void login() {} "
+        "// https://api OkHttp getIntent analytics }\n" + controls,
         encoding="utf-8")
     scans = {}
     for engine in ENGINES:

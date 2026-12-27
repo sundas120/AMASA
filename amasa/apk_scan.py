@@ -281,7 +281,8 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                 res, cov = scan_artifact_tree(
                     engine, strings_dir, job_id=job_id, apk_sha256=sha256,
                     engine_version=andro_version,
-                    raw_output_ref="dex/manifest string extraction")
+                    raw_output_ref="dex/manifest string extraction",
+                    app_package=package)
                 versions[engine] = andro_version
             else:
                 out_dir = work / f"{engine}_artifacts"
@@ -293,7 +294,8 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                     res, cov = scan_artifact_tree(
                         engine, out_dir, job_id=job_id, apk_sha256=sha256,
                         engine_version=f"{engine} binary ({version})",
-                        raw_output_ref=run.get("stdout_tail", "")[-500:])
+                        raw_output_ref=run.get("stdout_tail", "")[-500:],
+                        app_package=package)
                     versions[engine] = f"{engine} binary"
                 else:
                     # Missing/failed engine: NOT_EVALUATED via empty tree,

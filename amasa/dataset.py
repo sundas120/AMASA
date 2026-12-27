@@ -54,7 +54,9 @@ _CLEAN_STRINGS = """<?xml version="1.0" encoding="utf-8"?>
 
 def _controls_text(exclude: set[str]) -> str:
     """All missing-control safeguards, except the injected absence rule."""
-    lines = ["// Security controls present in this synthetic fixture"]
+    lines = ["// Security controls present in this synthetic fixture",
+             "// App features: login password token session payment "
+             "https://api OkHttp getIntent analytics"]
     for rule_id, (_pat, example, _name) in sorted(ABSENCE_DETECTORS.items()):
         if rule_id not in exclude:
             lines.append(example)

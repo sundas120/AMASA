@@ -286,14 +286,19 @@ def test_every_presence_detector_finds_its_vulnerability(tmp_path):
 def test_every_absence_detector_fires_without_control_and_clears_with_it(tmp_path):
     """Missing-control rules fire when the control is absent, clear when present."""
     catalog = {r.rule_id: r for r in get_catalog()}
-    clean = "class Clean { void run() { int x = 1; } }"
+    # Feature context present (login/token/payment) so missing-control
+    # rules apply; without the feature they are NOT_APPLICABLE (audit
+    # 2026-12-27: no login -> no password-policy finding).
+    clean = ("class Clean { String password; String token; "
+             "void login() { payment(); } "
+             "// https://api OkHttp getIntent analytics }")
     for rule_id, (_pattern, control_example, _name) in ABSENCE_DETECTORS.items():
         for engine in catalog[rule_id].applicable_engines:
             results, _ = _scan_one(tmp_path, engine, clean)
             assert results[rule_id].status == ResultStatus.FOUND, \
                 f"{rule_id} should fire (control missing) for {engine}"
             assert results[rule_id].evidence[0].kind == "inferred"
-            results, _ = _scan_one(tmp_path, engine, control_example)
+            results, _ = _scan_one(tmp_path, engine, clean + "\n" + control_example)
             assert results[rule_id].status == ResultStatus.NOT_FOUND, \
                 f"{rule_id} should clear when control present for {engine}"
 

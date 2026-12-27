@@ -78,6 +78,7 @@ class Rule:
     provenance: str = "manual"
     catalog_version: str = "1.0.0"
     review_status: str = "reviewed"
+    detector_quality: str = "weak"  # strong|weak|useless (audit 2026-12-27)
 
     def validate(self) -> "Rule":
         if not re.match(r"^AMASA-[A-Z]+-\d{3}$", self.rule_id):
@@ -95,6 +96,8 @@ class Rule:
             raise ValueError(f"{self.rule_id}: unknown provenance {self.provenance!r}")
         if self.review_status not in ("reviewed", "pending_review", "deprecated"):
             raise ValueError(f"{self.rule_id}: unknown review_status")
+        if self.detector_quality not in ("strong", "weak", "useless"):
+            raise ValueError(f"{self.rule_id}: unknown detector_quality")
         return self
 
     def to_dict(self) -> dict[str, Any]:

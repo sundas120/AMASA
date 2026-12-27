@@ -141,6 +141,47 @@ _DEFS: list[tuple[str, str, str, str, str, str]] = [
     ("Sensitive API responses cached by WebView or HTTP cache", "NETWORK", "CWE-525", "MASVS-NETWORK-1", "MEDIUM", "JG"),
 ]
 
+# Detector quality audit (2026-12-27, user: "rules useless hain, ghoor se
+# dekho"). Honest grading of how discriminating each detector is:
+# - strong: specific dangerous sink/constant; rarely fires on clean apps.
+# - weak: real indicator but pattern also matches library/benign code;
+#   needs analyst verification, lower confidence.
+# - useless: fires on almost every app or merely records a normal
+#   feature/permission; kept for completeness, confidence 0.3 and heavily
+#   downweighted in adjusted risk. It must never headline a report.
+DETECTOR_QUALITY: dict[str, str] = {}
+for _rid in (
+    "AMASA-RESILIENCE-001", "AMASA-RESILIENCE-002", "AMASA-RESILIENCE-003",
+    "AMASA-RESILIENCE-004", "AMASA-RESILIENCE-006", "AMASA-RESILIENCE-008",
+    "AMASA-PLATFORM-012", "AMASA-PLATFORM-013", "AMASA-PLATFORM-014",
+    "AMASA-PRIVACY-004", "AMASA-CODE-013", "AMASA-AUTH-012",
+    "AMASA-STORAGE-010", "AMASA-NETWORK-013",
+):
+    DETECTOR_QUALITY[_rid] = "useless"
+for _rid in (
+    "AMASA-STORAGE-001", "AMASA-STORAGE-003", "AMASA-STORAGE-008",
+    "AMASA-STORAGE-012", "AMASA-STORAGE-014", "AMASA-CRYPTO-003",
+    "AMASA-CRYPTO-004", "AMASA-CRYPTO-005", "AMASA-CRYPTO-010",
+    "AMASA-CRYPTO-011", "AMASA-CRYPTO-013", "AMASA-CRYPTO-014",
+    "AMASA-AUTH-001", "AMASA-AUTH-002", "AMASA-AUTH-004",
+    "AMASA-AUTH-007", "AMASA-AUTH-013", "AMASA-NETWORK-001",
+    "AMASA-NETWORK-003", "AMASA-NETWORK-008", "AMASA-NETWORK-012",
+    "AMASA-NETWORK-015", "AMASA-NETWORK-016", "AMASA-PLATFORM-006",
+    "AMASA-PLATFORM-007", "AMASA-PLATFORM-008", "AMASA-PLATFORM-009",
+    "AMASA-CODE-002", "AMASA-CODE-004", "AMASA-CODE-005",
+    "AMASA-CODE-007", "AMASA-CODE-008", "AMASA-CODE-012",
+    "AMASA-CODE-014", "AMASA-RESILIENCE-005", "AMASA-RESILIENCE-007",
+    "AMASA-PRIVACY-001", "AMASA-PRIVACY-002", "AMASA-PRIVACY-003",
+    "AMASA-PRIVACY-005", "AMASA-PRIVACY-006",
+):
+    DETECTOR_QUALITY[_rid] = "weak"
+
+
+def detector_quality(rule_id: str) -> str:
+    """strong unless the audit graded the detector weak/useless."""
+    return DETECTOR_QUALITY.get(rule_id, "strong")
+
+
 _CATEGORY_GUIDANCE = {
     "STORAGE": ("Store sensitive data only in app-private storage, encrypted at rest with "
                 "Android KeyStore-backed keys, and minimise what is retained on device."),
@@ -177,6 +218,7 @@ def build_catalog() -> list[Rule]:
             applicable_engines=[_ENGINE_CODE[c] for c in engines],
             provenance="manual", catalog_version=CATALOG_VERSION,
             review_status="reviewed",
+            detector_quality=detector_quality(rule_id),
         ).validate())
     validate_catalog(rules)
     return rules
@@ -217,8 +259,12 @@ def catalog_metadata() -> dict:
     for r in rules:
         by_cat[r.category] = by_cat.get(r.category, 0) + 1
         by_sev[r.severity] = by_sev.get(r.severity, 0) + 1
+    by_quality: dict[str, int] = {}
+    for r in rules:
+        by_quality[r.detector_quality] = by_quality.get(r.detector_quality, 0) + 1
     return {
         "catalog_version": CATALOG_VERSION,
+        "by_detector_quality": by_quality,
         "total_rules": len(rules),
         "provenance": "manual",
         "engines": list(ENGINES),

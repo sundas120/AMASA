@@ -68,7 +68,11 @@ NOISE_FLOOR_RULES = frozenset({
 _HEALTH_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
 
 
-def triage_weight(confidence: float, engines_found: int, noise_floor: bool) -> float:
+_QUALITY_WEIGHT = {"strong": 1.0, "weak": 0.6, "useless": 0.25}
+
+
+def triage_weight(confidence: float, engines_found: int, noise_floor: bool,
+                  detector_quality: str = "strong") -> float:
     """Confidence/agreement/noise weight in (0, 1.1] for adjusted risk.
 
     Absence/inferred findings (confidence 0.55) count less than presence
@@ -82,7 +86,8 @@ def triage_weight(confidence: float, engines_found: int, noise_floor: bool) -> f
         noise_w = 0.75 if engines_found >= 2 else 0.35
     else:
         noise_w = 1.0
-    return round(conf_w * agreement_w * noise_w, 4)
+    quality_w = _QUALITY_WEIGHT.get(detector_quality, 0.6)
+    return round(conf_w * agreement_w * noise_w * quality_w, 4)
 
 AMASA_INDEX_FORMULA = "AMASA Index = round(70*(CVSS/10) + 30*B, 1), B = business criticality in [0,1]"
 
@@ -261,7 +266,8 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
         f = _finding_risk(rule, conf, business_criticality, cve_data)
         engines_found = len(engines_by_rule.get(rule.rule_id, ()))
         noise = rule.rule_id in NOISE_FLOOR_RULES
-        weight = triage_weight(conf, engines_found, noise)
+        weight = triage_weight(conf, engines_found, noise,
+                               rule.detector_quality)
         f.update({
             "confidence": conf,
             "inferred_absence": conf <= 0.55,
@@ -270,9 +276,12 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
                           "AGREEMENT_2" if engines_found == 2 else
                           "SINGLE_ENGINE"),
             "noise_floor_rule": noise,
+            "detector_quality": rule.detector_quality,
             "triage_weight": weight,
             "adjusted_risk": round(f["composite_risk"] * weight, 1),
             "triage_label": (
+                "useless detector (fires on almost every app), informational only"
+                if rule.detector_quality == "useless" else
                 "noise-floor pattern, verify before counting"
                 if noise and engines_found < 2 else
                 "inferred absence, verify" if conf <= 0.55 else
