@@ -281,6 +281,28 @@ def test_web_compare_two_uploads(client):
     assert "/compare/cmp-" in resp.headers["Location"]
 
 
+def test_web_compare_same_apk_both_uploads(client):
+    apk = _tiny_apk(b"com.example.same")
+    resp = client.post("/compare", data={
+        "apk_v1": (io.BytesIO(apk), "old.apk"),
+        "apk_v2": (io.BytesIO(apk), "new.apk"),
+    }, content_type="multipart/form-data")
+    assert resp.status_code == 302
+    compare_id = resp.headers["Location"].rstrip("/").split("/")[-1]
+    result = client.get(resp.headers["Location"])
+    assert result.status_code == 200
+    assert b"identical APK" in result.data
+    assert b"unchanged" in result.data
+    data = client.get(f"/api/compare/{compare_id}").get_json()
+    assert data["verdict"] == "unchanged"
+    assert any("identical APK" in w for w in data["warnings"])
+    corr = data["correlation"]
+    assert corr["new_findings"] == []
+    assert corr["fixed_findings"] == []
+    assert data["risk"]["delta"]["adjusted_risk"] == 0
+    assert data["risk"]["delta"]["health"] == 0
+
+
 def test_web_compare_token_behaviour(client, monkeypatch):
     monkeypatch.setenv("AMASA_API_TOKEN", "secret-token")
     assert client.get("/compare").status_code == 401
