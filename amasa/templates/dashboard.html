@@ -64,15 +64,12 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
   <nav class="nav">
     <a class="active" href="/">▦ Dashboard</a>
-    <a href="/api/jobs">◷ Scan History</a>
+    <a href="/history">◷ Scan History</a>
     <a href="/jobs/{{job.job_id}}/engines">⌕ Static Analysis (SAST) <span class="badge">Active</span></a>
     <a href="/jobs/{{job.job_id}}/correlation">⬡ Engine Correlation</a>
-    <a href="/catalog">☑ OWASP MASVS Compliance <span class="badge">{{compliance|round|int}}%</span></a>
     <a href="#findings">⚠ Vulnerability Triage <span class="badge red">{{severity_counts.CRITICAL}} Critical</span></a>
-    <a href="/jobs/{{job.job_id}}/evaluation">✦ Research Gaps G1–G5</a>
     <a href="#reports">▤ Reports &amp; Exports</a>
-    <a href="/api/catalog">⛓ Rule Catalog ({{catalog_total}})</a>
-    <a href="/healthz">⚙ Settings / Health</a>
+    <a href="/catalog">⛓ Rule Catalog ({{catalog_total}})</a>
   </nav>
   <div class="vip">🛡 AMASA STATIC<small>SYSTEM: ACTIVE • JADX + APKTOOL + ANDROGUARD</small></div>
   <div class="user">● Analyst<br><span>Static Analyzer Module</span></div>

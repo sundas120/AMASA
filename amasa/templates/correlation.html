@@ -1,20 +1,81 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Correlation Matrix - AMASA</title>
-<style>body{margin:0;background:#060d16;color:#e8f2fb;font:13px system-ui,Arial;padding:24px}
-a{color:#19e3a2}table{width:100%;border-collapse:collapse;background:#0b1624}
-th,td{border-bottom:1px solid #1b2f47;padding:7px;text-align:left;vertical-align:top}th{color:#8fa8bf}
-.FOUND{color:#ff8b96;font-weight:700}.NOT_FOUND{color:#19e3a2}.mut{color:#8fa8bf}</style></head><body>
-<p><a href="/">← AMASA Dashboard</a> · <a href="/jobs/{{job.job_id}}/reports/report_correlation.pdf">Download correlation PDF</a></p>
-<h1>Correlation Matrix — {{job.job_id}}</h1>
-{% if job.synthetic %}<p class="mut">SYNTHETIC DEMONSTRATION DATA</p>{% endif %}
-<p class="mut">Agreement means multiple engines reported a corresponding finding; it does not
-establish a verified vulnerability. Ambiguous evidence matches are flagged separately.</p>
-<table><tr><th>Rule</th><th>Title</th><th>JADX</th><th>Apktool</th><th>Androguard</th>
-<th>Agreement</th><th>Evidence</th><th>References / limitations</th></tr>
-{% for r in rows %}<tr><td>{{r.rule_id}}</td><td>{{r.title}}</td>
-<td class="{{r.statuses.jadx}}">{{r.statuses.jadx}}</td>
-<td class="{{r.statuses.apktool}}">{{r.statuses.apktool}}</td>
-<td class="{{r.statuses.androguard}}">{{r.statuses.androguard}}</td>
-<td>{{r.classification}}</td><td>{{r.evidence_agreement}}</td>
-<td>{{r.evidence_refs}}<br><span class="mut">{{r.ambiguous_matches|join(' ')}} {{r.limitations|join(' ')}}</span></td></tr>
-{% endfor %}</table></body></html>
+<style>
+:root{--bg:#f3f6fa;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--navy:#0a1626;--grn:#4a7263;--red:#b42318;--org:#b54708;--blu:#175cd3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.top .ver{color:var(--mut);font-weight:400}.live{margin-left:auto;color:var(--grn);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 18px 40px}h1{font-size:24px;margin:4px 0}
+.sub{color:var(--mut);margin:0 0 16px;max-width:900px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(16,35,59,.06)}
+.stat b{font-size:28px;display:block}.stat span{color:var(--mut);font-size:11.5px;font-weight:700;letter-spacing:.05em}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 16px;box-shadow:0 1px 3px rgba(16,35,59,.06);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:980px}
+th{color:var(--mut);text-align:left;font-weight:600;padding:11px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 7px;border-bottom:1px solid #edf1f6;vertical-align:top}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--mut);word-break:break-all}
+.pill{display:inline-block;border-radius:11px;padding:2px 9px;font-size:10.5px;font-weight:800;white-space:nowrap}
+.FOUND{background:#f6e8e6;color:var(--red)}.NOT_FOUND{background:#f2f7f4;color:var(--grn)}
+.NOT_APPLICABLE,.NO_RECORD{background:#eaeef4;color:var(--mut)}
+.NOT_EVALUATED,.ENGINE_ERROR,.INCONCLUSIVE{background:#f7efe3;color:var(--org)}
+.CRITICAL{background:#f6e8e6;color:var(--red)}.HIGH{background:#f7efe3;color:var(--org)}
+.MEDIUM{background:#f7efe3;color:#93370d}.LOW{background:#e8eef6;color:var(--blu)}.INFO{background:#eaeef4;color:var(--mut)}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:8px;padding:10px 16px;margin:0 8px 16px 0}
+.btn.ghost{background:#fff;color:var(--txt);border:1px solid var(--line)}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--txt);margin-bottom:12px}
+@media(max-width:700px){.top .ver{display:none}}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<main class="wrap">
+<div><a href="/">← Dashboard</a> · <a href="/jobs/{{job.job_id}}">This scan</a> · <a href="/jobs/{{job.job_id}}/engines">Engines</a> · <a href="/catalog">Rule Catalog</a></div>
+<h1>Engine Correlation</h1>
+<p class="sub">{{job.apk_name}} · Job {{job.job_id}}{% if job.synthetic %} · Synthetic demonstration data{% endif %}<br>
+Agreement means multiple engines reported a corresponding pattern finding; it does not establish a verified
+vulnerability. Same rule in unrelated locations is flagged as ambiguous evidence.</p>
+<section class="cards">
+<div class="stat"><b>{{stats.classification_counts.AGREEMENT_3}}</b><span>ALL 3 ENGINES AGREE</span></div>
+<div class="stat"><b>{{stats.classification_counts.AGREEMENT_2}}</b><span>2 ENGINES AGREE</span></div>
+<div class="stat"><b>{{stats.classification_counts.SINGLE_ENGINE}}</b><span>SINGLE ENGINE ONLY</span></div>
+<div class="stat"><b>{{stats.classification_counts.NO_FINDING}}</b><span>NO FINDING</span></div>
+<div class="stat"><b>{{stats.classification_counts.INSUFFICIENT_DATA}}</b><span>INSUFFICIENT DATA</span></div>
+<div class="stat"><b>{{stats.evidence_matched_agreements}}</b><span>EVIDENCE-MATCHED</span></div>
+</section>
+<a class="btn" href="/jobs/{{job.job_id}}/reports/report_correlation.pdf">⬇ Download correlation PDF</a>
+<a class="btn ghost" href="/jobs/{{job.job_id}}/engines">Engine results</a><br>
+<label class="sub" for="filter">Show:</label>
+<select id="filter">
+<option value="">All 110 rules</option><option value="found">Only rules with a finding</option>
+<option value="AGREEMENT_3">All 3 engines agree</option><option value="AGREEMENT_2">2 engines agree</option>
+<option value="SINGLE_ENGINE">Single engine</option><option value="NO_FINDING">No finding</option>
+</select>
+<div class="card"><table id="matrix">
+<tr><th>Rule</th><th>Severity</th><th>JADX</th><th>Apktool</th><th>Androguard</th><th>Agreement</th><th>Evidence</th></tr>
+{% for r in rows %}
+<tr data-cls="{{r.classification}}" data-found="{{1 if 'FOUND' in r.statuses.values() else 0}}">
+<td><span class="mono">{{r.rule_id}}</span><br>{{r.title}}</td>
+<td><span class="pill {{r.severity}}">{{r.severity}}</span></td>
+<td><span class="pill {{r.statuses.jadx}}">{{r.statuses.jadx.replace('_',' ')}}</span></td>
+<td><span class="pill {{r.statuses.apktool}}">{{r.statuses.apktool.replace('_',' ')}}</span></td>
+<td><span class="pill {{r.statuses.androguard}}">{{r.statuses.androguard.replace('_',' ')}}</span></td>
+<td><b>{{r.classification.replace('_',' ')}}</b></td>
+<td>{{r.evidence_agreement}}
+{% set refs = [] %}{% for eng, lst in r.evidence_refs.items() %}{% for ref in lst[:2] %}{% set _ = refs.append(eng ~ ': ' ~ ref) %}{% endfor %}{% endfor %}
+{% if refs %}<br><span class="mono">{{refs|join(' · ')}}</span>{% endif %}
+{% if r.ambiguous_matches %}<br><span class="mono">Ambiguous: same rule, no shared evidence location.</span>{% endif %}
+{% if r.limitations %}<br><span class="mono">{{r.limitations|join(' · ')}}</span>{% endif %}</td></tr>
+{% endfor %}</table></div>
+<p class="sub" style="margin-top:14px">Pairwise agreement statistics (Jaccard / Cohen's kappa, comparable rules only) are in the correlation PDF.</p>
+</main>
+<script>
+document.getElementById('filter').addEventListener('change',function(){
+  var v=this.value;
+  document.querySelectorAll('#matrix tr[data-cls]').forEach(function(row){
+    row.style.display=(!v||(v==='found'?row.dataset.found==='1':row.dataset.cls===v))?'':'none';
+  });
+});
+</script>
+</body></html>

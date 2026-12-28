@@ -264,12 +264,40 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         return jsonify(job_id=job.job_id,
                        reports=list(REPORT_FILES.values())), 201
 
+    @app.get("/history")
+    def scan_history():
+        jobs = []
+        for job_id in store.list_jobs():
+            try:
+                job = store.load(job_id)
+            except (FileNotFoundError, ValueError):
+                continue
+            jobs.append({
+                "job_id": job.job_id, "apk_name": job.apk_name,
+                "package": job.package, "created_at": job.created_at,
+                "status": job.status, "synthetic": job.synthetic,
+                "findings": len({r.rule_id for r in job.results
+                                  if r.status == ResultStatus.FOUND}),
+                "_mtime": (store.root / job_id / "job.json").stat().st_mtime,
+            })
+        jobs.sort(key=lambda j: j.pop("_mtime"), reverse=True)
+        return render_template("history.html", jobs=jobs)
+
     @app.get("/jobs/<job_id>/engines")
     def engine_summaries(job_id: str):
         job = load_or_404(job_id)
         stats = correlation_statistics(job)
-        return render_template("simple.html", title=f"Engine summaries - {job_id}",
-                               job=job, payload=stats["per_engine"])
+        engines = []
+        for name in ENGINES:
+            v = dict(stats["per_engine"][name])
+            applicable = v["applicable_rules"]
+            v["name"] = name
+            v["label"] = ENGINE_LABELS[name]
+            v["version"] = job.engine_versions.get(name, "version not recorded")
+            v["coverage"] = (round(100 * v["evaluated_completed"] / applicable)
+                             if applicable else 0)
+            engines.append(v)
+        return render_template("engines.html", job=job, engines=engines)
 
     @app.get("/api/jobs/<job_id>/engines")
     def api_engine_summaries(job_id: str):
@@ -301,8 +329,10 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/catalog")
     def catalog_page():
+        rules = get_catalog()
         return render_template("catalog.html", metadata=catalog_metadata(),
-                               rules=get_catalog())
+                               rules=rules,
+                               categories=sorted({r.category for r in rules}))
 
     @app.get("/api/catalog")
     def api_catalog():
@@ -311,13 +341,10 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/jobs/<job_id>/evaluation")
     def evaluation_page(job_id: str):
-        job = load_or_404(job_id)
-        summary = research_gap_summary(job)
-        return render_template("simple.html", title=f"Research-gap evaluation - {job_id}",
-                               job=job, payload={
-                                   k: {"title": v.get("title"), "status": v.get("status"),
-                                       "reason": v.get("reason", "")}
-                                   for k, v in summary.items() if isinstance(v, dict)})
+        # Research-gap UI removed at the owner's request (2026-12-28);
+        # the JSON API below stays for programmatic use.
+        load_or_404(job_id)
+        return redirect(url_for("job_status", job_id=job_id))
 
     @app.get("/api/jobs/<job_id>/evaluation")
     def api_evaluation(job_id: str):

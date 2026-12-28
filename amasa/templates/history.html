@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan History - AMASA</title>
+<style>
+:root{--bg:#f3f6fa;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--navy:#0a1626;--grn:#4a7263}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.top .ver{color:var(--mut);font-weight:400}.live{margin-left:auto;color:var(--grn);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}h1{font-size:24px;margin:4px 0}
+.sub{color:var(--mut);margin:0 0 18px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 18px;box-shadow:0 1px 3px rgba(16,35,59,.06);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}th{color:var(--mut);text-align:left;font-weight:600;padding:12px 8px;border-bottom:1px solid var(--line)}
+td{padding:12px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mut)}
+.pill{display:inline-block;border-radius:12px;padding:2px 10px;font-size:11px;font-weight:800;background:#f2f7f4;color:var(--grn)}
+.pill.syn{background:#eef4ff;color:#363f72}.empty{padding:28px;text-align:center;color:var(--mut)}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:8px;padding:9px 15px;margin-top:16px}
+@media(max-width:700px){.top .ver{display:none}}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<main class="wrap">
+<div><a href="/">← Dashboard</a> · <a href="/catalog">Rule Catalog</a></div>
+<h1>Scan History</h1>
+<p class="sub">Scans stored on this server. Note: redeploying the live server clears stored scans.</p>
+<div class="card">
+{% if jobs %}
+<table><tr><th>APK</th><th>Package</th><th>Scanned</th><th>Findings</th><th>Status</th><th></th></tr>
+{% for j in jobs %}<tr>
+<td><b>{{j.apk_name}}</b><br><span class="mono">{{j.job_id}}</span>{% if j.synthetic %} <span class="pill syn">SYNTHETIC DEMO</span>{% endif %}</td>
+<td>{{j.package or '—'}}</td><td>{{j.created_at}}</td><td><b>{{j.findings}}</b></td>
+<td><span class="pill">{{j.status}}</span></td>
+<td><a href="/jobs/{{j.job_id}}">Open dashboard →</a><br><a href="/jobs/{{j.job_id}}/engines">Engines</a> · <a href="/jobs/{{j.job_id}}/correlation">Correlation</a></td>
+</tr>{% endfor %}</table>
+{% else %}<div class="empty">No scans yet. Upload an APK from the dashboard to start.</div>{% endif %}
+</div>
+<a class="btn" href="/">⬆ Scan a new APK</a>
+</main></body></html>

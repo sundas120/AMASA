@@ -224,7 +224,9 @@ def test_flask_dashboard_and_routes(client):
     assert client.get(f"/jobs/{job_id}").status_code == 200
     assert client.get(f"/jobs/{job_id}/engines").status_code == 200
     assert client.get(f"/jobs/{job_id}/correlation").status_code == 200
-    assert client.get(f"/jobs/{job_id}/evaluation").status_code == 200
+    # Research-gap UI removed 2026-12-28; page redirects, API stays.
+    assert client.get(f"/jobs/{job_id}/evaluation").status_code == 302
+    assert client.get(f"/api/jobs/{job_id}/evaluation").status_code == 200
     assert client.get(f"/api/jobs/{job_id}/correlation").status_code == 200
     assert client.get("/jobs/no-such-job").status_code == 404
 
