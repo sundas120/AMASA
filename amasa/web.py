@@ -425,10 +425,10 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         if request.files.get("apk_v1") or request.files.get("apk_v2"):
             old_job = _scan_uploaded_apk("apk_v1")
             new_job = _scan_uploaded_apk("apk_v2")
-            if old_job.job_id == new_job.job_id:
-                abort(400, description=(
-                    "Both uploads are the identical APK (same SHA-256); "
-                    "choose two different builds"))
+            # Identical APK on both sides is a valid compare: the
+            # result carries the "identical APK" warning, verdict
+            # unchanged and zero deltas. (Selecting the same existing
+            # job twice in the dropdowns is still a 400.)
             comparison = compare_jobs(old_job, new_job)
             compare_store.save(comparison)
             return redirect(url_for("compare_result",
