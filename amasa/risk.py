@@ -67,6 +67,25 @@ NOISE_FLOOR_RULES = frozenset({
 })
 _HEALTH_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
 
+# Health calibration (2026-12-28). The old formula divided the penalty by
+# the sum over all 110 catalog rules (406), a maximum no real app reaches
+# (observed: 1-22 findings/APK across 248 retested APKs), so every app
+# scored 93-99 and the number separated nothing. Health is now a
+# saturating function of the penalty alone, anchored on the observed
+# distribution: penalty 0 -> 100, 10 -> 80, 20 -> 67, 40 -> 50, 80 -> 33.
+# Each extra finding still lowers health, with diminishing effect, and
+# health can never go below 0. It remains a pattern-triage indicator,
+# not proof that an app is safe or vulnerable.
+_HEALTH_REFERENCE_PENALTY = 40.0
+
+
+def health_score(penalty: float) -> int:
+    """0-100 health from a severity penalty (see calibration note above)."""
+    if penalty <= 0:
+        return 100
+    return max(0, min(100, round(
+        100 / (1 + penalty / _HEALTH_REFERENCE_PENALTY))))
+
 
 _QUALITY_WEIGHT = {"strong": 1.0, "weak": 0.6, "useless": 0.25}
 
@@ -298,12 +317,11 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
     adj_top = max((f["adjusted_risk"] for f in findings), default=0.0)
     adj_mean = (round(sum(f["adjusted_risk"] for f in findings) / len(findings), 1)
                 if findings else 0.0)
-    max_penalty = sum(_HEALTH_WEIGHT[r.severity] for r in catalog.values()) or 1
     raw_penalty = sum(_HEALTH_WEIGHT[f["severity"]] for f in findings)
     adj_penalty = sum(_HEALTH_WEIGHT[f["severity"]] * f["triage_weight"]
                       for f in findings)
-    raw_health = max(0, min(100, round(100 * (1 - raw_penalty / max_penalty))))
-    adj_health = max(0, min(100, round(100 * (1 - adj_penalty / max_penalty))))
+    raw_health = health_score(raw_penalty)
+    adj_health = health_score(adj_penalty)
     return {
         "engine": "AMASA Risk Engine v1.0",
         "position": "after static engines, before correlation and reports",
@@ -332,6 +350,10 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
             "noise-floor rules that fire on >90% of real apps, unless "
             "multiple engines corroborate them. Adjusted is the headline "
             "number; neither number proves a confirmed vulnerability. "
+            "Health is a saturating function of the severity penalty "
+            "(penalty 0=100, 10=80, 20=67, 40=50), calibrated on 248 "
+            "retested APKs; the old all-110-rules denominator put every "
+            "app at 93-99. "
             "Roman Urdu: raw number har pattern ko pura gin-ta hai, "
             "adjusted number noise kam karke asal triage priority dikhata hai."),
 

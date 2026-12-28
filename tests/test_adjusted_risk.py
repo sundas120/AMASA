@@ -1,6 +1,7 @@
 """Adjusted (triage) risk: noise/absence/single-engine downweighting."""
 from amasa.demo import build_demo_job
-from amasa.risk import NOISE_FLOOR_RULES, compute_risk, triage_weight
+from amasa.risk import (NOISE_FLOOR_RULES, compute_risk, health_score,
+                        triage_weight)
 
 
 def test_noise_floor_uncorroborated_downweighted():
@@ -23,3 +24,24 @@ def test_two_numbers_and_adjusted_health():
     for f in risk["findings"]:
         assert f["adjusted_risk"] <= f["composite_risk"] * 1.1
         assert f["noise_floor_rule"] == (f["rule_id"] in NOISE_FLOOR_RULES)
+
+
+def test_health_calibration_anchors():
+    # Old formula divided by all-110-rules penalty (406): every real app
+    # scored 93-99. Anchors from the 2026-12-27 retest distribution.
+    assert health_score(0) == 100
+    assert health_score(10) == 80
+    assert health_score(20) == 67
+    assert health_score(40) == 50
+    assert health_score(80) == 33
+    penalties = [0, 2, 4, 8, 12, 16, 20, 28, 40, 67, 120, 406]
+    scores = [health_score(p) for p in penalties]
+    assert scores == sorted(scores, reverse=True)
+    assert len(set(scores)) == len(scores)  # actually separates apps
+    assert 0 <= scores[-1] < 10
+
+
+def test_demo_health_not_inflated():
+    risk = compute_risk(build_demo_job())
+    assert risk["adjusted_health"] < 90
+    assert risk["raw_pattern_health"] < risk["adjusted_health"]

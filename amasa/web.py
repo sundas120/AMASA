@@ -23,7 +23,7 @@ from .evaluation import research_gap_summary
 from .models import ENGINE_LABELS, ENGINES, Job, ResultStatus, SEVERITIES
 from .redaction import redact
 from .reports import REPORT_FILES
-from .risk import compute_risk
+from .risk import compute_risk, health_score
 from .storage import JobStore
 
 _DANGEROUS_PERMISSIONS = {
@@ -66,8 +66,7 @@ def dashboard_context(job: Job) -> dict:
                   if any(s == ResultStatus.FOUND for s in r.statuses.values())]
     severity_counts = Counter(r.rule.severity for r in found_rows)
     penalty = sum(_SEVERITY_WEIGHT[r.rule.severity] for r in found_rows)
-    max_penalty = sum(_SEVERITY_WEIGHT[r.severity] for r in catalog.values()) or 1
-    health = max(0, min(100, round(100 * (1 - penalty / max_penalty))))
+    health = health_score(penalty)
     grade = ("A" if health >= 90 else "B+" if health >= 80 else "B" if health >= 70
               else "C" if health >= 55 else "D")
 
