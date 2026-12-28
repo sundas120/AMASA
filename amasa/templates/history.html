@@ -19,13 +19,14 @@ td{padding:12px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{fon
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
 <main class="wrap">
-<div><a href="/">← Dashboard</a> · <a href="/catalog">Rule Catalog</a></div>
+<div><a href="/">← Dashboard</a> · <a href="/catalog">Rule Catalog</a> · <a href="/compare">⇄ Compare Builds</a></div>
 <h1>Scan History</h1>
 <p class="sub">Scans stored on this server. Note: redeploying the live server clears stored scans.</p>
-<div class="card">
+<form method="post" action="/compare"><div class="card">
 {% if jobs %}
-<table><tr><th>APK</th><th>Package</th><th>Scanned</th><th>Findings</th><th>Status</th><th></th></tr>
+<table><tr><th>Compare</th><th>APK</th><th>Package</th><th>Scanned</th><th>Findings</th><th>Status</th><th></th></tr>
 {% for j in jobs %}<tr>
+<td><input type="checkbox" name="selected" value="{{j.job_id}}" aria-label="Select for compare"></td>
 <td><b>{{j.apk_name}}</b><br><span class="mono">{{j.job_id}}</span>{% if j.synthetic %} <span class="pill syn">SYNTHETIC DEMO</span>{% endif %}</td>
 <td>{{j.package or '—'}}</td><td>{{j.created_at}}</td><td><b>{{j.findings}}</b></td>
 <td><span class="pill">{{j.status}}</span></td>
@@ -33,5 +34,6 @@ td{padding:12px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{fon
 </tr>{% endfor %}</table>
 {% else %}<div class="empty">No scans yet. Upload an APK from the dashboard to start.</div>{% endif %}
 </div>
+<button class="btn" type="submit">⇄ Compare selected</button></form>
 <a class="btn" href="/">⬆ Scan a new APK</a>
 </main></body></html>

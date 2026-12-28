@@ -16,12 +16,15 @@ def test_jadx_runs_with_limited_threads(tmp_path):
         out = engines.run_external_engine("jadx", apk, tmp_path / "out")
     assert out["status"] == "completed"
     cmd = run.call_args[0][0]
-    assert cmd[:3] == ["/usr/bin/jadx", "-j", "2"]
+    # Threads tuned to 1 for Railway RAM (issue 5, 2026-12-28).
+    assert cmd[:3] == ["/usr/bin/jadx", "-j", "1"]
 
 
 def test_dockerfile_heap_and_engine_binaries():
     docker = (ROOT / "Dockerfile").read_text()
-    assert '-Xmx1024m' in docker
+    # Heap was tuned down to 384m for Railway RAM (issue 5,
+    # 2026-12-28): larger heaps OOM-killed the container.
+    assert '-Xmx384m' in docker
     assert '-Xmx256m' not in docker.split("ENV")[-1]
     assert "command -v apktool" in docker
     assert "command -v jadx" in docker

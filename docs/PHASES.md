@@ -109,3 +109,22 @@ metrics await labelled benchmark data.
   400 APK x severity cases over the 100-APK dataset)
 - Actual result: **2,373 tests passed** in ~7s.
 - Verify: `python -m pytest -q`
+
+
+## Compare Builds (owner-requested, 2026-12-28)
+- Files: `amasa/compare.py` (pure diff: per-engine + correlation,
+  verdict, risk/health delta, permissions/components, deterministic
+  JSON/PDF), `ComparisonStore` in `amasa/storage.py`
+  (`<store>/comparisons/<compare_id>/compare.json` +
+  `report_compare.pdf`), routes in `amasa/web.py`
+  (`/compare`, `/compare/<id>`, PDF, `/api/compare`),
+  `templates/compare.html` + `compare_result.html`, sidebar link on
+  every page, history compare checkboxes, `tests/test_compare.py`.
+- Not-comparable rules (NOT_EVALUATED / ENGINE_ERROR /
+  NOT_APPLICABLE / INCONCLUSIVE on either side) are never counted as
+  new or fixed.
+- Real example: allsafe v1.5 vs v1.6 in
+  `sample_output/compare_example/` (local scan; JADX/Apktool were
+  NOT_EVALUATED locally because the binaries are not installed in
+  this environment, Androguard slot completed).
+- Actual result: **8,350 tests passed** (`python -m pytest -q`).
