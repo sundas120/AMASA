@@ -26,6 +26,9 @@ COPY . .
 # JADX OOM-killed a real 7 MB APK at -Xmx256m on Railway (2026-12-24
 # AndroGoat scan: died at 47%). 1 GB heap + limited JADX threads fits
 # Railway trial RAM; smaller hosts can override JAVA_TOOL_OPTIONS.
+# Issue 12: /tmp is ephemeral (redeploy wipes scans). On Railway attach
+# a Volume mounted at /data and set AMASA_DATA_DIR=/data/amasa-jobs in
+# service variables; code already honours AMASA_DATA_DIR.
 ENV HOST=0.0.0.0 PORT=7860 AMASA_DATA_DIR=/tmp/amasa-jobs \
     JAVA_TOOL_OPTIONS="-Xmx1024m"
 EXPOSE 7860

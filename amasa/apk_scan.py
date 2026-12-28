@@ -23,12 +23,15 @@ verification, exactly like the other detectors.
 from __future__ import annotations
 
 import hashlib
+import logging
 import io
+import os
 import re
 import shutil
 import struct
 import tempfile
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .engines import run_external_engine, scan_artifact_tree
@@ -182,7 +185,16 @@ def parse_binary_manifest(data: bytes) -> dict:
 
 def _androguard_metadata(apk_bytes: bytes) -> dict:
     """Package/permissions via Androguard when installed; else {}."""
+    # Androguard logs every AXML chunk at DEBUG; silence it so server
+    # logs stay readable (and scan time is not spent formatting logs).
+    logging.getLogger("androguard").setLevel(logging.WARNING)
     try:
+        from loguru import logger as _loguru_logger
+        _loguru_logger.disable("androguard")
+    except Exception:
+        pass
+    try:
+        import androguard  # type: ignore
         from androguard.core.apk import APK  # type: ignore
     except Exception:
         return {}
@@ -193,9 +205,29 @@ def _androguard_metadata(apk_bytes: bytes) -> dict:
             apk = APK(tmp.name)
             return {"package": apk.get_package() or "",
                     "permissions": sorted(apk.get_permissions() or []),
-                    "version_name": apk.get_androidversion_name() or ""}
+                    "version_name": apk.get_androidversion_name() or "",
+                    "main_activity": apk.get_main_activity() or "",
+                    "activities": len(apk.get_activities() or []),
+                    "services": len(apk.get_services() or []),
+                    "receivers": len(apk.get_receivers() or []),
+                    "providers": len(apk.get_providers() or []),
+                    "androguard_version": getattr(
+                        androguard, "__version__", "installed")}
     except Exception:
         return {}
+
+
+def safe_apk_filename(apk_name: str) -> str:
+    """Windows-safe display/temp filename (issue 14, 2026-12-28).
+
+    Upload names containing < > : " / \\ | ? * crash on Windows when
+    used as a temp path. The scan always writes to its own safe name.
+    """
+    name = Path(apk_name or "uploaded.apk").name
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._")
+    if not name.lower().endswith(".apk"):
+        name = (name or "uploaded") + ".apk"
+    return name[:80] if len(name) > 80 else name
 
 
 def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
@@ -208,7 +240,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
         raise ValueError("Not a valid APK/ZIP file")
     sha256 = hashlib.sha256(apk_bytes).hexdigest()
     job_id = f"scan-{sha256[:12]}"
-    safe_name = Path(apk_name or "uploaded.apk").name or "uploaded.apk"
+    safe_name = safe_apk_filename(apk_name)
 
     with tempfile.TemporaryDirectory(prefix="amasa-apk-") as tmp:
         work = Path(tmp)
@@ -270,12 +302,33 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
              if _PACKAGE.match(s) and not s.startswith(
                  ("android.", "androidx.", "com.google.", "kotlin.",
                   "kotlinx.", "org.jetbrains."))), "")
-        andro_version = ("androguard (installed) + built-in DEX strings"
-                         if meta else
-                         "built-in DEX/manifest string analysis "
-                         "(androguard package not installed)")
+        andro_version = (
+            f"Androguard {meta.get('androguard_version', '')} "
+            "(real library: package/permissions/components) + "
+            "built-in DEX string detectors"
+            if meta else
+            "Built-in DEX Analysis (androguard package not installed)")
 
         results, coverage, versions, durations, raw = [], {}, {}, {}, {}
+        # Issue 5 (live AndroGoat 502/timeout): JADX and Apktool are
+        # independent subprocesses; running them sequentially doubled
+        # wall time on a 1-worker Railway service. Run them in parallel
+        # (subprocesses release the GIL) with a bounded timeout so a
+        # stuck engine degrades to completed_partial/NOT_EVALUATED
+        # instead of holding the request until the proxy gives up.
+        engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "300"))
+        external_runs: dict[str, dict] = {}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = {e: pool.submit(run_external_engine, e, apk_path,
+                                      work / f"{e}_artifacts",
+                                      engine_timeout)
+                       for e in ("jadx", "apktool")}
+            for e, fut in futures.items():
+                try:
+                    external_runs[e] = fut.result()
+                except Exception as exc:  # never fake success
+                    external_runs[e] = {"engine": e, "status": "engine_error",
+                                        "detail": str(exc)}
         for engine in ENGINES:
             if engine == "androguard":
                 res, cov = scan_artifact_tree(
@@ -286,7 +339,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                 versions[engine] = andro_version
             else:
                 out_dir = work / f"{engine}_artifacts"
-                run = run_external_engine(engine, apk_path, out_dir)
+                run = external_runs[engine]
                 raw[engine] = run
                 durations[engine] = run.get("duration_seconds")
                 if run["status"] in ("completed", "completed_partial"):
@@ -325,7 +378,8 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
         synthetic=False, engine_versions=versions,
         engine_durations=durations, artifact_coverage=coverage,
         results=results,
-        raw_outputs={**raw, "permissions": permissions,
+        raw_outputs={**raw, "androguard_metadata": meta,
+                     "permissions": permissions,
                      "components": axml.get("components"),
                      "dex_files": dex_count,
                      "manifest_strings": len(manifest_strings)})

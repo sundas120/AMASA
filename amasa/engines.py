@@ -42,8 +42,8 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
                           'File f = new File(Environment.getExternalStorageDirectory(), "token_backup.db");'),
     "AMASA-STORAGE-004": (r"MODE_WORLD_READABLE",
                           "openFileOutput(\"data\", Context.MODE_WORLD_READABLE);"),
-    "AMASA-STORAGE-005": (r"MODE_WORLD_WRITABLE",
-                          "openFileOutput(\"data\", Context.MODE_WORLD_WRITABLE);"),
+    "AMASA-STORAGE-005": (r"MODE_WORLD_WRITEABLE",
+                          "openFileOutput(\"data\", Context.MODE_WORLD_WRITEABLE);"),
     "AMASA-STORAGE-006": (r"android:allowBackup\s*=\s*\"true\"",
                           '<application android:allowBackup="true">'),
     "AMASA-STORAGE-007": (r"Log\.[dievw]\s*\([^)]*(?i:password|token|secret|api[_-]?key)",
@@ -144,8 +144,12 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
     "AMASA-NETWORK-016": (r"LOAD_CACHE_ELSE_NETWORK|setCacheMode\s*\([^)]*CACHE",
                           "webView.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);"),
     # PLATFORM
-    "AMASA-PLATFORM-001": (r"<activity[^>]*android:exported\s*=\s*\"true\"",
-                           '<activity android:name=".MainActivity" android:exported="true">'),
+    # Exported activity, but NOT the launcher activity: a launcher must be
+    # exported for Android to start it, so flagging it HIGH is a false
+    # positive on every normal app. The tempered lookahead rejects an
+    # <activity> block containing the LAUNCHER category.
+    "AMASA-PLATFORM-001": (r'(?s)<activity\b(?!(?:(?!</activity>).)*?android\.intent\.category\.LAUNCHER)(?:(?!</activity>).)*?android:exported\s*=\s*"true"',
+                           '<activity android:name=".SettingsActivity" android:exported="true"></activity>'),
     "AMASA-PLATFORM-002": (r"<service[^>]*android:exported\s*=\s*\"true\"",
                            '<service android:name=".SyncService" android:exported="true">'),
     "AMASA-PLATFORM-003": (r"<receiver[^>]*android:exported\s*=\s*\"true\"",
@@ -406,18 +410,51 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
     control_seen: set[str] = set()
     feature_seen: set[str] = set()
     coverage["library_files_skipped"] = 0
+    coverage["files_total_text"] = 0
+    coverage["files_eligible"] = 0
+    coverage["files_truncated"] = 0
+    coverage["truncated"] = False
+    coverage["truncation_warning"] = ""
     if root.exists():
-        files = [p for p in sorted(root.rglob("*"))
-                 if p.is_file() and p.suffix.lower() in _TEXT_SUFFIXES][:_MAX_FILES]
+        # Library exclusion BEFORE the file limit (issue 1, 2026-12-28):
+        # previously the first 4000 files were taken and libraries were
+        # skipped afterwards, so on large apps (AndroGoat: 0 of 67 app
+        # Java files reached) the app's own code was never scanned yet
+        # rules still reported NOT_FOUND. Now: drop library trees first,
+        # put the app's own package first, then apply the limit, and
+        # record an explicit truncation warning when it bites.
+        all_files = [p for p in sorted(root.rglob("*"))
+                     if p.is_file() and p.suffix.lower() in _TEXT_SUFFIXES]
+        coverage["files_total_text"] = len(all_files)
+        eligible = []
+        for path in all_files:
+            rel = str(path.relative_to(root))
+            if _is_library_path(rel, app_package):
+                coverage["library_files_skipped"] += 1
+            else:
+                eligible.append(path)
+        app_path = (app_package or "").replace(".", "/").lower()
+        if app_path:
+            eligible.sort(key=lambda p: (
+                0 if app_path in str(p.relative_to(root)).replace("\\", "/").lower()
+                else 1, str(p)))
+        coverage["files_eligible"] = len(eligible)
+        files = eligible[:_MAX_FILES]
+        if len(eligible) > _MAX_FILES:
+            coverage["truncated"] = True
+            coverage["files_truncated"] = len(eligible) - _MAX_FILES
+            coverage["truncation_warning"] = (
+                f"TRUNCATED: {coverage['files_truncated']} eligible file(s) "
+                f"were not scanned ({engine} limit {_MAX_FILES} files after "
+                f"excluding {coverage['library_files_skipped']} library "
+                "files; app-package files were scanned first). "
+                "NOT_FOUND results may miss patterns in unscanned files.")
         for path in files:
             try:
                 text = path.read_bytes()[:_MAX_BYTES].decode("utf-8", "ignore")
             except OSError:
                 continue
             rel = str(path.relative_to(root))
-            if _is_library_path(rel, app_package):
-                coverage["library_files_skipped"] += 1
-                continue
             coverage["files_scanned"] += 1
             for rule_id, pattern in _FEATURE_COMPILED.items():
                 if rule_id not in feature_seen and pattern.search(text):
@@ -513,7 +550,7 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                 "detail": f"{engine} binary not found on PATH; rules must be "
                           "reported NOT_EVALUATED, not NOT_FOUND."}
     threads = os.environ.get("AMASA_JADX_THREADS", "2")
-    cmd = ([binary, "-j", threads, "-d", str(out_dir), str(apk_path)] if engine == "jadx"
+    cmd = ([binary, "-j", threads, "--no-res", "-d", str(out_dir), str(apk_path)] if engine == "jadx"
            else [binary, "d", "-f", "-o", str(out_dir), str(apk_path)])
     started = time.monotonic()
     try:

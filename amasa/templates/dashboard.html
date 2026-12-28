@@ -101,6 +101,10 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       </div></div>
   </section>
 
+  {% if truncation_warnings %}<section class="row" style="grid-template-columns:1fr">
+    <div class="card" style="border-left:4px solid #b7791f"><b>⚠ Scan truncated</b>
+    {% for w in truncation_warnings %}<div class="mut">{{w}}</div>{% endfor %}</div>
+  </section>{% endif %}
   <section class="row r-mid">
     <div class="card gauge">
       <svg width="210" height="118" viewBox="0 0 210 118"><path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="#d7dee6" stroke-width="15" stroke-linecap="round"/>
@@ -122,8 +126,8 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       </svg><div class="mut">Vulnerability trend across recent builds.</div>
       {% else %}<p class="mut">No build history for this job.</p>{% endif %}
     </div>
-    <div class="card gauge"><div class="score" style="font-size:36px">{{compliance}}%</div>
-      <div class="mut">EVALUATION COVERAGE / COMPLIANCE</div>
+    <div class="card gauge"><div class="score" style="font-size:36px">{{evaluation_coverage}}%</div>
+      <div class="mut">EVALUATION COVERAGE<br><small>rules actually evaluated — not MASVS compliance</small></div>
       <div class="masvs" style="text-align:left;margin-top:12px">
       {% for m in masvs %}<div><span>{{m.name}}</span><b>{{m.pct}}%</b></div>{% endfor %}
       </div></div>

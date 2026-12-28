@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .models import Job, validate_job_id
 from .reports import REPORT_FILES, generate_all_reports
+from .redaction import redact, redact_obj
 from .risk import compute_risk
 
 
@@ -23,6 +24,17 @@ class JobStore:
         return path
 
     def save(self, job: Job, generate_reports: bool = True) -> Path:
+        # Mask secrets BEFORE anything is written to disk (issue 4):
+        # evidence excerpts can contain the very keys the scan found.
+        for r in job.results:
+            r.explanation = redact(r.explanation)
+            r.error = redact(r.error)
+            r.raw_output_ref = redact(r.raw_output_ref)
+            for ev in r.evidence:
+                ev.excerpt = redact(ev.excerpt)
+                ev.reference = redact(ev.reference)
+                ev.location = redact(ev.location)
+        job.raw_outputs = redact_obj(job.raw_outputs)
         # Risk Engine runs before correlation and report generation.
         job.raw_outputs["risk_engine"] = compute_risk(job)
         job_dir = self._job_dir(job.job_id)

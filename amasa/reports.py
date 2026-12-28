@@ -108,6 +108,8 @@ def engine_report_pdf(job: Job, engine: str) -> bytes:
 
     doc.heading("Artifact coverage", 2)
     coverage = job.artifact_coverage.get(engine, {})
+    if isinstance(coverage, dict) and coverage.get("truncation_warning"):
+        doc.paragraph("WARNING: " + coverage["truncation_warning"], bold=True)
     if coverage:
         doc.table(["Artifact", "Available / detail"],
                   [[str(k), redact(str(v))] for k, v in sorted(coverage.items())],

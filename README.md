@@ -77,8 +77,8 @@ python -m pytest -q            # after: pip install -r requirements-dev.txt
 | P2 | Individual PDF reports: `report_jadx.pdf`, `report_apktool.pdf`, `report_androguard.pdf` (branding, APK hash/metadata, coverage, findings by severity/category, evidence, remediation, not-evaluated rules, limitations, secret redaction, page numbers) |
 | P3 | `report_correlation.pdf`: 110-row matrix, AGREEMENT_3 / AGREEMENT_2 / SINGLE_ENGINE / NO_FINDING / INSUFFICIENT_DATA, evidence-level vs rule-level agreement, ambiguous matches, pairwise Jaccard + Cohen's kappa with documented denominators, undefined metrics as `undefined` (never 0) |
 | P4 | Research gaps G1–G5 interfaces (`amasa/evaluation.py`); G2/G3/G4 metrics stay **pending** until independently labelled ground truth / matched variants are supplied — nothing is fabricated |
-| P5 | Flask dashboard matching the reference design (sidebar, pipeline, health gauge, severity cards, trend, MASVS panel, attack surface, triage table) + routes below |
-| P6 | 2,378 pytest tests (synthetic fixtures), deterministic PDFs, synthetic demo, documentation |
+| P5 | Flask dashboard matching the reference design (sidebar, pipeline, health gauge, severity cards, trend, Evaluation Coverage panel, attack surface, triage table) + routes below |
+| P6 | 8,336 pytest tests (synthetic fixtures), deterministic PDFs, synthetic demo, documentation |
 
 ## Routes
 
@@ -92,13 +92,21 @@ GET  /jobs/<id>/evaluation                    G1–G5 status
 GET  /catalog                                 shared rule catalog
 GET  /api/jobs  /api/jobs/<id>  /api/catalog
 GET  /api/jobs/<id>/engines|correlation|evaluation
-POST /api/jobs                                import normalized job JSON
-POST /api/jobs/demo                           (re)create synthetic demo job
+POST /api/jobs                                import job JSON (token required; disabled without AMASA_API_TOKEN)
+POST /api/jobs/demo                           (re)create demo job (token required)
 GET  /healthz
 ```
 
-Set `AMASA_API_TOKEN` to require an `X-AMASA-Token` header for writes and
-report downloads. Job IDs are strictly validated and report filenames are
+Set `AMASA_API_TOKEN` to require an `X-AMASA-Token` header for writes,
+report downloads, scan history and the jobs API. Without a token the
+job-import/demo routes are disabled (403) so nobody can post a fake scan
+report, but APK upload stays public for demo use — set a token (and use
+the API with the header) for a private deployment. Accuracy is measured
+only on labelled data; see `docs/ACCURACY_EVALUATION.md`.
+
+Update your local clone (issue 17): `git pull` then
+`pip install -r requirements.txt` (Windows PowerShell) or `amasa update`
+(Kali/Linux launcher). Job IDs are strictly validated and report filenames are
 whitelisted, preventing path traversal / cross-job artifact access.
 
 ## Using real engine output

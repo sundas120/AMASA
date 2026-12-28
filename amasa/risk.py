@@ -287,6 +287,28 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
         noise = rule.rule_id in NOISE_FLOOR_RULES
         weight = triage_weight(conf, engines_found, noise,
                                rule.detector_quality)
+        # SSVC/health alignment (issue 9, 2026-12-28): a hello-world app
+        # could show Grade A health and SSVC "Act" at the same time,
+        # because SSVC assumed the pattern was verified exploitation.
+        # The headline action now requires triage evidence: an
+        # uncorroborated / noise-floor / useless-detector pattern is
+        # capped at Attend, and a very weak one at Track. The raw
+        # tree output stays visible as ssvc_raw_action.
+        raw_action = f["ssvc"]["action"]
+        if weight < 0.25:
+            aligned = "Track" if raw_action != "Track" else raw_action
+        elif weight < 0.55 and raw_action == "Act":
+            aligned = "Attend"
+        else:
+            aligned = raw_action
+        f["ssvc"] = {**f["ssvc"], "action": aligned,
+                     "raw_action": raw_action,
+                     "alignment": (
+                         "capped by triage weight "
+                         f"{weight} (uncorroborated/noise pattern is not "
+                         "verified exploitation)"
+                         if aligned != raw_action else
+                         "triage weight supports the SSVC tree action")}
         f.update({
             "confidence": conf,
             "inferred_absence": conf <= 0.55,
@@ -350,6 +372,11 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
             "noise-floor rules that fire on >90% of real apps, unless "
             "multiple engines corroborate them. Adjusted is the headline "
             "number; neither number proves a confirmed vulnerability. "
+            "Health (overall penalty) and SSVC (per-finding urgency if "
+            "verified) measure different things; the headline SSVC action "
+            "is capped by triage weight so a Grade-A app cannot headline "
+            "'Act' on an uncorroborated pattern (raw tree action kept as "
+            "ssvc.raw_action). "
             "Health is a saturating function of the severity penalty "
             "(penalty 0=100, 10=80, 20=67, 40=50), calibrated on 248 "
             "retested APKs; the old all-110-rules denominator put every "

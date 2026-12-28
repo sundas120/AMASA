@@ -21,7 +21,7 @@ from .demo import DEMO_COMPONENTS, DEMO_JOB_ID, DEMO_PERMISSIONS, DEMO_TREND, bu
 from .engines import detector_coverage
 from .evaluation import research_gap_summary
 from .models import ENGINE_LABELS, ENGINES, Job, ResultStatus, SEVERITIES
-from .redaction import redact
+from .redaction import redact, redact_obj
 from .reports import REPORT_FILES
 from .risk import compute_risk, health_score
 from .storage import JobStore
@@ -72,7 +72,9 @@ def dashboard_context(job: Job) -> dict:
 
     applicable = sum(v["applicable_rules"] for v in stats["per_engine"].values())
     completed = sum(v["evaluated_completed"] for v in stats["per_engine"].values())
-    compliance = round(100 * completed / applicable, 1) if applicable else 0.0
+    # Issue 10: this number is evaluation coverage (how many applicable
+    # rules were actually evaluated), NOT MASVS compliance.
+    evaluation_coverage = round(100 * completed / applicable, 1) if applicable else 0.0
 
     categories: dict[str, dict] = {}
     for row in rows:
@@ -140,7 +142,13 @@ def dashboard_context(job: Job) -> dict:
         "job": job, "stats": stats, "health": adjusted_health,
         "grade": adjusted_grade, "raw_pattern_health": health,
         "severity_counts": {s: severity_counts.get(s, 0) for s in SEVERITIES},
-        "total_findings": len(found_rows), "compliance": compliance,
+        "total_findings": len(found_rows),
+        "evaluation_coverage": evaluation_coverage,
+        "compliance": evaluation_coverage,  # legacy alias, label is coverage
+        "truncation_warnings": [
+            f"{ENGINE_LABELS.get(e, e)}: {c['truncation_warning']}"
+            for e, c in (job.artifact_coverage or {}).items()
+            if isinstance(c, dict) and c.get("truncation_warning")],
         "masvs": masvs, "findings": findings, "trend": trend,
         "trend_points": trend_points, "components": components,
         "permissions": permissions,
@@ -162,9 +170,38 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         store.save(build_demo_job())
 
     def require_token() -> None:
+        """When AMASA_API_TOKEN is set, writes/downloads/history need it
+        (header X-AMASA-Token, or ?token= for browser history)."""
         token = os.environ.get("AMASA_API_TOKEN")
-        if token and request.headers.get("X-AMASA-Token") != token:
+        if token and token not in (request.headers.get("X-AMASA-Token"),
+                                   request.args.get("token")):
             abort(401, description="Missing or invalid X-AMASA-Token")
+
+    def require_token_strict() -> None:
+        """Import/demo routes are DISABLED unless a token is configured
+        (issues 2/3): without this, anyone could POST a fake scan
+        report to the live site or poison the home page."""
+        token = os.environ.get("AMASA_API_TOKEN")
+        if not token:
+            abort(403, description=(
+                "Job import is disabled on this deployment "
+                "(set AMASA_API_TOKEN to enable it). "
+                "Upload a real APK instead."))
+        if request.headers.get("X-AMASA-Token") != token:
+            abort(401, description="Missing or invalid X-AMASA-Token")
+
+    @app.after_request
+    def security_headers(response):
+        # Issue 15: baseline security headers on every response.
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        return response
 
     def load_or_404(job_id: str) -> Job:
         try:
@@ -184,10 +221,18 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             job = load_or_404(requested)
             return render_template("dashboard.html", **dashboard_context(job))
         real = [j for j in store.list_jobs() if j != DEMO_JOB_ID]
-        if not real:
-            return render_template("empty.html")
-        latest = max(real, key=lambda j: (store.root / j / "job.json").stat().st_mtime)
-        return render_template("dashboard.html", **dashboard_context(load_or_404(latest)))
+        # A corrupt/poisoned stored job must never 500 the home page
+        # (issue 2): try newest first, skip anything unloadable.
+        real.sort(key=lambda j: (store.root / j / "job.json").stat().st_mtime,
+                  reverse=True)
+        for job_id in real:
+            try:
+                return render_template(
+                    "dashboard.html",
+                    **dashboard_context(store.load(job_id)))
+            except Exception:
+                continue
+        return render_template("empty.html")
 
     @app.get("/jobs/<job_id>")
     def job_status(job_id: str):
@@ -196,23 +241,27 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/api/jobs")
     def api_jobs():
+        require_token()  # issue 13: gated when a token is configured
         return jsonify(jobs=store.list_jobs())
 
     @app.get("/api/jobs/<job_id>")
     def api_job(job_id: str):
+        require_token()
         job = load_or_404(job_id)
         data = job.to_dict()
         data["statistics"] = correlation_statistics(job)
-        return jsonify(data)
+        return jsonify(redact_obj(data))  # issue 4: never leak secrets
 
     @app.get("/api/jobs/<job_id>/risk")
     def api_job_risk(job_id: str):
+        require_token()
         job = load_or_404(job_id)
-        return jsonify(job.raw_outputs.get("risk_engine") or compute_risk(job))
+        return jsonify(redact_obj(
+            job.raw_outputs.get("risk_engine") or compute_risk(job)))
 
     @app.post("/api/jobs/demo")
     def api_create_demo():
-        require_token()
+        require_token_strict()
         job = build_demo_job()
         store.save(job)
         return jsonify(job_id=job.job_id, synthetic=True), 201
@@ -251,8 +300,10 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.post("/api/jobs")
     def api_import_job():
-        """Import normalized engine results (existing analyzer integration)."""
-        require_token()
+        """Import normalized engine results (existing analyzer integration).
+
+        Disabled unless AMASA_API_TOKEN is configured (issue 3)."""
+        require_token_strict()
         payload = request.get_json(force=True, silent=True)
         if not payload:
             abort(400, description="JSON job payload required")
@@ -266,6 +317,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/history")
     def scan_history():
+        require_token()  # issue 13: gated when a token is configured
         jobs = []
         for job_id in store.list_jobs():
             try:
@@ -301,8 +353,9 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/api/jobs/<job_id>/engines")
     def api_engine_summaries(job_id: str):
+        require_token()
         job = load_or_404(job_id)
-        return jsonify(correlation_statistics(job)["per_engine"])
+        return jsonify(redact_obj(correlation_statistics(job)["per_engine"]))
 
     @app.get("/jobs/<job_id>/correlation")
     def correlation_page(job_id: str):
@@ -314,8 +367,10 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     @app.get("/api/jobs/<job_id>/correlation")
     def api_correlation(job_id: str):
         job = load_or_404(job_id)
-        return jsonify(rows=[r.to_dict() for r in correlate(job)],
-                       statistics=correlation_statistics(job))
+        require_token()
+        return jsonify(redact_obj(dict(
+            rows=[r.to_dict() for r in correlate(job)],
+            statistics=correlation_statistics(job))))
 
     @app.get("/jobs/<job_id>/reports/<report_name>")
     def download_report(job_id: str, report_name: str):
@@ -348,8 +403,9 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/api/jobs/<job_id>/evaluation")
     def api_evaluation(job_id: str):
+        require_token()
         job = load_or_404(job_id)
-        return jsonify(research_gap_summary(job))
+        return jsonify(redact_obj(research_gap_summary(job)))
 
     @app.errorhandler(404)
     def not_found(err):

@@ -6,7 +6,7 @@ version, which quoted the older 1,173-test count.
 
 ## Verified today
 
-- Test suite: **2,378 passed** (`python -m pytest -q`, re-run just now)
+- Test suite: **8,336 passed** (`python -m pytest -q`, re-run just now)
   - Includes 1,200 newer cases: 800 APK-by-rule-category +
     400 APK-by-severity, on top of the earlier 1,173
 - Dashboard `/`: **200 OK**
@@ -28,7 +28,7 @@ version, which quoted the older 1,173-test count.
   (13 extra findings are overlapping cross-fire, counted honestly)
 - **33,000 rule evaluations** underneath the dataset tests
   (100 APKs × 110 rules × 3 engines)
-- **2,378 pytest tests**, all passing
+- **8,336 pytest tests**, all passing
 - Demo job: health **83/100 (B+)**, Critical 1 · High 13 · Medium 4 · Low 2,
   97.8% coverage
 - **4 PDFs**: `report_jadx.pdf`, `report_apktool.pdf`,
@@ -56,7 +56,7 @@ Proof commands:
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                              # 2,378 tests
+python -m pytest -q                              # 8,336 tests
 python scripts/generate_and_test_dataset.py      # regenerate + re-evaluate
 python scripts/run_demo.py                       # regenerate the 4 PDFs
 ```

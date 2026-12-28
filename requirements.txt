@@ -1,5 +1,6 @@
 Flask>=3.0,<4.0
 gunicorn>=21.0
-# Optional, only if you run the Androguard engine itself (not needed for
-# reporting/dashboard/tests):
-# androguard>=4.0
+# Real Androguard library for package/permissions/components metadata
+# (issue 11: the engine slot must not be string analysis wearing an
+# Androguard label). ~10 MB; detectors still run on DEX strings.
+androguard>=4.0,<5.0

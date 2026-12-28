@@ -22,3 +22,19 @@ def redact(text: str | None) -> str:
     for pattern, repl in _PATTERNS:
         out = pattern.sub(repl, out)
     return out
+
+
+def redact_obj(value):
+    """Recursively redact secrets in any JSON-shaped value.
+
+    Used before saving a job and before returning API responses, so a
+    hardcoded AWS/Google key found in evidence can never be read back
+    in full from /api/jobs/<id> (issue 4, 2026-12-28).
+    """
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, dict):
+        return {k: redact_obj(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact_obj(v) for v in value]
+    return value

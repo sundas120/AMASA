@@ -168,8 +168,23 @@ class EngineResult:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "EngineResult":
+        if not isinstance(d, dict):
+            raise ValueError("engine result must be a JSON object")
         d = dict(d)
-        d["evidence"] = [Evidence(**e) for e in d.get("evidence", [])]
+        evidence = d.get("evidence", [])
+        if not isinstance(evidence, list) or len(evidence) > 50:
+            raise ValueError("evidence must be a list of at most 50 items")
+        clean_evidence = []
+        for e in evidence:
+            if not isinstance(e, dict) or not isinstance(e.get("reference"), str):
+                raise ValueError("evidence item needs a string reference")
+            clean_evidence.append(Evidence(**{
+                k: e[k] for k in Evidence.__dataclass_fields__ if k in e}))
+        d["evidence"] = clean_evidence
+        for key in ("job_id", "apk_sha256", "engine", "engine_version",
+                    "rule_id", "status"):
+            if key not in d:
+                raise ValueError(f"engine result missing {key}")
         return cls(**{k: d[k] for k in cls.__dataclass_fields__ if k in d})
 
 
@@ -204,6 +219,32 @@ class Job:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Job":
+        # Strict shape validation (issue 2, 2026-12-28): a malformed
+        # payload must be rejected with 400 at import time, never saved
+        # in a state that later crashes the dashboard home page.
+        if not isinstance(d, dict):
+            raise ValueError("job payload must be a JSON object")
         d = dict(d)
-        d["results"] = [EngineResult.from_dict(r) for r in d.get("results", [])]
-        return cls(**{k: d[k] for k in cls.__dataclass_fields__ if k in d})
+        for key in ("job_id", "apk_name", "apk_sha256"):
+            if not isinstance(d.get(key), str) or not d[key]:
+                raise ValueError(f"job payload needs a non-empty string {key}")
+        if len(d["apk_name"]) > 300:
+            raise ValueError("apk_name too long")
+        results = d.get("results", [])
+        if not isinstance(results, list) or len(results) > 2000:
+            raise ValueError("results must be a list of at most 2000 items")
+        d["results"] = [EngineResult.from_dict(r) for r in results]
+        for key in ("engine_versions", "engine_durations",
+                    "artifact_coverage", "raw_outputs"):
+            if key in d and not isinstance(d[key], dict):
+                raise ValueError(f"{key} must be a JSON object")
+        if "synthetic" in d and not isinstance(d["synthetic"], bool):
+            raise ValueError("synthetic must be a boolean")
+        if d.get("status", "completed") not in (
+                "queued", "running", "completed", "failed"):
+            raise ValueError("unknown job status")
+        job = cls(**{k: d[k] for k in cls.__dataclass_fields__ if k in d})
+        for r in job.results:
+            if r.job_id != job.job_id or r.apk_sha256 != job.apk_sha256:
+                raise ValueError("result job_id/apk_sha256 must match the job")
+        return job

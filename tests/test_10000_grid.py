@@ -205,9 +205,17 @@ def test_finding_risk_exact_formulas(rule, confidence):
         action = "Attend"
     else:
         action = "Track"
-    assert f["ssvc"] == {"exploitation": exploitation, "exposure": exposure,
-                         "automatable": "yes" if base >= 0.45 else "no",
-                         "technical_impact": impact, "action": action}
+    # Headline SSVC action is capped by triage weight (issue 9 audit);
+    # the raw tree action is preserved as raw_action.
+    weight = f["triage_weight"]
+    aligned = ("Track" if weight < 0.25 and action != "Track" else
+               "Attend" if weight < 0.55 and action == "Act" else action)
+    assert f["ssvc"]["exploitation"] == exploitation
+    assert f["ssvc"]["exposure"] == exposure
+    assert f["ssvc"]["automatable"] == ("yes" if base >= 0.45 else "no")
+    assert f["ssvc"]["technical_impact"] == impact
+    assert f["ssvc"]["raw_action"] == action
+    assert f["ssvc"]["action"] == aligned
     composite = round(100 * max(0.0, min(1.0,
                       0.35 * (cvss / 10) + 0.25 * epss + 0.15 * lev
                       + 0.15 * (dread["average"] / 10)
@@ -226,7 +234,7 @@ def test_finding_risk_exact_formulas(rule, confidence):
     assert f["kev"] is None and f["cve_id"] is None
     # Single finding: job score is that finding's composite (0.6/0.4 of itself).
     assert risk["job_risk_score"] == composite
-    assert risk["ssvc_actions"][action] == 1
+    assert risk["ssvc_actions"][aligned] == 1
 
 
 # ------------------------------------------- correlation status combos (6^3)

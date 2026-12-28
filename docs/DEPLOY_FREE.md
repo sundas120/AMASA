@@ -44,3 +44,25 @@ to upload/report download ke liye `X-AMASA-Token` header chahiye hota
 hai (browser form ke liye token wala setup alag se karna hoga, is liye
 demo/viva ke liye bina token ke bhi chal sakta hai — bas link sirf
 apne logon ko do).
+
+
+## Railway persistence (issue 12) + token (issues 2/3/13)
+
+Live AMASA runs on Railway with `AMASA_DATA_DIR=/tmp/amasa-jobs`, which
+is ephemeral: every redeploy wipes previous scans. Code is already
+ready for a persistent disk; attaching one is a Railway account action:
+
+1. Railway project -> service `web` -> **Volumes** -> Add Volume.
+2. Mount path: `/data`
+3. Service variables: set `AMASA_DATA_DIR=/data/amasa-jobs`
+4. Redeploy. Scans then survive redeploys.
+
+Note: Railway Volumes may require a paid plan after the trial; no card
+was added by the assistant. Until a volume is attached, a disappearing
+scan after redeploy is expected behaviour, not a scan failure.
+
+Token: set `AMASA_API_TOKEN` in service variables to gate history, the
+jobs API, writes and report downloads (`X-AMASA-Token` header, or
+`?token=` for the browser history page). Job import/demo POST routes
+are disabled (403) unless a token is configured. Browser APK upload
+has no token field, so enabling a token makes upload API-only.
