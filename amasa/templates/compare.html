@@ -10,11 +10,11 @@ a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
 .top .ver{color:var(--mut);font-weight:400}.live{margin-left:auto;color:var(--grn);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
 .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}h1{font-size:24px;margin:4px 0}
 .sub{color:var(--mut);margin:0 0 18px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(16,35,59,.06);margin-bottom:16px}
-label{display:block;font-weight:700;margin:12px 0 6px}select,input[type=file]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+label{display:block;font-weight:700;margin:12px 0 6px}select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border:0;border-radius:8px;padding:10px 16px;margin-top:16px;cursor:pointer}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.grid{grid-template-columns:1fr}.top .ver{display:none}}
 
-.dropzone{border:2px dashed #c4b5e8;border-radius:12px;padding:18px 14px;text-align:center;background:#fbfbff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;outline:none}
+.dropzone{position:relative;border:2px dashed #c4b5e8;border-radius:12px;padding:18px 14px;text-align:center;background:#fbfbff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;outline:none}
 .dropzone:hover,.dropzone:focus{border-color:#7c3aed;background:#f5f0ff}
 .dropzone.dragover{border-color:#6d28d9;background:#ede9fe;box-shadow:0 0 0 4px rgba(109,40,217,.15)}
 .dropzone.has-file{border-style:solid;border-color:#5f8f7b;background:#f2f7f4}
@@ -25,7 +25,7 @@ label{display:block;font-weight:700;margin:12px 0 6px}select,input[type=file]{wi
 .dz-browse:hover{background:#5b21b6}
 .dz-file{margin-top:10px;font-size:12px;color:#63788f;word-break:break-all}
 .dz-file b{color:#10233b}
-.dropzone input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.dropzone input[type=file]{display:none!important;position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .dropzone{margin-top:6px}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
