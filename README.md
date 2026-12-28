@@ -78,7 +78,7 @@ python -m pytest -q            # after: pip install -r requirements-dev.txt
 | P3 | `report_correlation.pdf`: 110-row matrix, AGREEMENT_3 / AGREEMENT_2 / SINGLE_ENGINE / NO_FINDING / INSUFFICIENT_DATA, evidence-level vs rule-level agreement, ambiguous matches, pairwise Jaccard + Cohen's kappa with documented denominators, undefined metrics as `undefined` (never 0) |
 | P4 | Research gaps G1–G5 interfaces (`amasa/evaluation.py`); G2/G3/G4 metrics stay **pending** until independently labelled ground truth / matched variants are supplied — nothing is fabricated |
 | P5 | Flask dashboard matching the reference design (sidebar, pipeline, health gauge, severity cards, trend, Evaluation Coverage panel, attack surface, triage table) + routes below |
-| P6 | 8,336 pytest tests (synthetic fixtures), deterministic PDFs, synthetic demo, documentation |
+| P6 | 8,350 pytest tests (synthetic fixtures), deterministic PDFs, synthetic demo, documentation |
 
 ## Routes
 
@@ -90,12 +90,33 @@ GET  /jobs/<id>/correlation                   correlation matrix page
 GET  /jobs/<id>/reports/report_jadx.pdf       (also apktool / androguard / correlation)
 GET  /jobs/<id>/evaluation                    G1–G5 status
 GET  /catalog                                 shared rule catalog
+GET  /history                                 scan history (tick two jobs to compare)
+GET  /compare                                 Compare Builds (pick two scans or upload two APKs)
+POST /compare                                 run compare, redirect to result
+GET  /compare/<compare_id>                    comparison result (correlation + per-engine tabs)
+GET  /compare/<compare_id>/report_compare.pdf comparison PDF download
+GET  /api/compare?old=<job_id>&new=<job_id>   comparison JSON
+GET  /api/compare/<compare_id>                stored comparison JSON
 GET  /api/jobs  /api/jobs/<id>  /api/catalog
 GET  /api/jobs/<id>/engines|correlation|evaluation
 POST /api/jobs                                import job JSON (token required; disabled without AMASA_API_TOKEN)
 POST /api/jobs/demo                           (re)create demo job (token required)
 GET  /healthz
 ```
+
+## Compare Builds
+
+Compare two scans of the same app (old build v1, new build v2) without
+rescanning: open **⇄ Compare Builds** in the sidebar, pick two existing
+scans (or tick two jobs in Scan History), or upload two APKs. The result
+shows new / fixed / persistent findings per engine (JADX, Apktool,
+Androguard) and at correlation level, agreement changes, adjusted
+risk/health/AMASA Index deltas, and permission/component changes, with a
+downloadable `report_compare.pdf`. A rule that was NOT_EVALUATED,
+ENGINE_ERROR, NOT_APPLICABLE or INCONCLUSIVE on either side is
+"not comparable" and is never counted as fixed or new. Verdict:
+regressed / improved / mixed / unchanged (rule text is in the report).
+Example: `sample_output/compare_example/` (allsafe v1.5 vs v1.6).
 
 Set `AMASA_API_TOKEN` to require an `X-AMASA-Token` header for writes,
 report downloads, scan history and the jobs API. Without a token the

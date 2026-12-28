@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare Builds - AMASA</title>
+<style>
+:root{--bg:#f3f6fa;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--navy:#0a1626;--grn:#4a7263}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.top .ver{color:var(--mut);font-weight:400}.live{margin-left:auto;color:var(--grn);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}h1{font-size:24px;margin:4px 0}
+.sub{color:var(--mut);margin:0 0 18px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(16,35,59,.06);margin-bottom:16px}
+label{display:block;font-weight:700;margin:12px 0 6px}select,input[type=file]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border:0;border-radius:8px;padding:10px 16px;margin-top:16px;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.grid{grid-template-columns:1fr}.top .ver{display:none}}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<main class="wrap">
+<div><a href="/">← Dashboard</a> · <a href="/history">Scan History</a> · <a href="/catalog">Rule Catalog</a></div>
+<h1>⇄ Compare Builds</h1>
+<p class="sub">Compare two scans of the same app (old build v1, new build v2): per-engine and correlation diff, new / fixed / persistent findings, risk and health delta. Rules that could not be evaluated on either side are shown as not comparable, never as fixed.</p>
+<section class="card">
+<h2>Compare existing scans</h2>
+<form method="post" action="/compare">
+<div class="grid">
+<div><label for="old_job">Old build (v1)</label>
+<select id="old_job" name="old_job" required>
+{% for j in jobs %}<option value="{{j.job_id}}">{{j.apk_name}} · {{j.package or 'unknown package'}} · {{j.created_at}}{% if j.synthetic %} · synthetic{% endif %}</option>{% endfor %}
+</select></div>
+<div><label for="new_job">New build (v2)</label>
+<select id="new_job" name="new_job" required>
+{% for j in jobs %}<option value="{{j.job_id}}">{{j.apk_name}} · {{j.package or 'unknown package'}} · {{j.created_at}}{% if j.synthetic %} · synthetic{% endif %}</option>{% endfor %}
+</select></div>
+</div>
+<button class="btn" type="submit">⇄ Compare selected scans</button>
+</form>
+</section>
+<section class="card">
+<h2>Upload two APKs</h2>
+<p class="sub">Runs the normal upload scan for each APK, then compares them.</p>
+<form method="post" action="/compare" enctype="multipart/form-data">
+<div class="grid">
+<div><label for="apk_v1">Old build APK (v1)</label><input id="apk_v1" type="file" name="apk_v1" accept=".apk" required></div>
+<div><label for="apk_v2">New build APK (v2)</label><input id="apk_v2" type="file" name="apk_v2" accept=".apk" required></div>
+</div>
+<button class="btn" type="submit">⬆ Upload, scan and compare</button>
+</form>
+</section>
+</main></body></html>

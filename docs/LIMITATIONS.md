@@ -49,3 +49,11 @@
    `false_positive_evaluation` to unlock accuracy, precision, recall, F1,
    confusion matrices and false-positive rates — computed only over rules
    present in both predictions and ground truth, with exclusions reported.
+
+
+## Compare Builds limitations
+- Compare is rule-level per engine; no code-level diff; not-comparable
+  rules (NOT_EVALUATED / ENGINE_ERROR / NOT_APPLICABLE / INCONCLUSIVE
+  on either side) are excluded from fixed/new counts.
+- A "fixed" rule means the pattern no longer matched in the new build;
+  it does not prove the underlying vulnerability was remediated.

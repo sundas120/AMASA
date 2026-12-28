@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare Builds Result - AMASA</title>
+<style>
+:root{--bg:#f3f6fa;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--navy:#0a1626;--grn:#4a7263;--red:#b42318;--org:#b54708}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:var(--grn);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.top .ver{color:var(--mut);font-weight:400}.live{margin-left:auto;color:var(--grn);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}h1{font-size:24px;margin:4px 0}h2{font-size:18px}h3{font-size:15px}
+.sub{color:var(--mut);margin:0 0 18px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(16,35,59,.06);margin-bottom:16px;overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.kpi .big{font-size:32px;font-weight:800}.kpi .lbl{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}th{color:var(--mut);text-align:left;font-weight:600;padding:9px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mut)}
+.pill{display:inline-block;border-radius:12px;padding:2px 10px;font-size:11px;font-weight:800;background:#eaeef4;color:var(--mut)}
+.pill.improved{background:#f2f7f4;color:var(--grn)}.pill.regressed{background:#f6e8e6;color:var(--red)}
+.pill.mixed{background:#f7efe3;color:var(--org)}.pill.unchanged{background:#eaeef4;color:var(--mut)}
+.warn{background:#f7efe3;border:1px solid #ecd9bd;border-radius:8px;padding:10px 14px;margin:8px 0}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:8px;padding:10px 16px;margin:0 8px 8px 0}
+.btn.ghost{background:#fff;color:var(--txt);border:1px solid var(--line)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0}.tabs a{padding:9px 14px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#e8eef5;color:var(--txt);font-weight:700}
+.tab{display:none}.tab:target{display:block}
+#tab-correlation{display:block}body:has(.tab:target:not(#tab-correlation)) #tab-correlation{display:none}
+@media(max-width:700px){.top .ver{display:none}}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<main class="wrap">
+<div><a href="/">← Dashboard</a> · <a href="/compare">⇄ Compare Builds</a> · <a href="/history">Scan History</a> · <a href="/catalog">Rule Catalog</a></div>
+<h1>⇄ Compare Builds</h1>
+<p class="sub"><b>{{c.old.apk_name}}</b> <span class="mono">SHA {{c.old.apk_sha256[:12]}}…</span>
+→ <b>{{c.new.apk_name}}</b> <span class="mono">SHA {{c.new.apk_sha256[:12]}}…</span><br>
+Package {{c.new.package or c.old.package or 'unknown'}} · v1 scanned {{c.old.scan_time}} · v2 scanned {{c.new.scan_time}}
+· Verdict <span class="pill {{c.verdict}}">{{c.verdict}}</span></p>
+{% for w in c.warnings %}<div class="warn">⚠ {{w}}</div>{% endfor %}
+<p class="sub">{{c.verdict_rule}}</p>
+<div>
+<a class="btn" href="/compare/{{c.compare_id}}/report_compare.pdf">⬇ Download comparison PDF</a>
+<a class="btn ghost" href="/jobs/{{c.old.job_id}}">Open v1 dashboard</a>
+<a class="btn ghost" href="/jobs/{{c.new.job_id}}">Open v2 dashboard</a>
+</div>
+<section class="kpis">
+<div class="kpi"><div class="big">{{c.correlation.counts.new_findings}}</div><div class="lbl">New findings</div></div>
+<div class="kpi"><div class="big">{{c.correlation.counts.fixed_findings}}</div><div class="lbl">Fixed findings</div></div>
+<div class="kpi"><div class="big">{{c.correlation.counts.persistent_findings}}</div><div class="lbl">Persistent findings</div></div>
+<div class="kpi"><div class="big">{{c.risk.delta.adjusted_risk if c.risk.delta.adjusted_risk is not none else 'N/A'}}</div><div class="lbl">Adjusted risk delta ({{c.risk.v1.adjusted_risk if c.risk.v1.adjusted_risk is not none else 'N/A'}} → {{c.risk.v2.adjusted_risk if c.risk.v2.adjusted_risk is not none else 'N/A'}})</div></div>
+<div class="kpi"><div class="big">{{c.risk.v1.health if c.risk.v1.health is not none else 'N/A'}} → {{c.risk.v2.health if c.risk.v2.health is not none else 'N/A'}}</div><div class="lbl">Health v1 → v2</div></div>
+</section>
+
+{% macro finding_table(title, entries, mode) %}
+<h3>{{title}} ({{entries|length}})</h3>
+{% if entries %}
+<table><tr><th>Rule ID</th><th>Title</th><th>Severity</th><th>Category</th><th>CWE</th><th>MASVS</th>
+{% if mode == 'correlation' %}<th>Engines v1</th><th>Engines v2</th><th>Agreement v1 → v2</th>
+{% else %}<th>Status v1 → v2</th>{% endif %}
+{% if entries[0].reason is defined %}<th>Reason</th>{% endif %}</tr>
+{% for e in entries %}<tr>
+<td class="mono">{{e.rule_id}}</td><td>{{e.title}}</td><td>{{e.severity}}</td><td>{{e.category}}</td>
+<td>{{e.cwe or '—'}}</td><td>{{e.masvs or '—'}}</td>
+{% if mode == 'correlation' %}<td>{{e.engines_v1|join(', ') or '—'}}</td><td>{{e.engines_v2|join(', ') or '—'}}</td>
+<td>{{e.agreement_v1}} → {{e.agreement_v2}}</td>
+{% else %}<td>{{e.status_v1}} → {{e.status_v2}}
+{% if e.evidence_locations_added is defined %}<br><span class="mono">evidence +{{e.evidence_locations_added|join(', ') or '—'}} / -{{e.evidence_locations_removed|join(', ') or '—'}}</span>{% endif %}</td>{% endif %}
+{% if e.reason is defined %}<td>{{e.reason}}</td>{% endif %}
+</tr>{% endfor %}</table>
+{% else %}<p class="sub">None.</p>{% endif %}
+{% endmacro %}
+
+<nav class="tabs">
+<a href="#tab-correlation">Correlation diff</a>
+<a href="#tab-jadx">JADX diff</a>
+<a href="#tab-apktool">Apktool diff</a>
+<a href="#tab-androguard">Androguard diff</a>
+<a href="#tab-permissions">Permissions &amp; components</a>
+</nav>
+
+<section class="card tab" id="tab-correlation">
+<h2>Correlation diff</h2>
+<table><tr><th>Agreement class</th><th>v1</th><th>v2</th></tr>
+{% for cls in ['AGREEMENT_3','AGREEMENT_2','SINGLE_ENGINE','NO_FINDING','INSUFFICIENT_DATA'] %}
+<tr><td>{{cls}}</td><td>{{c.correlation.agreement_counts.v1[cls]}}</td><td>{{c.correlation.agreement_counts.v2[cls]}}</td></tr>{% endfor %}
+</table>
+{{ finding_table('New findings', c.correlation.new_findings, 'correlation') }}
+{{ finding_table('Fixed findings', c.correlation.fixed_findings, 'correlation') }}
+{{ finding_table('Persistent findings', c.correlation.persistent_findings, 'correlation') }}
+{{ finding_table('Agreement changed', c.correlation.agreement_changed, 'correlation') }}
+{{ finding_table('Not comparable', c.correlation.not_comparable, 'correlation') }}
+</section>
+
+{% for engine, label in [('jadx','JADX'),('apktool','Apktool'),('androguard','Androguard')] %}
+<section class="card tab" id="tab-{{engine}}">
+<h2>{{label}} diff</h2>
+<p class="sub">v1 status {{c.engines[engine].status_v1.status}} (FOUND {{c.engines[engine].found_v1}})
+· v2 status {{c.engines[engine].status_v2.status}} (FOUND {{c.engines[engine].found_v2}})
+· delta {{c.engines[engine].found_delta}}</p>
+{% for r in c.engines[engine].status_v1.reasons %}<div class="warn">v1: {{r}}</div>{% endfor %}
+{% for r in c.engines[engine].status_v2.reasons %}<div class="warn">v2: {{r}}</div>{% endfor %}
+{{ finding_table('New', c.engines[engine].new, 'engine') }}
+{{ finding_table('Fixed', c.engines[engine].fixed, 'engine') }}
+{{ finding_table('Persistent', c.engines[engine].persistent, 'engine') }}
+{{ finding_table('Not comparable', c.engines[engine].not_comparable, 'engine') }}
+</section>
+{% endfor %}
+
+<section class="card tab" id="tab-permissions">
+<h2>Permissions &amp; components</h2>
+{% if c.permissions.available %}
+<h3>Permissions added ({{c.permissions.added|length}})</h3>
+<p>{{c.permissions.added|join(', ') or 'None.'}}</p>
+<h3>Permissions removed ({{c.permissions.removed|length}})</h3>
+<p>{{c.permissions.removed|join(', ') or 'None.'}}</p>
+{% else %}<p class="sub">Permissions not available for one or both scans.</p>{% endif %}
+{% if c.components.available and c.components.kind == 'counts' %}
+<table><tr><th>Component</th><th>v1</th><th>v2</th><th>Delta</th></tr>
+{% for k in c.components.delta|sort %}<tr><td>{{k}}</td><td>{{c.components.v1.get(k,'—')}}</td><td>{{c.components.v2.get(k,'—')}}</td><td>{{c.components.delta[k] if c.components.delta[k] is not none else 'N/A'}}</td></tr>{% endfor %}
+</table>
+{% elif c.components.available %}
+<h3>Components added</h3><p>{{c.components.added|join(', ') or 'None.'}}</p>
+<h3>Components removed</h3><p>{{c.components.removed|join(', ') or 'None.'}}</p>
+{% else %}<p class="sub">Components not available for one or both scans.</p>{% endif %}
+</section>
+
+<p class="sub">{{c.limitations}}</p>
+</main></body></html>

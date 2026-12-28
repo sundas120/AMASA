@@ -1,0 +1,2356 @@
+{
+  "compare_id": "cmp-a9fc2ece2ebcebda",
+  "components": {
+    "added": [],
+    "available": true,
+    "delta": {
+      "Activities": 0,
+      "Providers": 0,
+      "Receivers": 0,
+      "Services": 0
+    },
+    "kind": "counts",
+    "removed": [],
+    "v1": {
+      "Activities": 4,
+      "Providers": 4,
+      "Receivers": 2,
+      "Services": 2
+    },
+    "v2": {
+      "Activities": 4,
+      "Providers": 4,
+      "Receivers": 2,
+      "Services": 2
+    }
+  },
+  "correlation": {
+    "agreement_changed": [],
+    "agreement_counts": {
+      "v1": {
+        "AGREEMENT_2": 0,
+        "AGREEMENT_3": 0,
+        "INSUFFICIENT_DATA": 0,
+        "NO_FINDING": 99,
+        "SINGLE_ENGINE": 11
+      },
+      "v2": {
+        "AGREEMENT_2": 0,
+        "AGREEMENT_3": 0,
+        "INSUFFICIENT_DATA": 0,
+        "NO_FINDING": 99,
+        "SINGLE_ENGINE": 11
+      }
+    },
+    "counts": {
+      "agreement_changed": 0,
+      "fixed_findings": 0,
+      "new_findings": 0,
+      "not_comparable": 0,
+      "persistent_findings": 11
+    },
+    "fixed_findings": [],
+    "new_findings": [],
+    "not_comparable": [],
+    "persistent_findings": [
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "CRYPTO",
+        "cwe": "CWE-327",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-CRYPTO-1",
+        "rule_id": "AMASA-CRYPTO-001",
+        "severity": "CRITICAL",
+        "title": "ECB mode used for encryption"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "NETWORK",
+        "cwe": "CWE-798",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-NETWORK-1",
+        "rule_id": "AMASA-NETWORK-014",
+        "severity": "CRITICAL",
+        "title": "Hardcoded API keys or cloud secrets (Firebase/AWS)"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "NETWORK",
+        "cwe": "CWE-319",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-NETWORK-1",
+        "rule_id": "AMASA-NETWORK-001",
+        "severity": "HIGH",
+        "title": "Cleartext HTTP communication"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "NETWORK",
+        "cwe": "CWE-326",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-NETWORK-1",
+        "rule_id": "AMASA-NETWORK-015",
+        "severity": "HIGH",
+        "title": "Weak TLS cipher suites enabled"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "PLATFORM",
+        "cwe": "CWE-250",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-PLATFORM-1",
+        "rule_id": "AMASA-PLATFORM-012",
+        "severity": "HIGH",
+        "title": "Dangerous permissions requested"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "PRIVACY",
+        "cwe": "CWE-359",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-PRIVACY-3",
+        "rule_id": "AMASA-PRIVACY-005",
+        "severity": "HIGH",
+        "title": "Personally identifiable information sent to analytics"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "STORAGE",
+        "cwe": "CWE-312",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-STORAGE-1",
+        "rule_id": "AMASA-STORAGE-002",
+        "severity": "HIGH",
+        "title": "Plaintext sensitive data in SQLite database"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "AUTH",
+        "cwe": "CWE-521",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-AUTH-1",
+        "rule_id": "AMASA-AUTH-004",
+        "severity": "MEDIUM",
+        "title": "Weak password policy enforcement"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "PLATFORM",
+        "cwe": "CWE-1021",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-PLATFORM-3",
+        "rule_id": "AMASA-PLATFORM-014",
+        "severity": "MEDIUM",
+        "title": "Tapjacking protection missing on sensitive screens"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "RESILIENCE",
+        "cwe": "CWE-489",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-RESILIENCE-2",
+        "rule_id": "AMASA-RESILIENCE-002",
+        "severity": "MEDIUM",
+        "title": "Debugger detection not implemented"
+      },
+      {
+        "agreement_v1": "SINGLE_ENGINE",
+        "agreement_v2": "SINGLE_ENGINE",
+        "category": "RESILIENCE",
+        "cwe": "CWE-693",
+        "engines_v1": [
+          "androguard"
+        ],
+        "engines_v2": [
+          "androguard"
+        ],
+        "masvs": "MASVS-RESILIENCE-1",
+        "rule_id": "AMASA-RESILIENCE-003",
+        "severity": "LOW",
+        "title": "Emulator detection not implemented"
+      }
+    ],
+    "severity_counts": {
+      "v1": {
+        "CRITICAL": 2,
+        "HIGH": 5,
+        "INFO": 0,
+        "LOW": 1,
+        "MEDIUM": 3
+      },
+      "v2": {
+        "CRITICAL": 2,
+        "HIGH": 5,
+        "INFO": 0,
+        "LOW": 1,
+        "MEDIUM": 3
+      }
+    }
+  },
+  "engines": {
+    "androguard": {
+      "counts": {
+        "fixed": 0,
+        "new": 0,
+        "not_comparable": 0,
+        "persistent": 11
+      },
+      "fixed": [],
+      "found_delta": 0,
+      "found_v1": 11,
+      "found_v2": 11,
+      "new": [],
+      "not_comparable": [],
+      "persistent": [
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-327",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-CRYPTO-1",
+          "rule_id": "AMASA-CRYPTO-001",
+          "severity": "CRITICAL",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "ECB mode used for encryption"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-798",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-NETWORK-1",
+          "rule_id": "AMASA-NETWORK-014",
+          "severity": "CRITICAL",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Hardcoded API keys or cloud secrets (Firebase/AWS)"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-319",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-NETWORK-1",
+          "rule_id": "AMASA-NETWORK-001",
+          "severity": "HIGH",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Cleartext HTTP communication"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-326",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-NETWORK-1",
+          "rule_id": "AMASA-NETWORK-015",
+          "severity": "HIGH",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Weak TLS cipher suites enabled"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-250",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-PLATFORM-1",
+          "rule_id": "AMASA-PLATFORM-012",
+          "severity": "HIGH",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Dangerous permissions requested"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-PRIVACY-3",
+          "rule_id": "AMASA-PRIVACY-005",
+          "severity": "HIGH",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Personally identifiable information sent to analytics"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-312",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-STORAGE-1",
+          "rule_id": "AMASA-STORAGE-002",
+          "severity": "HIGH",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Plaintext sensitive data in SQLite database"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-521",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-AUTH-1",
+          "rule_id": "AMASA-AUTH-004",
+          "severity": "MEDIUM",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Weak password policy enforcement"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-1021",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-PLATFORM-3",
+          "rule_id": "AMASA-PLATFORM-014",
+          "severity": "MEDIUM",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Tapjacking protection missing on sensitive screens"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-489",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-RESILIENCE-2",
+          "rule_id": "AMASA-RESILIENCE-002",
+          "severity": "MEDIUM",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Debugger detection not implemented"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-693",
+          "evidence_locations_added": [],
+          "evidence_locations_removed": [],
+          "masvs": "MASVS-RESILIENCE-1",
+          "rule_id": "AMASA-RESILIENCE-003",
+          "severity": "LOW",
+          "status_v1": "FOUND",
+          "status_v2": "FOUND",
+          "title": "Emulator detection not implemented"
+        }
+      ],
+      "status_v1": {
+        "counts": {
+          "ENGINE_ERROR": 0,
+          "FOUND": 11,
+          "INCONCLUSIVE": 0,
+          "NOT_APPLICABLE": 0,
+          "NOT_EVALUATED": 0,
+          "NOT_FOUND": 99
+        },
+        "reasons": [],
+        "status": "completed",
+        "version": "Androguard 4.1.4 (real library: package/permissions/components) + built-in DEX string detectors"
+      },
+      "status_v2": {
+        "counts": {
+          "ENGINE_ERROR": 0,
+          "FOUND": 11,
+          "INCONCLUSIVE": 0,
+          "NOT_APPLICABLE": 0,
+          "NOT_EVALUATED": 0,
+          "NOT_FOUND": 99
+        },
+        "reasons": [],
+        "status": "completed",
+        "version": "Androguard 4.1.4 (real library: package/permissions/components) + built-in DEX string detectors"
+      }
+    },
+    "apktool": {
+      "counts": {
+        "fixed": 0,
+        "new": 0,
+        "not_comparable": 58,
+        "persistent": 0
+      },
+      "fixed": [],
+      "found_delta": 0,
+      "found_v1": 0,
+      "found_v2": 0,
+      "new": [],
+      "not_comparable": [
+        {
+          "category": "AUTH",
+          "cwe": "CWE-256",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-003",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Passwords stored in plaintext or reversible form"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-005",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded user credentials"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-CODE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-017",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded secrets in native code"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-327",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-001",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "ECB mode used for encryption"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-CRYPTO-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-006",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded cryptographic key"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-004",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Custom TrustManager that accepts all certificates"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-297",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-005",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "HostnameVerifier that accepts all hostnames"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-014",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded API keys or cloud secrets (Firebase/AWS)"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-004",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported ContentProvider without permission protection"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-013",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded database password"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-AUTH-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-006",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Authentication tokens stored in plaintext"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-601",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure authentication deep-link callback"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-598",
+          "masvs": "MASVS-AUTH-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Session token transmitted in URL"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-470",
+          "masvs": "MASVS-CODE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Dynamic code loading from untrusted locations"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-1104",
+          "masvs": "MASVS-CODE-4",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-016",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Outdated or known-vulnerable third-party libraries"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-327",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Broken cipher DES or 3DES used"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-338",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure random number generation (java.util.Random)"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-329",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded or static initialization vector"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-320",
+          "masvs": "MASVS-CRYPTO-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-012",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure Android KeyStore key generation or storage"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-319",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Cleartext HTTP communication"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-319",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Cleartext traffic permitted in manifest or network config"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-326",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak TLS protocol versions enabled"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-009",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Network security config trusts user-installed CAs"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-319",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure WebSocket (ws://) communication"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-326",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-015",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak TLS cipher suites enabled"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported Activity without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported Service without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported BroadcastReceiver without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-601",
+          "masvs": "MASVS-PLATFORM-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Deep links accepting unvalidated input"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-250",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-012",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Dangerous permissions requested"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-016",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data sent via implicit broadcast"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-017",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported ContentProvider granting URI permissions"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Precise location data over-collected"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Contacts or SMS data accessed beyond purpose"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Device fingerprinting via IMEI or subscriber identifiers"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data in SharedPreferences without encryption"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-312",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Plaintext sensitive data in SQLite database"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data written to external storage"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-732",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "World-writable private files"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data passed in Intent extras"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-311",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-012",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Unencrypted local database file (Realm/SQLCipher absent)"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-120",
+          "masvs": "MASVS-CODE-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-011",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Unsafe native (JNI) code patterns"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-489",
+          "masvs": "MASVS-CODE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-012",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Debug code or test endpoints in release build"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-328",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-003",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "MD5 used for security purposes"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-328",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "SHA-1 used for security purposes"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-311",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-013",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Base64 encoding treated as encryption"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-003",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Certificate pinning not implemented for sensitive endpoints"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-012",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded staging or development endpoints in release build"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-489",
+          "masvs": "MASVS-PLATFORM-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-011",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Debuggable flag enabled in release manifest"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-250",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-013",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Excessive permissions beyond application purpose"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-1",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-001",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Persistent tracking identifiers collected"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Third-party SDKs sharing user data"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-693",
+          "masvs": "MASVS-RESILIENCE-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Code obfuscation absent or ineffective"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-312",
+          "masvs": "MASVS-RESILIENCE-3",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-007",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive strings not obfuscated in binary"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-732",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "World-readable private files"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-200",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-006",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Android backup allowed for sensitive application data"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-532",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-007",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data written to device logs"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-548",
+          "masvs": "MASVS-CODE-2",
+          "reason": "apktool NOT_EVALUATED in v1: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.; apktool NOT_EVALUATED in v2: apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-015",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive assets or directory contents exposed in APK"
+        }
+      ],
+      "persistent": [],
+      "status_v1": {
+        "counts": {
+          "ENGINE_ERROR": 0,
+          "FOUND": 0,
+          "INCONCLUSIVE": 0,
+          "NOT_APPLICABLE": 52,
+          "NOT_EVALUATED": 58,
+          "NOT_FOUND": 0
+        },
+        "reasons": [
+          "apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine."
+        ],
+        "status": "NOT_EVALUATED",
+        "version": "apktool unavailable"
+      },
+      "status_v2": {
+        "counts": {
+          "ENGINE_ERROR": 0,
+          "FOUND": 0,
+          "INCONCLUSIVE": 0,
+          "NOT_APPLICABLE": 52,
+          "NOT_EVALUATED": 58,
+          "NOT_FOUND": 0
+        },
+        "reasons": [
+          "apktool not available on this machine (apktool binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install apktool) and re-upload to evaluate this engine."
+        ],
+        "status": "NOT_EVALUATED",
+        "version": "apktool unavailable"
+      }
+    },
+    "jadx": {
+      "counts": {
+        "fixed": 0,
+        "new": 0,
+        "not_comparable": 102,
+        "persistent": 0
+      },
+      "fixed": [],
+      "found_delta": 0,
+      "found_v1": 0,
+      "found_v2": 0,
+      "new": [],
+      "not_comparable": [
+        {
+          "category": "AUTH",
+          "cwe": "CWE-256",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-003",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Passwords stored in plaintext or reversible form"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-005",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded user credentials"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-347",
+          "masvs": "MASVS-AUTH-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-010",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "JWT signature not verified"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-89",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-001",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "SQL injection via string-concatenated queries"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-78",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-002",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "OS command injection (Runtime.exec with input)"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-502",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-004",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure deserialization of untrusted data"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-CODE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-017",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded secrets in native code"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-327",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-001",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "ECB mode used for encryption"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-CRYPTO-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-006",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded cryptographic key"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-004",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Custom TrustManager that accepts all certificates"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-297",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-005",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "HostnameVerifier that accepts all hostnames"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-006",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "SSL error handler proceeds despite certificate errors"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-014",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded API keys or cloud secrets (Firebase/AWS)"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-004",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported ContentProvider without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-749",
+          "masvs": "MASVS-PLATFORM-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-009",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "WebView JavaScript bridge exposed (addJavascriptInterface)"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-013",
+          "severity": "CRITICAL",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded database password"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-287",
+          "masvs": "MASVS-AUTH-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak biometric authentication implementation"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-AUTH-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-006",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Authentication tokens stored in plaintext"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-306",
+          "masvs": "MASVS-AUTH-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive actions without re-authentication"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-601",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure authentication deep-link callback"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-598",
+          "masvs": "MASVS-AUTH-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Session token transmitted in URL"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-287",
+          "masvs": "MASVS-AUTH-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-013",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Biometric authentication with weak device-credential fallback"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-22",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Path traversal in file operations"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-470",
+          "masvs": "MASVS-CODE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Dynamic code loading from untrusted locations"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-611",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure XML parsing (XXE)"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-22",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Zip Slip archive extraction traversal"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-1104",
+          "masvs": "MASVS-CODE-4",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-016",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Outdated or known-vulnerable third-party libraries"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-20",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-018",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Unsafe Intent URI parsing"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-327",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Broken cipher DES or 3DES used"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-338",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure random number generation (java.util.Random)"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-329",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded or static initialization vector"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-916",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-009",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak key derivation (low PBKDF2 iterations)"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-327",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Custom cryptographic implementation"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-320",
+          "masvs": "MASVS-CRYPTO-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-012",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure Android KeyStore key generation or storage"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-353",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-014",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Encryption without integrity protection (unauthenticated CBC)"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-326",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-015",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak key size (RSA <=1024-bit or weak elliptic curve)"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-319",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Cleartext HTTP communication"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-326",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak TLS protocol versions enabled"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure WebView SSL error handling"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-319",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure WebSocket (ws://) communication"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-326",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-015",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak TLS cipher suites enabled"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported Activity without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported Service without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported BroadcastReceiver without permission protection"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-940",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Insecure Intent redirection (exported component)"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-601",
+          "masvs": "MASVS-PLATFORM-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-007",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Deep links accepting unvalidated input"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-749",
+          "masvs": "MASVS-PLATFORM-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "WebView JavaScript enabled for untrusted content"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-200",
+          "masvs": "MASVS-PLATFORM-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-010",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "WebView file access or universal access from file URLs"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-22",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-015",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "ContentProvider path traversal"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-016",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data sent via implicit broadcast"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-926",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-017",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Exported ContentProvider granting URI permissions"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Precise location data over-collected"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Contacts or SMS data accessed beyond purpose"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Personally identifiable information sent to analytics"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-008",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Device fingerprinting via IMEI or subscriber identifiers"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-001",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data in SharedPreferences without encryption"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-312",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-002",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Plaintext sensitive data in SQLite database"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-003",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data written to external storage"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-732",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-005",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "World-writable private files"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-011",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data passed in Intent extras"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-311",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-012",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Unencrypted local database file (Realm/SQLCipher absent)"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-922",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-015",
+          "severity": "HIGH",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data in WebView DOM/local storage"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-613",
+          "masvs": "MASVS-AUTH-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-002",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Session tokens without expiry or invalidation"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-521",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Weak password policy enforcement"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-346",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-009",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "OAuth implicit flow or missing PKCE"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-470",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-006",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Reflection invoked with untrusted input"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-1333",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-010",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Regular-expression denial of service patterns"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-489",
+          "masvs": "MASVS-CODE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-012",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Debug code or test endpoints in release build"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-20",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-014",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Missing input validation on external input"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-328",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-003",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "MD5 used for security purposes"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-328",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "SHA-1 used for security purposes"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-760",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-008",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Static salt used in password hashing"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-780",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-010",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "RSA encryption without OAEP padding"
+        },
+        {
+          "category": "CRYPTO",
+          "cwe": "CWE-311",
+          "masvs": "MASVS-CRYPTO-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CRYPTO-013",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Base64 encoding treated as encryption"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-295",
+          "masvs": "MASVS-NETWORK-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-003",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Certificate pinning not implemented for sensitive endpoints"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-010",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data in HTTP headers or request logs"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-798",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-012",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Hardcoded staging or development endpoints in release build"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-525",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-016",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive API responses cached by WebView or HTTP cache"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-927",
+          "masvs": "MASVS-PLATFORM-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-006",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Mutable PendingIntent without explicit component"
+        },
+        {
+          "category": "PLATFORM",
+          "cwe": "CWE-1021",
+          "masvs": "MASVS-PLATFORM-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PLATFORM-014",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Tapjacking protection missing on sensitive screens"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-001",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Persistent tracking identifiers collected"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Third-party SDKs sharing user data"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-006",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Crash reports containing personally identifiable information"
+        },
+        {
+          "category": "PRIVACY",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-PRIVACY-4",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-PRIVACY-007",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Privacy consent flow missing before data collection"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-693",
+          "masvs": "MASVS-RESILIENCE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-001",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Root detection not implemented"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-489",
+          "masvs": "MASVS-RESILIENCE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-002",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Debugger detection not implemented"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-693",
+          "masvs": "MASVS-RESILIENCE-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Code obfuscation absent or ineffective"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-353",
+          "masvs": "MASVS-RESILIENCE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-005",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Anti-tampering or signature verification missing"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-312",
+          "masvs": "MASVS-RESILIENCE-3",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-007",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive strings not obfuscated in binary"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-353",
+          "masvs": "MASVS-RESILIENCE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-008",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Client-side-only integrity checks without server attestation"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-732",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-004",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "World-readable private files"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-532",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-007",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data written to device logs"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-008",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data exposed via clipboard"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-524",
+          "masvs": "MASVS-STORAGE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-009",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive data left in cache files"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-359",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-014",
+          "severity": "MEDIUM",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Sensitive screens not protected with FLAG_SECURE"
+        },
+        {
+          "category": "AUTH",
+          "cwe": "CWE-204",
+          "masvs": "MASVS-AUTH-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-AUTH-012",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Account enumeration via distinct error messages"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-117",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-009",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Log injection or unsanitized log output"
+        },
+        {
+          "category": "CODE",
+          "cwe": "CWE-209",
+          "masvs": "MASVS-CODE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-CODE-013",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Stack traces or internal errors exposed to users"
+        },
+        {
+          "category": "NETWORK",
+          "cwe": "CWE-400",
+          "masvs": "MASVS-NETWORK-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-NETWORK-013",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Network requests without timeouts"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-693",
+          "masvs": "MASVS-RESILIENCE-1",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-003",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Emulator detection not implemented"
+        },
+        {
+          "category": "RESILIENCE",
+          "cwe": "CWE-693",
+          "masvs": "MASVS-RESILIENCE-4",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-RESILIENCE-006",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Runtime hooking (Frida/Xposed) detection missing"
+        },
+        {
+          "category": "STORAGE",
+          "cwe": "CWE-459",
+          "masvs": "MASVS-STORAGE-2",
+          "reason": "jadx NOT_EVALUATED in v1: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.; jadx NOT_EVALUATED in v2: jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine.",
+          "rule_id": "AMASA-STORAGE-010",
+          "severity": "LOW",
+          "status_v1": "NOT_EVALUATED",
+          "status_v2": "NOT_EVALUATED",
+          "title": "Temporary files containing sensitive data not deleted"
+        }
+      ],
+      "persistent": [],
+      "status_v1": {
+        "counts": {
+          "ENGINE_ERROR": 0,
+          "FOUND": 0,
+          "INCONCLUSIVE": 0,
+          "NOT_APPLICABLE": 8,
+          "NOT_EVALUATED": 102,
+          "NOT_FOUND": 0
+        },
+        "reasons": [
+          "jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine."
+        ],
+        "status": "NOT_EVALUATED",
+        "version": "jadx unavailable"
+      },
+      "status_v2": {
+        "counts": {
+          "ENGINE_ERROR": 0,
+          "FOUND": 0,
+          "INCONCLUSIVE": 0,
+          "NOT_APPLICABLE": 8,
+          "NOT_EVALUATED": 102,
+          "NOT_FOUND": 0
+        },
+        "reasons": [
+          "jadx not available on this machine (jadx binary not found on PATH; rules must be reported NOT_EVALUATED, not NOT_FOUND.). Install it (Kali: sudo apt install jadx) and re-upload to evaluate this engine."
+        ],
+        "status": "NOT_EVALUATED",
+        "version": "jadx unavailable"
+      }
+    }
+  },
+  "limitations": "Limitations: compare is rule-level per engine; no code-level diff; pattern indicators, not confirmed vulnerabilities; not-comparable rules are excluded from fixed/new.",
+  "new": {
+    "apk_name": "allsafe-v1.6.apk",
+    "apk_sha256": "d6792d6634a033f048f935f1269179d3c27b859c4c34b1e9e5b008a88375efd9",
+    "catalog_version": "1.1.0",
+    "catalog_version_known": false,
+    "engine_versions": {
+      "androguard": "Androguard 4.1.4 (real library: package/permissions/components) + built-in DEX string detectors",
+      "apktool": "apktool unavailable",
+      "jadx": "jadx unavailable"
+    },
+    "job_id": "scan-d6792d6634a0",
+    "package": "infosecadventures.allsafe",
+    "scan_time": "2026-12-28T09:38:25+00:00",
+    "synthetic": false,
+    "version_name": "1.5"
+  },
+  "old": {
+    "apk_name": "allsafe-v1.5.apk",
+    "apk_sha256": "1dafb60ee85b71d5f196cb756050e1129c776b028f3ac622c123afecb3fd47d5",
+    "catalog_version": "1.1.0",
+    "catalog_version_known": false,
+    "engine_versions": {
+      "androguard": "Androguard 4.1.4 (real library: package/permissions/components) + built-in DEX string detectors",
+      "apktool": "apktool unavailable",
+      "jadx": "jadx unavailable"
+    },
+    "job_id": "scan-1dafb60ee85b",
+    "package": "infosecadventures.allsafe",
+    "scan_time": "2026-12-28T09:38:07+00:00",
+    "synthetic": false,
+    "version_name": "1.5"
+  },
+  "permissions": {
+    "added": [],
+    "available": true,
+    "removed": [],
+    "v1": [
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.INTERNET",
+      "android.permission.QUERY_ALL_PACKAGES",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "infosecadventures.allsafe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "v2": [
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.INTERNET",
+      "android.permission.QUERY_ALL_PACKAGES",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "infosecadventures.allsafe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ]
+  },
+  "risk": {
+    "delta": {
+      "adjusted_risk": 0.0,
+      "amasa_index_top": 0.0,
+      "health": 0
+    },
+    "v1": {
+      "adjusted_risk": 49.2,
+      "amasa_index_top": 93.5,
+      "grade": "C",
+      "health": 68
+    },
+    "v2": {
+      "adjusted_risk": 49.2,
+      "amasa_index_top": 93.5,
+      "grade": "C",
+      "health": 68
+    }
+  },
+  "verdict": "unchanged",
+  "verdict_rule": "Verdict rule: 'regressed' if any new CRITICAL/HIGH finding is reported by two or more engines (AGREEMENT_2 or AGREEMENT_3) in the new build; 'improved' if there are fixed findings and no new findings; 'mixed' if there are both new and fixed findings (and no regressed trigger); 'unchanged' otherwise. Not-comparable rules (NOT_EVALUATED / ENGINE_ERROR / NOT_APPLICABLE / INCONCLUSIVE on either side) never count as new or fixed.",
+  "warnings": []
+}

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from .compare import Comparison, comparison_pdf_bytes, validate_compare_id
 from .models import Job, validate_job_id
 from .reports import REPORT_FILES, generate_all_reports
 from .redaction import redact, redact_obj
@@ -70,4 +71,57 @@ class JobStore:
         if not path.exists():
             job = self.load(job_id)  # regenerate on demand from stored records
             generate_all_reports(job, path.parent)
+        return path
+
+
+class ComparisonStore:
+    """Stored comparisons under <store>/comparisons/<compare_id>/.
+
+    compare_id is strictly validated (cmp- + 16 hex) with the same
+    path-traversal protection as jobs. Evidence is redacted before
+    anything is written.
+    """
+
+    def __init__(self, root: str | Path):
+        self.root = Path(root) / "comparisons"
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def _compare_dir(self, compare_id: str) -> Path:
+        validate_compare_id(compare_id)  # rejects ../ traversal
+        path = (self.root / compare_id).resolve()
+        if self.root.resolve() not in path.parents:
+            raise ValueError("Comparison path escapes store root")
+        return path
+
+    def save(self, comparison: Comparison) -> Path:
+        data = redact_obj(comparison.to_dict())
+        comparison = Comparison.from_dict(data)
+        compare_dir = self._compare_dir(comparison.compare_id)
+        compare_dir.mkdir(parents=True, exist_ok=True)
+        tmp = compare_dir / "compare.json.tmp"
+        tmp.write_text(json.dumps(data, indent=2, sort_keys=True),
+                       encoding="utf-8")
+        os.replace(tmp, compare_dir / "compare.json")
+        (compare_dir / "report_compare.pdf").write_bytes(
+            comparison_pdf_bytes(comparison))
+        return compare_dir
+
+    def load(self, compare_id: str) -> Comparison:
+        path = self._compare_dir(compare_id) / "compare.json"
+        if not path.exists():
+            raise FileNotFoundError(f"No such comparison: {compare_id}")
+        return Comparison.from_dict(
+            json.loads(path.read_text(encoding="utf-8")))
+
+    def exists(self, compare_id: str) -> bool:
+        try:
+            return (self._compare_dir(compare_id) / "compare.json").exists()
+        except ValueError:
+            return False
+
+    def report_path(self, compare_id: str) -> Path:
+        path = self._compare_dir(compare_id) / "report_compare.pdf"
+        if not path.exists():
+            comparison = self.load(compare_id)  # regenerate on demand
+            path.write_bytes(comparison_pdf_bytes(comparison))
         return path

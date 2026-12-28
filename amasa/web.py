@@ -16,6 +16,7 @@ from flask import (Flask, abort, jsonify, redirect, render_template,
 
 from .apk_scan import MAX_APK_BYTES, analyze_apk
 from .catalog import catalog_metadata, get_catalog
+from .compare import compare_jobs, validate_compare_id
 from .correlation import correlate, correlation_statistics
 from .demo import DEMO_COMPONENTS, DEMO_JOB_ID, DEMO_PERMISSIONS, DEMO_TREND, build_demo_job
 from .engines import detector_coverage
@@ -24,7 +25,7 @@ from .models import ENGINE_LABELS, ENGINES, Job, ResultStatus, SEVERITIES
 from .redaction import redact, redact_obj
 from .reports import REPORT_FILES
 from .risk import compute_risk, health_score
-from .storage import JobStore
+from .storage import ComparisonStore, JobStore
 
 _DANGEROUS_PERMISSIONS = {
     "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CALL_LOG",
@@ -161,11 +162,15 @@ def dashboard_context(job: Job) -> dict:
 
 def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> Flask:
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = MAX_APK_BYTES
+    # Two-APK compare upload needs room for both files; each file is
+    # still capped at MAX_APK_BYTES inside analyze_apk.
+    app.config["MAX_CONTENT_LENGTH"] = 2 * MAX_APK_BYTES
     root = Path(store_root or os.environ.get(
         "AMASA_DATA_DIR", Path(__file__).resolve().parent.parent / "data" / "jobs"))
     store = JobStore(root)
+    compare_store = ComparisonStore(root)
     app.config["AMASA_STORE"] = store
+    app.config["AMASA_COMPARE_STORE"] = compare_store
     if seed_demo and not store.exists(DEMO_JOB_ID):
         store.save(build_demo_job())
 
@@ -266,9 +271,9 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         store.save(job)
         return jsonify(job_id=job.job_id, synthetic=True), 201
 
-    def _scan_uploaded_apk():
+    def _scan_uploaded_apk(field: str = "apk"):
         require_token()
-        upload = request.files.get("apk")
+        upload = request.files.get(field)
         if upload is None or not upload.filename:
             abort(400, description="Choose an .apk file to upload")
         if not upload.filename.lower().endswith(".apk"):
@@ -381,6 +386,113 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         path = store.report_path(job_id, report_name)
         return send_file(path, as_attachment=True, download_name=report_name,
                          mimetype="application/pdf")
+
+
+    def _job_choices() -> list[dict]:
+        choices = []
+        for job_id in store.list_jobs():
+            try:
+                job = store.load(job_id)
+            except (FileNotFoundError, ValueError):
+                continue
+            choices.append({
+                "job_id": job.job_id, "apk_name": job.apk_name,
+                "package": job.package, "created_at": job.created_at,
+                "synthetic": job.synthetic,
+                "_mtime": (store.root / job_id / "job.json").stat().st_mtime,
+            })
+        choices.sort(key=lambda j: j.pop("_mtime"), reverse=True)
+        return choices
+
+    def _run_compare(old_id: str, new_id: str):
+        if old_id == new_id:
+            abort(400, description="Choose two different scans to compare")
+        old_job = load_or_404(old_id)
+        new_job = load_or_404(new_id)
+        comparison = compare_jobs(old_job, new_job)
+        compare_store.save(comparison)
+        return comparison
+
+    @app.get("/compare")
+    def compare_page():
+        require_token()
+        return render_template("compare.html", jobs=_job_choices())
+
+    @app.post("/compare")
+    def compare_submit():
+        # Upload variant follows the public upload rule; selecting
+        # existing jobs follows the read/download token rule.
+        if request.files.get("apk_v1") or request.files.get("apk_v2"):
+            old_job = _scan_uploaded_apk("apk_v1")
+            new_job = _scan_uploaded_apk("apk_v2")
+            if old_job.job_id == new_job.job_id:
+                abort(400, description=(
+                    "Both uploads are the identical APK (same SHA-256); "
+                    "choose two different builds"))
+            comparison = compare_jobs(old_job, new_job)
+            compare_store.save(comparison)
+            return redirect(url_for("compare_result",
+                                    compare_id=comparison.compare_id))
+        require_token()
+        selected = request.form.getlist("selected")
+        if len(selected) == 2:
+            old_id, new_id = selected[0], selected[1]
+            # History is newest first; compare oldest -> newest.
+            try:
+                if store.load(old_id).created_at > store.load(new_id).created_at:
+                    old_id, new_id = new_id, old_id
+            except (FileNotFoundError, ValueError):
+                pass  # load_or_404 in _run_compare reports it
+        else:
+            old_id = request.form.get("old_job", "")
+            new_id = request.form.get("new_job", "")
+            if not old_id or not new_id:
+                abort(400, description=(
+                    "Select exactly two scans, or an old and a new build"))
+        comparison = _run_compare(old_id, new_id)
+        return redirect(url_for("compare_result",
+                                compare_id=comparison.compare_id))
+
+    @app.get("/compare/<compare_id>")
+    def compare_result(compare_id: str):
+        require_token()
+        try:
+            comparison = compare_store.load(compare_id)
+        except (FileNotFoundError, ValueError):
+            abort(404, description=f"No such comparison: {compare_id}")
+        return render_template("compare_result.html",
+                               c=comparison.to_dict())
+
+    @app.get("/compare/<compare_id>/report_compare.pdf")
+    def compare_report(compare_id: str):
+        require_token()
+        try:
+            validate_compare_id(compare_id)
+            path = compare_store.report_path(compare_id)
+        except (FileNotFoundError, ValueError):
+            abort(404, description=f"No such comparison: {compare_id}")
+        return send_file(path, as_attachment=True,
+                         download_name="report_compare.pdf",
+                         mimetype="application/pdf")
+
+    @app.get("/api/compare")
+    def api_compare():
+        require_token()
+        old_id = request.args.get("old", "")
+        new_id = request.args.get("new", "")
+        if not old_id or not new_id:
+            abort(400, description="old and new job ids are required")
+        comparison = _run_compare(old_id, new_id)
+        return jsonify(redact_obj(comparison.to_dict()))
+
+    @app.get("/api/compare/<compare_id>")
+    def api_compare_stored(compare_id: str):
+        require_token()
+        try:
+            comparison = compare_store.load(compare_id)
+        except (FileNotFoundError, ValueError):
+            abort(404, description=f"No such comparison: {compare_id}")
+        return jsonify(redact_obj(comparison.to_dict()))
 
     @app.get("/catalog")
     def catalog_page():

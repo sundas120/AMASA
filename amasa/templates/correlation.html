@@ -31,7 +31,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;backgroun
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
 <main class="wrap">
-<div><a href="/">← Dashboard</a> · <a href="/jobs/{{job.job_id}}">This scan</a> · <a href="/jobs/{{job.job_id}}/engines">Engines</a> · <a href="/catalog">Rule Catalog</a></div>
+<div><a href="/">← Dashboard</a> · <a href="/jobs/{{job.job_id}}">This scan</a> · <a href="/jobs/{{job.job_id}}/engines">Engines</a> · <a href="/catalog">Rule Catalog</a> · <a href="/compare">⇄ Compare Builds</a></div>
 <h1>Engine Correlation</h1>
 <p class="sub">{{job.apk_name}} · Job {{job.job_id}}{% if job.synthetic %} · Synthetic demonstration data{% endif %}<br>
 Agreement means multiple engines reported a corresponding pattern finding; it does not establish a verified
