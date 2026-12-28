@@ -30,6 +30,6 @@ COPY . .
 # a Volume mounted at /data and set AMASA_DATA_DIR=/data/amasa-jobs in
 # service variables; code already honours AMASA_DATA_DIR.
 ENV HOST=0.0.0.0 PORT=7860 AMASA_DATA_DIR=/tmp/amasa-jobs \
-    JAVA_TOOL_OPTIONS="-Xmx1024m"
+    JAVA_TOOL_OPTIONS="-Xmx640m"
 EXPOSE 7860
 CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-7860} --workers 1 --threads 4 --timeout 600 app:app"]

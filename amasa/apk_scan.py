@@ -310,25 +310,19 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
             "Built-in DEX Analysis (androguard package not installed)")
 
         results, coverage, versions, durations, raw = [], {}, {}, {}, {}
-        # Issue 5 (live AndroGoat 502/timeout): JADX and Apktool are
-        # independent subprocesses; running them sequentially doubled
-        # wall time on a 1-worker Railway service. Run them in parallel
-        # (subprocesses release the GIL) with a bounded timeout so a
-        # stuck engine degrades to completed_partial/NOT_EVALUATED
-        # instead of holding the request until the proxy gives up.
-        engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "300"))
+        # Issue 5 (live AndroGoat 502): parallel JADX+Apktool JVMs each
+        # with 1 GB heap OOM-killed the ~1 GB Railway container (502
+        # after ~3 min, verified 2026-12-28). Run sequentially with a
+        # bounded timeout; heap is capped in run_external_engine.
+        engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "240"))
         external_runs: dict[str, dict] = {}
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futures = {e: pool.submit(run_external_engine, e, apk_path,
-                                      work / f"{e}_artifacts",
-                                      engine_timeout)
-                       for e in ("jadx", "apktool")}
-            for e, fut in futures.items():
-                try:
-                    external_runs[e] = fut.result()
-                except Exception as exc:  # never fake success
-                    external_runs[e] = {"engine": e, "status": "engine_error",
-                                        "detail": str(exc)}
+        for e in ("jadx", "apktool"):
+            try:
+                external_runs[e] = run_external_engine(
+                    e, apk_path, work / f"{e}_artifacts", engine_timeout)
+            except Exception as exc:  # never fake success
+                external_runs[e] = {"engine": e, "status": "engine_error",
+                                    "detail": str(exc)}
         for engine in ENGINES:
             if engine == "androguard":
                 res, cov = scan_artifact_tree(
