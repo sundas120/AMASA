@@ -558,7 +558,7 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         # Railway service variables once pinned -Xmx256m and JADX OOM'd on
         # a real APK; the analyzer sets its own heap explicitly.
         env["JAVA_TOOL_OPTIONS"] = os.environ.get(
-            "AMASA_JAVA_HEAP", "-Xmx640m")
+            "AMASA_JAVA_HEAP", "-Xmx768m")
         env["PATH"] = env.get("PATH", "") + ":/usr/local/bin:/usr/bin:/bin"
         proc = subprocess.run(cmd, capture_output=True, text=True,
                               timeout=timeout, env=env)

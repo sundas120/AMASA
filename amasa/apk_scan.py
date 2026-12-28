@@ -314,7 +314,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
         # with 1 GB heap OOM-killed the ~1 GB Railway container (502
         # after ~3 min, verified 2026-12-28). Run sequentially with a
         # bounded timeout; heap is capped in run_external_engine.
-        engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "240"))
+        engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "300"))
         external_runs: dict[str, dict] = {}
         for e in ("jadx", "apktool"):
             try:
