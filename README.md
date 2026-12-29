@@ -157,6 +157,10 @@ GET  /compare/<compare_id>                    comparison result (correlation + p
 GET  /compare/<compare_id>/report_compare.pdf comparison PDF download
 GET  /api/compare?old=<job_id>&new=<job_id>   comparison JSON
 GET  /api/compare/<compare_id>                stored comparison JSON
+GET  /cloud                                   Cloud Scan (GitHub Actions RAM, PC free)
+POST /api/cloud/start                         dispatch cloud scan {apk_url, apk_name}
+GET  /api/cloud/status/<run_id>               cloud scan status polling
+POST /api/cloud/import/<run_id>               import cloud result into dashboard
 GET  /api/jobs  /api/jobs/<id>  /api/catalog
 GET  /api/jobs/<id>/engines|correlation|evaluation
 POST /api/jobs                                import job JSON (token required; disabled without AMASA_API_TOKEN)
@@ -189,6 +193,18 @@ Update your local clone (issue 17): `git pull` then
 `pip install -r requirements.txt` (Windows PowerShell) or `amasa update`
 (Kali/Linux launcher). Job IDs are strictly validated and report filenames are
 whitelisted, preventing path traversal / cross-job artifact access.
+
+## Cloud Scan (GitHub RAM)
+
+Bari APK local RAM par timeout ho jaye to **☁ Cloud Scan** sidebar se
+scan GitHub Actions runner (4 CPU / 16 GB RAM, parallel extraction) par
+bhejo — tumharay PC ki RAM istemal nahi hogi. APK ka direct HTTPS link
+do (masalan GitHub Release asset), status page par poll hoga, result
+(job + 4 PDFs) khud dashboard mein import ho jayega. Setup: fine-grained
+GitHub token (Actions read/write) sirf `AMASA_GITHUB_TOKEN` environment
+variable mein. **Privacy:** repo public hai, APK link aur log sab ko
+nazar aayega — sirf test/open-source APK bhejo. Detail:
+`docs/CLOUD_SCAN.md`.
 
 ## Using real engine output
 
