@@ -19,23 +19,30 @@ def test_local_default_is_parallel_even_on_small_ram():
     plan = extraction_plan(available_bytes=1 * GB, total_bytes=2 * GB,
                            cpu_count=4, environ={})
     assert plan["mode"] == "parallel"
-    assert plan["heap_mb"] == {"jadx": 512, "apktool": 384}
+    assert plan["heap_mb"] == {"jadx": 512, "apktool": 256}
 
 
 def test_heap_scales_with_machine_ram():
-    big = extraction_plan(available_bytes=8 * GB, total_bytes=16 * GB,
-                          cpu_count=8, environ={})
-    assert big["mode"] == "parallel"
-    assert big["heap_mb"] == {"jadx": 3072, "apktool": 1536}
-    # Owner PC is 8 GB: JADX 2 GB + Apktool 1 GB even when some RAM is
-    # already in use, and for every APK regardless of its size.
-    pc8 = extraction_plan(available_bytes=4 * GB, total_bytes=8 * GB,
-                          cpu_count=4, environ={})
-    assert pc8["mode"] == "parallel"
-    assert pc8["heap_mb"] == {"jadx": 2048, "apktool": 1024}
-    mid = extraction_plan(available_bytes=6 * GB, total_bytes=6 * GB,
-                          cpu_count=4, environ={})
-    assert mid["heap_mb"] == {"jadx": 1536, "apktool": 768}
+    # 40% of total RAM for both JVMs, split 2:1, capped at 8 GB total.
+    cases = {4: {"jadx": 1088, "apktool": 512},
+             8: {"jadx": 2176, "apktool": 1088},
+             16: {"jadx": 4352, "apktool": 2176},
+             32: {"jadx": 5440, "apktool": 2688}}
+    for total_gb, expected in cases.items():
+        plan = extraction_plan(available_bytes=total_gb * GB // 2,
+                               total_bytes=total_gb * GB,
+                               cpu_count=4, environ={})
+        assert plan["mode"] == "parallel", total_gb
+        assert plan["heap_mb"] == expected, total_gb
+        assert plan["total_ram_mb"] == total_gb * 1024
+
+
+def test_heap_env_overrides_win():
+    plan = extraction_plan(
+        available_bytes=4 * GB, total_bytes=8 * GB, cpu_count=4,
+        environ={"AMASA_JADX_HEAP_MB": "1024",
+                 "AMASA_APKTOOL_HEAP_MB": "512"})
+    assert plan["heap_mb"] == {"jadx": 1024, "apktool": 512}
 
 
 def test_railway_auto_is_sequential_but_override_wins():
@@ -50,7 +57,7 @@ def test_railway_auto_is_sequential_but_override_wins():
     seq = extraction_plan(available_bytes=16 * GB, cpu_count=8,
                           environ={"AMASA_EXTRACTION": "sequential"})
     assert seq["mode"] == "sequential"
-    assert seq["heap_mb"]["jadx"] == 2048  # one JVM can use more heap
+    assert seq["heap_mb"]["jadx"] == 4096  # one JVM, capped 4 GB
 
 
 def _fake_engine_factory(record):

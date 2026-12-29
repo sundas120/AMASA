@@ -192,9 +192,10 @@ def extraction_plan(requested: str | None = None,
     available = (available_memory_bytes() if available_bytes is None
                  else available_bytes)
     total = total_memory_bytes() if total_bytes is None else total_bytes
-    # Heap sizing follows the machine size (owner PC: 8 GB) so every APK
-    # gets the same parallel treatment regardless of APK size; available
-    # RAM is only a floor check in the reported reason.
+    # Heap sizing follows total system RAM (4 GB laptop to 32 GB
+    # workstation alike) so every APK gets parallel treatment regardless
+    # of APK size. Available RAM is reported but does not shrink heaps
+    # just because other apps are open.
     sizing = max(total or 0, available or 0) or None
     cpus = cpu_count or os.cpu_count() or 1
     avail_mb = round(available / 1048576) if available else None
@@ -211,29 +212,38 @@ def extraction_plan(requested: str | None = None,
         reason = (f"default parallel, {avail_mb} MB RAM available, "
                   f"{cpus} CPUs" if avail_mb else
                   "default parallel (local PC)")
+    def _round64(mb: float) -> int:
+        return max(256, int(mb // 64) * 64)
+
+    def _env_heap(name: str) -> int | None:
+        try:
+            value = int(env.get(name) or 0)
+            return value if value >= 128 else None
+        except ValueError:
+            return None
+
+    total_mb = (sizing / 1048576) if sizing else 4096
     if mode == "parallel":
-        # Every APK runs parallel locally, whatever its size. An 8 GB PC
-        # gets JADX 2 GB + Apktool 1 GB heap caps (3 GB total, leaving
-        # room for Windows/Kali, Python and Androguard).
-        if sizing and sizing >= 16 * 1024 ** 3:
-            heap = {"jadx": 3072, "apktool": 1536}
-        elif sizing and sizing >= 7 * 1024 ** 3:
-            heap = {"jadx": 2048, "apktool": 1024}
-        elif sizing and sizing >= 5 * 1024 ** 3:
-            heap = {"jadx": 1536, "apktool": 768}
-        elif sizing and sizing >= _PARALLEL_MIN_AVAILABLE:
-            heap = {"jadx": 1024, "apktool": 512}
-        else:
-            heap = {"jadx": 512, "apktool": 384}
+        # Budget 40% of total RAM for both JVMs together (min 768 MB,
+        # max 8 GB), split JADX:Apktool = 2:1. Examples: 4 GB PC ->
+        # ~1088+544 MB, 8 GB -> ~2176+1088 MB, 32 GB -> capped
+        # ~5440+2688 MB. The rest stays for OS, Python and Androguard.
+        budget_mb = min(8192, max(768, total_mb * 0.40))
+        heap = {"jadx": _round64(budget_mb * 2 / 3),
+                "apktool": _round64(budget_mb / 3)}
         jadx_threads = max(1, min(4, cpus - 1))
     else:
-        if sizing and sizing >= 4 * 1024 ** 3:
-            heap = {"jadx": 2048, "apktool": 1024}
-        elif sizing and sizing >= 2 * 1024 ** 3:
-            heap = {"jadx": 1024, "apktool": 512}
-        else:
-            heap = {"jadx": 384, "apktool": 384}
+        # One JVM at a time can use up to half the RAM (capped 4 GB).
+        budget_mb = min(4096, max(512, total_mb * 0.50))
+        heap = {"jadx": _round64(budget_mb),
+                "apktool": _round64(budget_mb / 2)}
         jadx_threads = max(1, min(4, cpus))
+    # Explicit per-engine overrides win over the RAM formula.
+    for engine, var in (("jadx", "AMASA_JADX_HEAP_MB"),
+                        ("apktool", "AMASA_APKTOOL_HEAP_MB")):
+        override = _env_heap(var)
+        if override:
+            heap[engine] = override
     return {"mode": mode, "requested": req, "reason": reason,
             "available_ram_mb": avail_mb,
             "total_ram_mb": round(total / 1048576) if total else None,
