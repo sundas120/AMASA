@@ -10,14 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_jadx_runs_with_limited_threads(tmp_path):
     apk = tmp_path / "x.apk"; apk.write_bytes(b"PK")
-    fake = mock.Mock(returncode=0, stdout="", stderr="")
+    fake = mock.Mock(returncode=0)
+    fake.communicate.return_value = ("", "")
     with mock.patch.object(engines, "find_tool", return_value="/usr/bin/jadx"), \
-         mock.patch.object(engines.subprocess, "run", return_value=fake) as run:
+         mock.patch.object(engines.subprocess, "Popen", return_value=fake) as run:
         out = engines.run_external_engine("jadx", apk, tmp_path / "out")
     assert out["status"] == "completed"
     cmd = run.call_args[0][0]
-    # Threads tuned to 1 for Railway RAM (issue 5, 2026-12-28).
-    assert cmd[:3] == ["/usr/bin/jadx", "-j", "1"]
+    # Default 4 threads; extraction plan sizes it per machine.
+    assert cmd[:3] == ["/usr/bin/jadx", "-j", "4"]
 
 
 def test_dockerfile_heap_and_engine_binaries():

@@ -50,6 +50,14 @@ _HIGH_PERMISSIONS = {
 }
 
 
+def _unlink_quietly(path) -> None:
+    """Delete a temp file; a locked file must never fail a scan."""
+    try:
+        Path(path).unlink(missing_ok=True)
+    except OSError:
+        logging.warning("temp file left behind: %s", path)
+
+
 def _permission_risk(permission: str) -> dict:
     """Dashboard row for one real declared permission (display only)."""
     name = permission.rsplit(".", 1)[-1]
@@ -317,7 +325,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         for entry in entries:
             try:
                 if entry.is_file() and entry.stat().st_mtime < cutoff:
-                    entry.unlink(missing_ok=True)
+                    _unlink_quietly(entry)
             except OSError:
                 continue
 
@@ -363,15 +371,21 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             if total == 0:
                 abort(400, description="Empty file uploaded")
         except BaseException:
-            tmp_path.unlink(missing_ok=True)
+            _unlink_quietly(tmp_path)
             raise
         return tmp_path, total, upload.filename
 
     def _scan_apk_path(tmp_path: Path, filename: str):
-        try:
-            job = analyze_apk_file(tmp_path, filename,
-                                   work_dir_parent=root / "_scan_tmp")
+        saved = []
+        def _save_before_cleanup(job):
             store.save(job)  # also generates the 4 PDF reports
+            saved.append(job.job_id)
+        try:
+            job = analyze_apk_file(
+                tmp_path, filename, work_dir_parent=root / "_scan_tmp",
+                on_job_ready=_save_before_cleanup)
+            if not saved:
+                store.save(job)
             return job
         except HTTPException:
             raise
@@ -405,7 +419,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             return _scan_apk_path(tmp_path, filename)
         finally:
             if tmp_path is not None:
-                tmp_path.unlink(missing_ok=True)
+                _unlink_quietly(tmp_path)
 
     def _staged_paths(upload_id: str) -> tuple[Path, Path]:
         if not _STAGED_ID_RE.match(upload_id or ""):
@@ -433,7 +447,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     def _delete_staged(upload_id: str) -> None:
         for path in _staged_paths(upload_id):
-            path.unlink(missing_ok=True)
+            _unlink_quietly(path)
 
     def _scan_staged(upload_id: str):
         apk_path, meta = _load_staged(upload_id)
@@ -453,7 +467,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             (staged_dir / f"{upload_id}.json").write_text(
                 json.dumps(meta), encoding="utf-8")
         except OSError as exc:
-            apk_path.unlink(missing_ok=True)
+            _unlink_quietly(apk_path)
             abort(400, description=f"Upload could not be saved: {exc}")
         return jsonify(upload_id=upload_id, apk_name=meta["filename"],
                        size=total, status="uploaded",

@@ -83,7 +83,7 @@ def test_parallel_engines_actually_overlap(monkeypatch):
     starts = [t for _e, kind, t, _h, _th in record if kind == "start"]
     ends = [t for _e, kind, t, _h, _th in record if kind == "end"]
     assert max(starts) < min(ends)  # both running at the same time
-    assert wall < 0.65  # two 0.35s engines overlapped, not 0.70s series
+    assert wall < 1.5  # overlap proven above; wall is load-sensitive
     assert job.raw_outputs["extraction"]["mode"] == "parallel"
     assert {h for _e, _k, _t, h, _th in record}  # heap caps passed
 

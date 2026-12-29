@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import re
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -395,7 +396,9 @@ def engine_available(engine: str) -> bool:
 def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                        apk_sha256: str, engine_version: str = "unknown",
                        raw_output_ref: str = "",
-                       app_package: str = "") -> tuple[list[EngineResult], dict]:
+                       app_package: str = "",
+                       deadline_seconds: float | None = None
+                       ) -> tuple[list[EngineResult], dict]:
     """Normalize one engine's artifact tree into catalog result records.
 
     All 110 rules are actively evaluated when artifacts exist: presence
@@ -416,6 +419,9 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
     coverage["files_truncated"] = 0
     coverage["truncated"] = False
     coverage["truncation_warning"] = ""
+    coverage["timed_out"] = False
+    coverage["scan_incomplete"] = False
+    coverage["deadline_seconds"] = deadline_seconds
     if root.exists():
         # Library exclusion BEFORE the file limit (issue 1, 2026-12-28):
         # previously the first 4000 files were taken and libraries were
@@ -451,6 +457,23 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 "files; app-package files were scanned first). "
                 "NOT_FOUND results may miss patterns in unscanned files.")
         for path in files:
+            if (deadline_seconds is not None
+                    and time.monotonic() - started > deadline_seconds):
+                # Bounded scan: stop and report honestly. Rules with no
+                # hit become NOT_EVALUATED below, never NOT_FOUND, and
+                # absence rules do not fire on a partial tree.
+                coverage["timed_out"] = True
+                coverage["scan_incomplete"] = True
+                coverage["truncated"] = True
+                coverage["files_truncated"] = max(
+                    coverage["files_truncated"],
+                    len(files) - coverage["files_scanned"])
+                coverage["truncation_warning"] = (
+                    f"TIMEOUT: {engine} rule scanning stopped after "
+                    f"{deadline_seconds:.0f}s "
+                    f"({coverage['files_scanned']}/{len(files)} files). "
+                    "Unscanned rules are NOT_EVALUATED, not NOT_FOUND.")
+                break
             try:
                 text = path.read_bytes()[:_MAX_BYTES].decode("utf-8", "ignore")
             except OSError:
@@ -461,6 +484,8 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 if rule_id not in feature_seen and pattern.search(text):
                     feature_seen.add(rule_id)
             for rule_id, pattern in _PRESENCE_COMPILED.items():
+                if len(hits.get(rule_id, ())) >= 5:
+                    continue  # evidence cap reached; save the regex time
                 guard = _NEGATIVE_COMPILED.get(rule_id)
                 if guard is not None and guard.search(text):
                     continue
@@ -498,6 +523,12 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                             f"{engine} artifacts (detector quality: {quality}); "
                             "analyst verification required.",
                 **base))
+        elif coverage["scan_incomplete"]:
+            results.append(EngineResult(
+                status=ResultStatus.NOT_EVALUATED,
+                error=(f"{engine} rule scanning timed out after "
+                       f"{deadline_seconds:.0f}s; partial result only."),
+                **base))
         elif (rule.rule_id in ABSENCE_DETECTORS
               and rule.rule_id in _FEATURE_GATES
               and rule.rule_id not in feature_seen):
@@ -531,6 +562,22 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
     return results, coverage
 
 
+def _kill_process_tree(proc: subprocess.Popen) -> None:
+    """Kill an engine process and its children (Java under cmd.exe)."""
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                capture_output=True, timeout=15)
+        else:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+    except Exception:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+
 def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                         timeout: int = 600, heap_mb: int | None = None,
                         threads: int | None = None) -> dict:
@@ -552,8 +599,9 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                 "detail": f"{engine} binary not found in repo-local tools/ "
                           "or on PATH; rules must be reported "
                           "NOT_EVALUATED, not NOT_FOUND."}
-    jadx_threads = str(threads or os.environ.get("AMASA_JADX_THREADS", "1"))
-    args = (["-j", jadx_threads, "--no-res", "-d", str(out_dir), str(apk_path)]
+    jadx_threads = str(threads or os.environ.get("AMASA_JADX_THREADS", "4"))
+    args = (["-j", jadx_threads, "--no-res", "--no-debug-info",
+             "-d", str(out_dir), str(apk_path)]
             if engine == "jadx"
             else ["d", "-f", "-o", str(out_dir), str(apk_path)])
     suffix = Path(binary).suffix.lower()
@@ -578,8 +626,41 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         env["PATH"] = (str(Path(binary).parent) + os.pathsep
                        + env.get("PATH", "")
                        + ":/usr/local/bin:/usr/bin:/bin")
-        proc = subprocess.run(cmd, capture_output=True, text=True,
-                              timeout=timeout, env=env)
+        # Popen in its own process group so a timeout kills the whole
+        # tree. subprocess.run(timeout=) only killed cmd.exe on Windows
+        # while the Java child kept the pipes open and hung the scan
+        # far past the timeout (759s GB WhatsApp scan, 2026-12-29).
+        popen_kwargs: dict = {}
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = getattr(
+                subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        else:
+            popen_kwargs["start_new_session"] = True
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True,
+                                env=env, **popen_kwargs)
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_process_tree(proc)
+            try:
+                stdout, stderr = proc.communicate(timeout=10)
+            except Exception:
+                stdout, stderr = "", ""
+            has_artifacts = any(p.is_file() for p in out_dir.rglob("*"))
+            return {"engine": engine, "binary": binary,
+                    "status": ("timeout_partial" if has_artifacts
+                               else "engine_error"),
+                    "detail": (f"Timed out after {timeout}s; "
+                               + ("partial artifacts were scanned with "
+                                  "unscanned rules NOT_EVALUATED."
+                                  if has_artifacts else
+                                  "no artifacts produced, rules are "
+                                  "NOT_EVALUATED.")),
+                    "duration_seconds": round(time.monotonic() - started, 3),
+                    "stdout_tail": (stdout or "")[-2000:],
+                    "stderr_tail": (stderr or "")[-2000:],
+                    "artifact_dir": str(out_dir)}
         has_artifacts = any(out_dir.rglob("*"))
         return {"engine": engine, "binary": binary,
                 "status": ("completed" if proc.returncode == 0 else
@@ -587,8 +668,9 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                            else "engine_error"),
                 "returncode": proc.returncode,
                 "duration_seconds": round(time.monotonic() - started, 3),
-                "stdout_tail": proc.stdout[-2000:], "stderr_tail": proc.stderr[-2000:],
+                "stdout_tail": stdout[-2000:], "stderr_tail": stderr[-2000:],
                 "artifact_dir": str(out_dir)}
-    except subprocess.TimeoutExpired:
+    except Exception as exc:  # spawn failure etc: honest engine_error
         return {"engine": engine, "status": "engine_error",
-                "detail": f"Timed out after {timeout}s"}
+                "detail": f"{type(exc).__name__}: {exc}",
+                "duration_seconds": round(time.monotonic() - started, 3)}

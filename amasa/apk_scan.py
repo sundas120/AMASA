@@ -22,11 +22,13 @@ verification, exactly like the other detectors.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import logging
 import os
 import re
 import shutil
+import stat
 import struct
 import tempfile
 import time
@@ -44,6 +46,77 @@ class ApkTooLargeError(ValueError):
     """Upload exceeds the 200 MB cap; web layer maps this to HTTP 413."""
 MAX_UNCOMPRESSED = 800 * 1024 * 1024       # zip-bomb guard
 MAX_ENTRY_BYTES = 64 * 1024 * 1024
+
+
+def _long_path(path: Path) -> str:
+    """Windows extended-length path so deep smali trees can be deleted."""
+    text = str(path)
+    if os.name == "nt" and len(text) > 240 and not text.startswith("\\\\?\\"):
+        return "\\\\?\\" + os.path.abspath(text)
+    return text
+
+
+def cleanup_tree(path: str | Path, retries: int = 5) -> bool:
+    """Best-effort temp-tree deletion. NEVER raises.
+
+    A completed scan must not be lost because Windows could not delete
+    the extraction tree (WinError 145 directory-not-empty on
+    apktool_artifacts\\smali_classes12 after a 759s scan, 2026-12-29:
+    Java/antivirus still held files). Retries with chmod, then gives
+    up quietly; leftover trees are swept on the next scan.
+    """
+    target = Path(path)
+    for attempt in range(retries):
+        if not target.exists():
+            return True
+        def _onexc(func, p, exc_info):  # py3.12+ rmtree onexc
+            try:
+                os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+                func(p)
+            except Exception:
+                pass
+        try:
+            try:
+                shutil.rmtree(_long_path(target), onexc=_onexc)
+            except TypeError:  # older Python: onerror signature
+                shutil.rmtree(_long_path(target),
+                              onerror=lambda f, p, e: _onexc(f, p, e))
+        except Exception:
+            pass
+        if not target.exists():
+            return True
+        time.sleep(0.4 * (attempt + 1))
+    logging.warning("AMASA temp cleanup left %s behind; will sweep later",
+                    target)
+    return False
+
+
+def _sweep_leftover_work_dirs(parent: Path | None) -> None:
+    """Delete stale scan temp trees from earlier crashed cleanups."""
+    if parent is None:
+        return
+    try:
+        cutoff = time.time() - 3600
+        for child in Path(parent).glob("amasa-*"):
+            try:
+                if child.is_dir() and child.stat().st_mtime < cutoff:
+                    cleanup_tree(child, retries=2)
+            except OSError:
+                continue
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def _scan_work_dir(parent: Path | None):
+    if parent is not None:
+        Path(parent).mkdir(parents=True, exist_ok=True)
+        _sweep_leftover_work_dirs(Path(parent))
+    work = Path(tempfile.mkdtemp(prefix="amasa-", dir=parent))
+    try:
+        yield work
+    finally:
+        cleanup_tree(work)  # swallowed: cleanup never fails a scan
 _TEXT_SUFFIXES = {".xml", ".txt", ".json", ".properties", ".html", ".js",
                   ".css", ".smali", ".java", ".kt"}
 _ASCII_STR = re.compile(rb"[\x20-\x7e]{4,}")
@@ -251,8 +324,12 @@ def extraction_plan(requested: str | None = None,
             "heap_mb": heap, "jadx_threads": jadx_threads}
 
 
-def extract_strings(data: bytes) -> list[str]:
-    """Printable ASCII and UTF-16LE strings, de-duplicated, order kept."""
+def extract_strings(data: bytes, max_strings: int = 250_000) -> list[str]:
+    """Printable ASCII and UTF-16LE strings, de-duplicated, order kept.
+
+    Capped: a 156 MB APK's DEX string table is huge and writing /
+    regex-scanning all of it was a major large-APK bottleneck.
+    """
     seen: set[str] = set()
     out: list[str] = []
     for m in _ASCII_STR.finditer(data):
@@ -260,12 +337,16 @@ def extract_strings(data: bytes) -> list[str]:
         if s not in seen:
             seen.add(s)
             out.append(s)
+            if len(out) >= max_strings:
+                return out
     for offset in (0, 1):  # UTF-16 strings may start at either alignment
         for m in _UTF16_STR.finditer(data[offset:]):
             s = m.group().decode("utf-16-le", "ignore")
             if s not in seen:
                 seen.add(s)
                 out.append(s)
+                if len(out) >= max_strings:
+                    return out
     return out
 
 
@@ -451,7 +532,8 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
 
 
 def analyze_apk_file(apk_path: Path, apk_name: str,
-                     work_dir_parent: Path | None = None) -> Job:
+                     work_dir_parent: Path | None = None,
+                     on_job_ready=None) -> Job:
     """Scan a real APK file and return a completed Job with all 3 engines.
 
     Built-in ZIP/DEX strings and Androguard metadata run first, then
@@ -482,11 +564,11 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
     job_id = f"scan-{sha256[:12]}"
     safe_name = safe_apk_filename(apk_name)
 
-    if work_dir_parent is not None:
-        Path(work_dir_parent).mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(
-            prefix="amasa-apk-", dir=work_dir_parent) as tmp:
-        work = Path(tmp)
+    scan_started = time.monotonic()
+    # Bounded scan: a large APK must finish with an honest partial
+    # result, never hang indefinite (759s scan lost to cleanup).
+    total_budget = float(os.environ.get("AMASA_SCAN_TIMEOUT", "600"))
+    with _scan_work_dir(work_dir_parent) as work:
 
         # --- built-in DEX/manifest string tree (Androguard slot) ---
         strings_dir = work / "androguard_artifacts"
@@ -502,17 +584,28 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                 raise ValueError(
                     "ZIP is not an Android APK (no AndroidManifest.xml "
                     "or classes.dex found)")
+            text_files = 0
+            text_bytes = 0
             for info in members:
                 if info.file_size > MAX_ENTRY_BYTES or info.is_dir():
                     continue
                 name = info.filename.replace("\\", "/")
                 base = Path(name).name
+                is_core = base.endswith(".dex") or base in (
+                    "AndroidManifest.xml", "resources.arsc")
+                is_text = (Path(name).suffix.lower() in _TEXT_SUFFIXES
+                           and name.startswith(
+                               ("assets/", "res/", "META-INF/"))
+                           and info.file_size <= 1024 * 1024
+                           and text_files < 1000
+                           and text_bytes < 32 * 1024 * 1024)
+                if not (is_core or is_text):
+                    continue  # never read images/native libs into RAM
                 try:
                     data = zf.read(info)
                 except Exception:
                     continue
-                if base.endswith(".dex") or base in (
-                        "AndroidManifest.xml", "resources.arsc"):
+                if is_core:
                     strings = extract_strings(data)
                     if base == "AndroidManifest.xml":
                         manifest_strings = strings
@@ -521,8 +614,9 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                         dex_count += 1
                     (strings_dir / f"{base}.strings.txt").write_text(
                         _strings_document(strings), encoding="utf-8")
-                elif Path(name).suffix.lower() in _TEXT_SUFFIXES and (
-                        name.startswith(("assets/", "res/", "META-INF/"))):
+                elif is_text:
+                    text_files += 1
+                    text_bytes += len(data)
                     text = data.decode("utf-8", "ignore")
                     # Binary XML under res/ yields garbage as text; its
                     # strings are still useful, so keep extracted strings.
@@ -553,7 +647,17 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
         results, coverage, versions, durations, raw = [], {}, {}, {}, {}
         # Parallel JADX+Apktool by default locally; Railway sequential.
         plan = extraction_plan()
-        engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "300"))
+        # Per-engine cap, further bounded by the total scan budget
+        # minus a reserve for rule scanning, so the whole scan ends
+        # with a partial result instead of hanging.
+        elapsed = time.monotonic() - scan_started
+        reserve = 180.0
+        engine_timeout = int(max(30, min(
+            float(os.environ.get("AMASA_ENGINE_TIMEOUT", "240")),
+            total_budget - elapsed - reserve)))
+        plan["scan_timeout_seconds"] = total_budget
+        plan["engine_timeout_seconds"] = engine_timeout
+        plan["engine_status"] = {}
 
         def _run_external(engine: str) -> dict:
             try:
@@ -577,25 +681,38 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
         plan["external_wall_seconds"] = round(
             time.monotonic() - external_started, 3)
         for engine in ENGINES:
+            remaining = total_budget - (time.monotonic() - scan_started)
+            tree_deadline = max(15.0, min(150.0, remaining / 2))
             if engine == "androguard":
                 res, cov = scan_artifact_tree(
                     engine, strings_dir, job_id=job_id, apk_sha256=sha256,
                     engine_version=andro_version,
                     raw_output_ref="dex/manifest string extraction",
-                    app_package=package)
+                    app_package=package, deadline_seconds=tree_deadline)
+                plan["engine_status"][engine] = (
+                    "timeout_partial" if cov.get("timed_out") else "completed")
                 versions[engine] = andro_version
             else:
                 out_dir = work / f"{engine}_artifacts"
                 run = external_runs[engine]
                 raw[engine] = run
                 durations[engine] = run.get("duration_seconds")
-                if run["status"] in ("completed", "completed_partial"):
+                plan["engine_status"][engine] = run["status"]
+                if run["status"] in ("completed", "completed_partial",
+                                     "timeout_partial"):
                     version = shutil.which(engine) or engine
                     res, cov = scan_artifact_tree(
                         engine, out_dir, job_id=job_id, apk_sha256=sha256,
                         engine_version=f"{engine} binary ({version})",
-                        raw_output_ref=run.get("stdout_tail", "")[-500:],
-                        app_package=package)
+                        raw_output_ref=(run.get("detail")
+                                        or run.get("stdout_tail", "")[-500:]),
+                        app_package=package,
+                        deadline_seconds=tree_deadline)
+                    if run["status"] == "timeout_partial":
+                        cov["engine_timed_out"] = True
+                        cov["truncation_warning"] = (
+                            run.get("detail", "Engine timed out; partial "
+                                               "artifacts scanned."))
                     versions[engine] = f"{engine} binary"
                 else:
                     # Missing/failed engine: NOT_EVALUATED via empty tree,
@@ -619,15 +736,22 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
             if durations.get(engine) is None and res:
                 durations[engine] = res[0].duration_seconds
 
-    return Job(
-        job_id=job_id, apk_name=safe_name, apk_sha256=sha256,
-        package=package, apk_size_mb=round(apk_size / 1e6, 2),
-        synthetic=False, engine_versions=versions,
-        engine_durations=durations, artifact_coverage=coverage,
-        results=results,
-        raw_outputs={**raw, "extraction": plan,
-                     "androguard_metadata": meta,
-                     "permissions": permissions,
-                     "components": axml.get("components"),
-                     "dex_files": dex_count,
-                     "manifest_strings": len(manifest_strings)})
+        plan["total_scan_seconds"] = round(
+            time.monotonic() - scan_started, 3)
+        job = Job(
+            job_id=job_id, apk_name=safe_name, apk_sha256=sha256,
+            package=package, apk_size_mb=round(apk_size / 1e6, 2),
+            synthetic=False, engine_versions=versions,
+            engine_durations=durations, artifact_coverage=coverage,
+            results=results,
+            raw_outputs={**raw, "extraction": plan,
+                         "androguard_metadata": meta,
+                         "permissions": permissions,
+                         "components": axml.get("components"),
+                         "dex_files": dex_count,
+                         "manifest_strings": len(manifest_strings)})
+        # Save BEFORE temp cleanup: even if Windows then refuses to
+        # delete the extraction tree, the result is already stored.
+        if on_job_ready is not None:
+            on_job_ready(job)
+    return job

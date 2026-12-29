@@ -95,14 +95,14 @@ def test_engine_runner_wraps_bat_and_jar(tmp_path, monkeypatch):
 
     class Proc:
         returncode = 0
-        stdout = ""
-        stderr = ""
+        def communicate(self, timeout=None):
+            return ("", "")
 
-    def fake_run(cmd, **kwargs):
+    def fake_popen(cmd, **kwargs):
         calls["cmd"] = cmd
         return Proc()
 
-    monkeypatch.setattr(engines.subprocess, "run", fake_run)
+    monkeypatch.setattr(engines.subprocess, "Popen", fake_popen)
     apk = tmp_path / "app.apk"
     apk.write_bytes(b"PK\x03\x04")
     engines.run_external_engine("apktool", apk, tmp_path / "out")
