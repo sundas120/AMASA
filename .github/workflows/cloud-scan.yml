@@ -1,0 +1,69 @@
+name: AMASA Cloud Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "Direct HTTPS link to the APK (e.g. a GitHub Release asset)"
+        required: true
+        type: string
+      apk_name:
+        description: "APK file name to show in the report"
+        required: false
+        default: "cloud.apk"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  cloud-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Java, JADX and Apktool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-jre-headless apktool unzip curl
+          JADX_URL=$(curl -s https://api.github.com/repos/skylot/jadx/releases/latest | grep -o '"browser_download_url": *"[^"]*\.zip"' | head -1 | cut -d'"' -f4)
+          echo "JADX: $JADX_URL"
+          curl -sL "$JADX_URL" -o /tmp/jadx.zip
+          sudo mkdir -p /opt/jadx
+          sudo unzip -q -o /tmp/jadx.zip -d /opt/jadx
+          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+          java -version
+          /opt/jadx/bin/jadx --version
+          apktool --version
+      - name: Install AMASA Python dependencies
+        run: pip install -q -r requirements.txt
+      - name: Download APK
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          case "$APK_URL" in
+            https://*) ;;
+            *) echo "apk_url must be a direct https:// link"; exit 1 ;;
+          esac
+          curl -fL --max-time 600 "$APK_URL" -o /tmp/cloud.apk
+          ls -lh /tmp/cloud.apk
+          SIZE=$(stat -c%s /tmp/cloud.apk)
+          if [ "$SIZE" -gt 209715200 ]; then
+            echo "APK is larger than the 200 MB limit ($SIZE bytes)"
+            exit 1
+          fi
+      - name: Scan on GitHub RAM (parallel extraction)
+        env:
+          APK_NAME: ${{ inputs.apk_name }}
+          AMASA_EXTRACTION: parallel
+        run: python scripts/cloud_scan.py /tmp/cloud.apk "$APK_NAME" cloud_result
+      - name: Upload result (job.json + PDF reports)
+        uses: actions/upload-artifact@v4
+        with:
+          name: amasa-cloud-result
+          path: cloud_result/
+          retention-days: 1
+          if-no-files-found: error
