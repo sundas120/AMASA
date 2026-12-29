@@ -59,7 +59,11 @@ jobs:
         env:
           APK_NAME: ${{ inputs.apk_name }}
           AMASA_EXTRACTION: parallel
-        run: python scripts/cloud_scan.py /tmp/cloud.apk "$APK_NAME" cloud_result
+        run: |
+          export AMASA_JADX_THREADS="$(nproc)"
+          export AMASA_APKTOOL_JOBS="$(( $(nproc) / 2 ))"
+          echo "processors: $(nproc) JADX threads: $AMASA_JADX_THREADS Apktool jobs: $AMASA_APKTOOL_JOBS"
+          python scripts/cloud_scan.py /tmp/cloud.apk "$APK_NAME" cloud_result
       - name: Upload result (job.json + PDF reports)
         uses: actions/upload-artifact@v4
         with:
