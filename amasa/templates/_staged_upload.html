@@ -141,7 +141,7 @@
     function tick(){
       var secs=Math.floor((Date.now()-started)/1000);
       scanStatus.innerHTML='<span class="spin"></span><b>Scanning APK…</b> '+
-        'JADX, Apktool aur Androguard series mein chal rahe hain (110 rules) · '+secs+'s'+
+        'JADX aur Apktool parallel chal rahe hain, Androguard sath (110 rules) · '+secs+'s'+
         '<br>Bari APK par kuch minutes lag sakte hain, tab open rakhein.';
     }
     tick();
@@ -223,7 +223,7 @@
       function tick(){
         var secs=Math.floor((Date.now()-started)/1000);
         status.innerHTML='<span class="spin"></span><b>Scanning dono APKs…</b> '+
-          'pehle old build, phir new build (series mein) · '+secs+'s'+
+          'har build mein JADX+Apktool parallel · '+secs+'s'+
           '<br>Bari APKs par kuch minutes lag sakte hain, tab open rakhein.';
       }
       tick();

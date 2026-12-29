@@ -79,17 +79,23 @@ python app.py
 # open http://127.0.0.1:5000
 ```
 
-**Scan a real APK:** on the dashboard use **⬆ UPLOAD & SCAN APK**, choose
-your `.apk` (**maximum 200 MB per APK**; larger uploads are rejected with a
-clear HTTP 413 message, never a 500), and AMASA opens that APK's dashboard
-with findings, correlation and the 4 PDF reports. Or from the terminal:
-`python scripts/scan_apk.py /path/to/app.apk`.
+**Scan a real APK:** drop, browse or paste your `.apk` in the dashboard
+upload zone (**maximum 200 MB per APK**; larger uploads are rejected with a
+clear HTTP 413 message, never a 500). The upload starts immediately with a
+progress bar and speed (MB/s) below the zone; when it shows **Upload
+successfully**, click **▶ Scan APK** below it and AMASA opens that APK's
+dashboard with findings, correlation and the 4 PDF reports. Or from the
+terminal: `python scripts/scan_apk.py /path/to/app.apk`.
 
-Extraction and engines run **sequentially (in series), not in parallel**:
-built-in ZIP/DEX string extraction → Androguard metadata → JADX → Apktool →
-rule scanning of each artifact tree. Parallel JADX+Apktool JVMs exhausted
-memory on small machines/containers, so AMASA deliberately runs one stage at
-a time and streams the upload to a temp file instead of holding it in RAM.
+**Extraction runs JADX + Apktool in parallel by default** on your PC
+(built-in ZIP/DEX strings + Androguard metadata first, then both JVM
+engines together, then rule scanning), so scans finish faster. JVM heap
+caps are sized from your available RAM. Guidance: **8 GB+ RAM** is
+comfortable for parallel; 4 GB still works with smaller heaps; if your PC
+struggles, set `AMASA_EXTRACTION=sequential` to run one engine at a time
+(`AMASA_EXTRACTION=parallel` forces parallel, `auto` is the default).
+The live Railway deployment stays sequential automatically because its
+container RAM is small. The dashboard and `/healthz` show the active mode.
 For all three engines on a real APK install JADX + Apktool first
 (Kali: `sudo apt install jadx apktool`); without them those engines report
 NOT_EVALUATED (never a fake "clean") and the built-in DEX/manifest analysis

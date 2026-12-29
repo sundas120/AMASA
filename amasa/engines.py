@@ -531,7 +531,8 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
 
 
 def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
-                        timeout: int = 600) -> dict:
+                        timeout: int = 600, heap_mb: int | None = None,
+                        threads: int | None = None) -> dict:
     """Optionally invoke JADX/Apktool if installed. Never fakes success."""
     if engine not in ENGINES:
         raise ValueError(f"Unknown engine {engine!r}")
@@ -549,16 +550,18 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         return {"engine": engine, "status": "unavailable",
                 "detail": f"{engine} binary not found on PATH; rules must be "
                           "reported NOT_EVALUATED, not NOT_FOUND."}
-    threads = os.environ.get("AMASA_JADX_THREADS", "2")
-    cmd = ([binary, "-j", threads, "--no-res", "-d", str(out_dir), str(apk_path)] if engine == "jadx"
+    jadx_threads = str(threads or os.environ.get("AMASA_JADX_THREADS", "1"))
+    cmd = ([binary, "-j", jadx_threads, "--no-res", "-d", str(out_dir), str(apk_path)] if engine == "jadx"
            else [binary, "d", "-f", "-o", str(out_dir), str(apk_path)])
     started = time.monotonic()
     try:
         env = dict(os.environ)
         # Railway service variables once pinned -Xmx256m and JADX OOM'd on
         # a real APK; the analyzer sets its own heap explicitly.
-        env["JAVA_TOOL_OPTIONS"] = os.environ.get(
-            "AMASA_JAVA_HEAP", "-Xmx512m")
+        # Explicit AMASA_JAVA_HEAP always wins; otherwise the adaptive
+        # extraction plan sizes each JVM heap for the available RAM.
+        env["JAVA_TOOL_OPTIONS"] = os.environ.get("AMASA_JAVA_HEAP") or (
+            f"-Xmx{heap_mb}m" if heap_mb else "-Xmx384m")
         env["PATH"] = env.get("PATH", "") + ":/usr/local/bin:/usr/bin:/bin"
         proc = subprocess.run(cmd, capture_output=True, text=True,
                               timeout=timeout, env=env)

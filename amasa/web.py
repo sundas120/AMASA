@@ -21,7 +21,8 @@ from flask import (Flask, abort, jsonify, redirect, render_template,
                    request, send_file, url_for)
 from werkzeug.exceptions import HTTPException
 
-from .apk_scan import MAX_APK_BYTES, ApkTooLargeError, analyze_apk_file
+from .apk_scan import (MAX_APK_BYTES, ApkTooLargeError, analyze_apk_file,
+                       extraction_plan)
 from .catalog import catalog_metadata, get_catalog
 from .compare import compare_jobs, validate_compare_id
 from .correlation import correlate, correlation_statistics
@@ -149,6 +150,7 @@ def dashboard_context(job: Job) -> dict:
                       "C" if adjusted_health >= 55 else "D")
     return {
         "job": job, "stats": stats, "health": adjusted_health,
+        "extraction": job.raw_outputs.get("extraction") or extraction_plan(),
         "grade": adjusted_grade, "raw_pattern_health": health,
         "severity_counts": {s: severity_counts.get(s, 0) for s in SEVERITIES},
         "total_findings": len(found_rows),
@@ -232,9 +234,11 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     @app.get("/healthz")
     def healthz():
         tools = check_system_tools()
+        plan = extraction_plan()
         return jsonify(status="ok", catalog_rules=catalog_metadata()["total_rules"],
                        max_upload_mb=MAX_APK_BYTES // (1024 * 1024),
-                       extraction="sequential",
+                       extraction=plan["mode"],
+                       extraction_detail=plan,
                        detectors=detector_coverage(),
                        system_tools={
                            "os": tools["os_label"],

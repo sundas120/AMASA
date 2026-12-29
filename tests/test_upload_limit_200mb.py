@@ -68,7 +68,8 @@ def test_normal_apk_still_uploads_and_health_reports_limit(tmp_path):
     client = app.test_client()
     health = client.get("/healthz").get_json()
     assert health["max_upload_mb"] == 200
-    assert health["extraction"] == "sequential"
+    assert health["extraction"] in ("parallel", "sequential")
+    assert health["extraction_detail"]["mode"] == health["extraction"]
     resp = client.post(
         "/api/jobs/upload",
         data={"apk": (io.BytesIO(make_realistic_apk()), "realapp.apk")},

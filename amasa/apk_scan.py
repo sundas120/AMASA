@@ -29,7 +29,9 @@ import re
 import shutil
 import struct
 import tempfile
+import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .engines import run_external_engine, scan_artifact_tree
@@ -48,6 +50,134 @@ _ASCII_STR = re.compile(rb"[\x20-\x7e]{4,}")
 _UTF16_STR = re.compile(rb"(?:[\x20-\x7e]\x00){4,}")
 _PERMISSION = re.compile(r"android\.permission\.[A-Z_]+")
 _PACKAGE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
+
+# --- Adaptive extraction (parallel vs sequential) --------------------------
+# JADX and Apktool are both JVMs. They run in PARALLEL by default so a
+# local Windows/Kali PC finishes faster (owner request 2026-12-29: "mujha
+# parallel ma do ma apna pc ma set karon ga"). The one automatic exception
+# is Railway, where parallel JVMs OOM-killed the small container (verified
+# 2026-12-28): there auto mode stays sequential. Heap caps are sized from
+# the memory actually available (container cgroup first, then the OS).
+# Override any time with AMASA_EXTRACTION=parallel|sequential|auto.
+_PARALLEL_MIN_AVAILABLE = 3 * 1024 * 1024 * 1024  # 3 GiB free
+
+
+def available_memory_bytes() -> int | None:
+    """Bytes of memory available to this process, or None if unknown.
+
+    Container limits win over host numbers: a big host behind a small
+    cgroup (Railway) must not trick auto mode into parallel JVMs.
+    """
+    # cgroup v2
+    for limit_path, current_path in (
+            ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+            ("/sys/fs/cgroup/memory/memory.limit_in_bytes",
+             "/sys/fs/cgroup/memory/memory.usage_in_bytes")):
+        try:
+            limit_raw = Path(limit_path).read_text().strip()
+            if limit_raw == "max":
+                continue
+            limit = int(limit_raw)
+            if limit <= 0 or limit > 1 << 62:  # effectively unlimited
+                continue
+            current = int(Path(current_path).read_text().strip())
+            return max(0, limit - current)
+        except (OSError, ValueError):
+            continue
+    # Linux host
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    # Windows
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            class _MemoryStatus(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong),
+                            ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            status = _MemoryStatus()
+            status.dwLength = ctypes.sizeof(_MemoryStatus)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(
+                    ctypes.byref(status)):
+                return int(status.ullAvailPhys)
+        except Exception:
+            pass
+    # POSIX fallback (macOS etc.): free+inactive pages if exposed.
+    try:
+        page = os.sysconf("SC_PAGE_SIZE")
+        free_pages = os.sysconf("SC_AVPHYS_PAGES")
+        if page > 0 and free_pages > 0:
+            return int(page) * int(free_pages)
+    except (ValueError, OSError, AttributeError):
+        pass
+    return None
+
+
+def extraction_plan(requested: str | None = None,
+                    available_bytes: int | None = None,
+                    cpu_count: int | None = None,
+                    environ: dict | None = None) -> dict:
+    """Decide parallel vs sequential JADX+Apktool extraction.
+
+    Default (auto) is parallel on a local PC; Railway auto-detects to
+    sequential. Heap caps are sized from available RAM in both modes.
+    """
+    env = os.environ if environ is None else environ
+    req = (requested or env.get("AMASA_EXTRACTION") or "auto").strip().lower()
+    if req not in ("auto", "parallel", "sequential"):
+        req = "auto"
+    available = (available_memory_bytes() if available_bytes is None
+                 else available_bytes)
+    cpus = cpu_count or os.cpu_count() or 1
+    avail_mb = round(available / 1048576) if available else None
+    on_railway = any(k.startswith("RAILWAY_") for k in env)
+    if req == "parallel":
+        mode, reason = "parallel", "AMASA_EXTRACTION=parallel"
+    elif req == "sequential":
+        mode, reason = "sequential", "AMASA_EXTRACTION=sequential"
+    elif on_railway:
+        # Live safety only: parallel JVMs OOM-killed Railway before.
+        mode, reason = "sequential", "Railway container (small RAM)"
+    else:
+        mode = "parallel"
+        reason = (f"default parallel, {avail_mb} MB RAM available, "
+                  f"{cpus} CPUs" if avail_mb else
+                  "default parallel (local PC)")
+    if mode == "parallel":
+        if available and available >= 8 * 1024 ** 3:
+            heap = {"jadx": 2048, "apktool": 1024}
+        elif available and available >= 5 * 1024 ** 3:
+            heap = {"jadx": 1536, "apktool": 768}
+        elif available and available >= _PARALLEL_MIN_AVAILABLE:
+            heap = {"jadx": 1024, "apktool": 512}
+        else:
+            # Parallel even on a small PC (owner sets their own machine);
+            # keep both JVM heaps small so it still fits.
+            heap = {"jadx": 512, "apktool": 384}
+        jadx_threads = max(1, min(4, cpus - 1))
+    else:
+        if available and available >= 4 * 1024 ** 3:
+            heap = {"jadx": 2048, "apktool": 1024}
+        elif available and available >= 2 * 1024 ** 3:
+            heap = {"jadx": 1024, "apktool": 512}
+        else:
+            heap = {"jadx": 384, "apktool": 384}
+        jadx_threads = max(1, min(4, cpus))
+    return {"mode": mode, "requested": req, "reason": reason,
+            "available_ram_mb": avail_mb, "cpu_count": cpus,
+            "heap_mb": heap, "jadx_threads": jadx_threads}
 
 
 def extract_strings(data: bytes) -> list[str]:
@@ -253,13 +383,12 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                      work_dir_parent: Path | None = None) -> Job:
     """Scan a real APK file and return a completed Job with all 3 engines.
 
-    Extraction/engine order is deliberately SEQUENTIAL (series), not
-    parallel: (1) built-in ZIP/DEX string extraction, (2) Androguard
-    metadata, (3) JADX subprocess, (4) Apktool subprocess, then
-    (5) rule scanning of each artifact tree. Parallel JADX+Apktool
-    JVMs OOM-killed the small live container (verified 2026-12-28),
-    and holding a large APK fully in RAM caused HTTP 500s on local
-    Windows uploads, so the file is hashed/read from disk in chunks.
+    Built-in ZIP/DEX strings and Androguard metadata run first, then
+    JADX+Apktool run in PARALLEL by default (local Windows/Kali PC).
+    Railway auto-detects to sequential, where parallel JVMs OOM-killed
+    the container (verified 2026-12-28). Override with
+    AMASA_EXTRACTION=parallel|sequential|auto (default auto). The file
+    is hashed/read from disk in chunks, never held fully in RAM.
     """
     apk_path = Path(apk_path)
     try:
@@ -351,19 +480,31 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
             "Built-in DEX Analysis (androguard package not installed)")
 
         results, coverage, versions, durations, raw = [], {}, {}, {}, {}
-        # Issue 5 (live AndroGoat 502): parallel JADX+Apktool JVMs each
-        # with 1 GB heap OOM-killed the ~1 GB Railway container (502
-        # after ~3 min, verified 2026-12-28). Run sequentially with a
-        # bounded timeout; heap is capped in run_external_engine.
+        # Parallel JADX+Apktool by default locally; Railway sequential.
+        plan = extraction_plan()
         engine_timeout = int(os.environ.get("AMASA_ENGINE_TIMEOUT", "300"))
-        external_runs: dict[str, dict] = {}
-        for e in ("jadx", "apktool"):
+
+        def _run_external(engine: str) -> dict:
             try:
-                external_runs[e] = run_external_engine(
-                    e, apk_path, work / f"{e}_artifacts", engine_timeout)
+                return run_external_engine(
+                    engine, apk_path, work / f"{engine}_artifacts",
+                    engine_timeout, heap_mb=plan["heap_mb"][engine],
+                    threads=plan["jadx_threads"] if engine == "jadx" else None)
             except Exception as exc:  # never fake success
-                external_runs[e] = {"engine": e, "status": "engine_error",
-                                    "detail": str(exc)}
+                return {"engine": engine, "status": "engine_error",
+                        "detail": str(exc)}
+
+        external_started = time.monotonic()
+        if plan["mode"] == "parallel":
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = {e: pool.submit(_run_external, e)
+                           for e in ("jadx", "apktool")}
+                external_runs = {e: f.result() for e, f in futures.items()}
+        else:
+            external_runs = {e: _run_external(e)
+                             for e in ("jadx", "apktool")}
+        plan["external_wall_seconds"] = round(
+            time.monotonic() - external_started, 3)
         for engine in ENGINES:
             if engine == "androguard":
                 res, cov = scan_artifact_tree(
@@ -413,7 +554,8 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
         synthetic=False, engine_versions=versions,
         engine_durations=durations, artifact_coverage=coverage,
         results=results,
-        raw_outputs={**raw, "androguard_metadata": meta,
+        raw_outputs={**raw, "extraction": plan,
+                     "androguard_metadata": meta,
                      "permissions": permissions,
                      "components": axml.get("components"),
                      "dex_files": dex_count,

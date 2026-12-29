@@ -121,6 +121,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
         <div><b>{{stats.classification_counts.SINGLE_ENGINE}}</b><span>SINGLE ENGINE</span></div>
       </div>
       <p class="mut" style="text-align:center">Agreement reflects matching reports, not a verified vulnerability.</p>
+      <p class="mut" style="text-align:center">Extraction: <b>{{extraction.mode}}</b> JADX+Apktool ({{extraction.reason}}){% if extraction.external_wall_seconds %} · {{extraction.external_wall_seconds}}s{% endif %}</p>
     </div>
     <div class="card" id="reports">
       <div class="staged-upload" data-staged-upload data-mode="single"><label class="mut" for="apk-file">SCAN A REAL APK</label><br>
