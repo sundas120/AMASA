@@ -29,6 +29,7 @@
     var warn=h&&h.extraction_detail&&h.extraction_detail.ram_warning;
     if(!warn)return;
     wrappers.forEach(function(wrapper){
+      if(wrapper.dataset.mode==='cloud')return; // scan GitHub par hai
       var box=document.createElement('div');
       box.className='ram-warning';box.setAttribute('role','alert');
       box.textContent='⚠ '+warn;
@@ -143,7 +144,72 @@
     xhr.send(form);
   }
 
+  function cloudScan(wrapper){
+    var scanBtn=el(wrapper,'scan-btn');
+    var scanStatus=el(wrapper,'scan-status');
+    var error=el(wrapper,'upload-error');
+    if(!wrapper.dataset.uploadId)return;
+    error.hidden=true;
+    scanBtn.disabled=true;scanBtn.textContent='☁ GitHub par bhej raha hun…';
+    var started=Date.now();
+    scanStatus.hidden=false;
+    scanStatus.innerHTML='<span class="spin"></span><b>APK GitHub par upload ho raha hai…</b>';
+    function fail(msg){
+      scanStatus.hidden=true;
+      error.textContent=msg;error.hidden=false;
+      scanBtn.disabled=false;scanBtn.textContent='☁ Cloud Scan Karo';
+    }
+    fetch('/api/cloud/start-staged',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({upload_id:wrapper.dataset.uploadId})
+    }).then(function(r){return r.json().catch(function(){return {};}).then(function(data){return {ok:r.ok,status:r.status,data:data};});})
+    .then(function(res){
+      if(!res.ok||!res.data.run_id){
+        fail(res.data.error||('Cloud scan start failed (HTTP '+res.status+').'));
+        return;
+      }
+      delete wrapper.dataset.uploadId;
+      var runId=res.data.run_id;
+      var runLink=res.data.html_url?
+        ' <a href="'+res.data.html_url+'" target="_blank" rel="noopener">run dekho</a>':'';
+      function tick(){
+        var secs=Math.floor((Date.now()-started)/1000);
+        scanStatus.innerHTML='<span class="spin"></span><b>☁ Scanning... '+secs+'s</b>'+runLink;
+      }
+      tick();
+      var timer=setInterval(tick,1000);
+      function poll(){
+        fetch('/api/cloud/status/'+runId)
+        .then(function(r){return r.json().catch(function(){return {};}).then(function(data){return {ok:r.ok,data:data};});})
+        .then(function(sres){
+          if(!sres.ok||sres.data.status!=='completed'){
+            setTimeout(poll,5000);return;
+          }
+          clearInterval(timer);
+          if(sres.data.conclusion!=='success'){
+            fetch('/api/cloud/cleanup/'+runId,{method:'POST'}).catch(function(){});
+            fail('Cloud scan fail ho gaya ('+sres.data.conclusion+'). GitHub run log dekho.');
+            return;
+          }
+          scanStatus.innerHTML='<span class="spin"></span><b>Result import kar raha hun…</b>';
+          fetch('/api/cloud/import/'+runId,{method:'POST'})
+          .then(function(r){return r.json().catch(function(){return {};}).then(function(data){return {ok:r.ok,status:r.status,data:data};});})
+          .then(function(ires){
+            if(ires.ok&&ires.data.job_id){
+              scanStatus.innerHTML='✓ <b>Scan complete</b> — dashboard khul raha hai…';
+              window.location.href='/jobs/'+ires.data.job_id;
+            }else{
+              fail(ires.data.error||('Result import failed (HTTP '+ires.status+').'));
+            }
+          }).catch(function(){fail('Result import failed — network/server error.');});
+        }).catch(function(){setTimeout(poll,5000);});
+      }
+      poll();
+    }).catch(function(){fail('Cloud scan failed — network/server error. Please try again.');});
+  }
+
   function scanSingle(wrapper){
+    if(wrapper.dataset.mode==='cloud'){cloudScan(wrapper);return;}
     var scanBtn=el(wrapper,'scan-btn');
     var scanStatus=el(wrapper,'scan-status');
     var error=el(wrapper,'upload-error');

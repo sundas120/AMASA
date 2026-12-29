@@ -1,26 +1,34 @@
 """Cloud scan: run AMASA on GitHub Actions so the local PC stays free.
 
-The APK is fetched by the workflow from a URL the user supplies (for
-example a GitHub Release asset or another direct HTTPS link), scanned
-on a GitHub-hosted runner (4 CPU / 16 GB RAM, parallel extraction),
-and the job JSON + PDF reports come back as a workflow artifact which
-this module downloads and imports into the local JobStore.
+The user drags/drops the APK on the Cloud Scan page (same staged
+upload UI as local scan). The APK is uploaded to GitHub as a
+TEMPORARY release asset, the workflow downloads it from that asset
+URL and scans it on a GitHub-hosted runner (4 CPU / 16 GB RAM,
+parallel extraction), and the job JSON + PDF reports come back as a
+workflow artifact which this module downloads and imports into the
+local JobStore. The temporary release + tag are deleted after the
+result is imported (or the run fails).
 
-Privacy: the repository is public, so workflow inputs (the APK URL)
-and run logs are visible to anyone. Only send test / open-source /
-intentionally-vulnerable APKs, never a private or proprietary APK.
+Privacy: the repository is public, so the temporary release asset,
+workflow inputs and run logs are visible to anyone while the scan
+runs. Only send test / open-source / intentionally-vulnerable APKs,
+never a private or proprietary APK.
 
-Auth: a fine-grained GitHub token with Actions read/write on the repo,
-supplied ONLY via the AMASA_GITHUB_TOKEN environment variable.
-Never hardcode it, never commit it.
+Auth: a fine-grained GitHub token with Actions read/write AND
+Contents read/write (temporary release asset) on the repo, supplied
+ONLY via the AMASA_GITHUB_TOKEN environment variable. Never
+hardcode it, never commit it.
 """
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import os
+import secrets
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -71,10 +79,30 @@ def _api(method: str, path: str, body: dict | None = None,
             return resp.status, resp.read()
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
-        raise CloudScanError(
-            f"GitHub API {method} {path} -> HTTP {exc.code}: {detail}") from exc
+        raise CloudScanError(_permission_hint(exc.code, path, detail)) from exc
     except urllib.error.URLError as exc:
         raise CloudScanError(f"GitHub tak nahi pohanch saka: {exc.reason}") from exc
+
+
+def _permission_hint(code: int, path: str, detail: str) -> str:
+    """Clear Roman Urdu error for the common token-permission traps."""
+    if code in (401, 403, 404) and "/releases" in path:
+        return (
+            "GitHub ne APK upload reject kar diya (HTTP "
+            f"{code}). Token mein aik permission aur chahiye: GitHub → "
+            "Settings → Developer settings → Fine-grained tokens → apna "
+            "token kholo → Repository permissions mein Actions: Read "
+            "and write ke sath Contents: Read and write bhi set karo, "
+            "phir naya token PowerShell mein $env:AMASA_GITHUB_TOKEN "
+            "mein set karke python app.py dobara chalao. "
+            f"(GitHub: {detail})")
+    if code in (401, 403):
+        return (
+            f"GitHub ne request reject kar di (HTTP {code}). Token "
+            "check karo: repo sundas120/AMASA, Actions: Read and "
+            "write + Contents: Read and write, aur token expire to "
+            f"nahi ho gaya. (GitHub: {detail})")
+    return f"GitHub API {path} -> HTTP {code}: {detail}"
 
 
 def validate_apk_url(apk_url: str) -> str:
@@ -211,3 +239,111 @@ def import_result_zip(blob: bytes, store) -> Job:
     if copied == 0:
         store.save(job)  # regenerate PDFs locally from the job record
     return job
+
+
+def upload_temp_apk(apk_path: Path, apk_name: str) -> dict:
+    """Upload the APK as a temporary GitHub release asset.
+
+    Returns {release_id, tag, asset_url}. The caller MUST delete it
+    with delete_temp_apk() after the scan finishes. Needs token
+    Contents: Read and write in addition to Actions.
+    """
+    repo = github_repo()
+    safe_name = Path(apk_name or "cloud.apk").name or "cloud.apk"
+    if not safe_name.lower().endswith(".apk"):
+        safe_name += ".apk"
+    tag = f"amasa-cloud-{int(time.time())}-{secrets.token_hex(4)}"
+    _, raw = _api("POST", f"/repos/{repo}/releases", {
+        "tag_name": tag,
+        "name": f"AMASA Cloud Scan temp ({safe_name})",
+        "body": "Temporary APK for one AMASA cloud scan. "
+                "Auto-deleted after the scan.",
+        "draft": False,
+        "prerelease": True,
+    })
+    release = json.loads(raw)
+    release_id = int(release["id"])
+    try:
+        asset_url = _upload_release_asset(
+            repo, release_id, apk_path, safe_name)
+    except BaseException:
+        delete_temp_apk(release_id, tag)
+        raise
+    return {"release_id": release_id, "tag": tag,
+            "asset_url": asset_url, "apk_name": safe_name}
+
+
+def _upload_release_asset(repo: str, release_id: int, apk_path: Path,
+                          safe_name: str) -> str:
+    """Stream the APK to uploads.github.com (never whole file in RAM)."""
+    token = github_token()
+    size = apk_path.stat().st_size
+    query = urllib.parse.urlencode({"name": safe_name})
+    path = f"/repos/{repo}/releases/{release_id}/assets?{query}"
+    conn = http.client.HTTPSConnection("uploads.github.com", timeout=900)
+    try:
+        conn.putrequest("POST", path)
+        conn.putheader("Authorization", f"Bearer {token}")
+        conn.putheader("Accept", "application/vnd.github+json")
+        conn.putheader("X-GitHub-Api-Version", "2022-11-28")
+        conn.putheader("User-Agent", "AMASA-cloud-scan")
+        conn.putheader("Content-Type",
+                       "application/vnd.android.package-archive")
+        conn.putheader("Content-Length", str(size))
+        conn.endheaders()
+        with open(apk_path, "rb") as handle:
+            while True:
+                chunk = handle.read(1024 * 1024)
+                if not chunk:
+                    break
+                conn.send(chunk)
+        resp = conn.getresponse()
+        body = resp.read()
+    except OSError as exc:
+        raise CloudScanError(
+            f"APK GitHub par upload nahi ho saka: {exc}") from exc
+    finally:
+        conn.close()
+    if resp.status not in (200, 201):
+        detail = body.decode("utf-8", "replace")[:300]
+        raise CloudScanError(
+            _permission_hint(resp.status, "/releases/assets", detail))
+    asset = json.loads(body)
+    url = asset.get("browser_download_url")
+    if not url:
+        raise CloudScanError("GitHub asset URL nahi mila.")
+    return url
+
+
+def delete_temp_apk(release_id: int | None, tag: str | None) -> None:
+    """Best-effort delete of the temporary release + its tag."""
+    repo = github_repo()
+    if release_id:
+        try:
+            _api("DELETE", f"/repos/{repo}/releases/{int(release_id)}")
+        except CloudScanError:
+            pass
+    if tag:
+        try:
+            _api("DELETE",
+                 f"/repos/{repo}/git/refs/tags/"
+                 f"{urllib.parse.quote(tag, safe='')}")
+        except CloudScanError:
+            pass
+
+
+def start_cloud_scan_upload(apk_path: Path, apk_name: str) -> dict:
+    """Drag/drop flow: temp-upload the APK, dispatch, return run info.
+
+    The returned dict carries release_id/tag so the caller can delete
+    the temporary asset after import/failure.
+    """
+    temp = upload_temp_apk(apk_path, apk_name)
+    try:
+        run = start_cloud_scan(temp["asset_url"], temp["apk_name"])
+    except BaseException:
+        delete_temp_apk(temp["release_id"], temp["tag"])
+        raise
+    run.update({"release_id": temp["release_id"], "tag": temp["tag"],
+                "apk_name": temp["apk_name"]})
+    return run

@@ -10,12 +10,14 @@ Tumharay PC ki RAM aur processors bilkul istemal nahi hotay.
 ## Kaise chalta hai
 
 1. Dashboard mein **☁ Cloud Scan (GitHub RAM)** kholo.
-2. APK ka **direct HTTPS link** do — masalan kisi GitHub Release asset
-   ka link, ya koi bhi direct download link.
-3. **GitHub par Scan Start Karo** dabao. Page status poll karta rahega
-   (seconds ke sath).
+2. APK ko **drag & drop** karo (ya Browse / Ctrl+V paste) — link nahi
+   chahiye. Upload progress + speed dikhegi, phir **✓ Upload
+   successfully**.
+3. **☁ Cloud Scan Karo** dabao. APK GitHub par temporary release
+   asset ban kar jayegi, scan chalega, page sirf seconds dikhayega.
 4. Scan complete honay par result (job + 4 PDF reports) khud import
-   hokar dashboard khul jayega.
+   hokar dashboard khul jayega, aur temporary APK copy GitHub se
+   khud delete ho jayegi.
 
 Peeche `.github/workflows/cloud-scan.yml` chalta hai: Java + JADX
 (official release) + Apktool install, APK download (200 MB cap),
@@ -27,7 +29,8 @@ Peeche `.github/workflows/cloud-scan.yml` chalta hai: Java + JADX
 Dashboard ko workflow start karne ke liye GitHub token chahiye:
 
 1. GitHub → Settings → Developer settings → **Fine-grained tokens**
-2. Repository: `sundas120/AMASA`, permission **Actions: Read and write**
+2. Repository: `sundas120/AMASA`, permissions **Actions: Read and write** + **Contents: Read and write**
+   (temporary APK upload ke liye)
 3. PowerShell mein token environment variable mein rakho, phir AMASA chalao:
 
 ```powershell
@@ -40,8 +43,9 @@ variable. Repo badalna ho to `AMASA_GITHUB_REPO=owner/repo` set karo.
 
 ## ⚠ Privacy warning
 
-AMASA repo **public** hai. Cloud scan mein APK ka link aur run log
-har kisi ko nazar aata hai. Sirf test / open-source / intentionally
+AMASA repo **public** hai. Scan ke doran APK ki temporary copy aur
+run log har kisi ko nazar aa sakta hai (scan ke baad copy delete ho
+jati hai). Sirf test / open-source / intentionally
 vulnerable APK cloud par bhejo. Private ya kisi company ki APK
 **local** scan karo.
 

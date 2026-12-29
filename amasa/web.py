@@ -25,7 +25,8 @@ from .apk_scan import (MAX_APK_BYTES, ApkTooLargeError, analyze_apk_file,
                        extraction_plan)
 from .catalog import catalog_metadata, get_catalog
 from .cloud_scan import (CloudScanError, cloud_configured, cloud_scan_status,
-                         github_repo, import_cloud_result, start_cloud_scan)
+                         delete_temp_apk, github_repo, import_cloud_result,
+                         start_cloud_scan, start_cloud_scan_upload)
 from .compare import compare_jobs, validate_compare_id
 from .correlation import correlate, correlation_statistics
 from .demo import DEMO_COMPONENTS, DEMO_JOB_ID, DEMO_PERMISSIONS, DEMO_TREND, build_demo_job
@@ -843,11 +844,75 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             abort(404, description=f"No such comparison: {compare_id}")
         return jsonify(redact_obj(comparison.to_dict()))
 
+    # --- Cloud scan (GitHub RAM, drag/drop) ------------------------------
+    # The APK is staged locally (same dropzone as local scan), uploaded
+    # to GitHub as a temporary release asset, scanned on the runner,
+    # imported back, and the temporary asset is deleted. Pending
+    # run->release mapping lives on disk so cleanup survives restarts.
+    _cloud_pending_path = root / "_cloud_pending.json"
+
+    def _cloud_pending() -> dict:
+        try:
+            return json.loads(
+                _cloud_pending_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def _cloud_pending_save(pending: dict) -> None:
+        try:
+            _cloud_pending_path.parent.mkdir(parents=True, exist_ok=True)
+            _cloud_pending_path.write_text(json.dumps(pending),
+                                           encoding="utf-8")
+        except OSError:
+            logging.exception("cloud pending registry save failed")
+
+    def _cloud_cleanup(run_id: int) -> None:
+        pending = _cloud_pending()
+        entry = pending.pop(str(run_id), None)
+        if entry:
+            _cloud_pending_save(pending)
+            delete_temp_apk(entry.get("release_id"), entry.get("tag"))
+
+    def _cloud_cleanup_stale() -> None:
+        pending = _cloud_pending()
+        cutoff = time.time() - 2 * 3600
+        stale = [rid for rid, e in pending.items()
+                 if float(e.get("created_at", 0)) < cutoff]
+        for rid in stale:
+            entry = pending.pop(rid)
+            delete_temp_apk(entry.get("release_id"), entry.get("tag"))
+        if stale:
+            _cloud_pending_save(pending)
+
     @app.get("/cloud")
     def cloud_page():
+        if cloud_configured():
+            _cloud_cleanup_stale()
         return render_template("cloud.html",
                                configured=cloud_configured(),
                                repo=github_repo())
+
+    @app.post("/api/cloud/start-staged")
+    def api_cloud_start_staged():
+        """Drag/drop flow: staged APK -> GitHub temp asset -> dispatch."""
+        require_token()
+        payload = request.get_json(silent=True) or {}
+        upload_id = str(payload.get("upload_id") or "")
+        if not upload_id:
+            abort(400, description="Pehle APK drop karke upload karo")
+        apk_path, meta = _load_staged(upload_id)
+        try:
+            run = start_cloud_scan_upload(
+                apk_path, meta.get("filename") or "cloud.apk")
+        except CloudScanError as exc:
+            return jsonify(error=str(exc)), 400
+        _delete_staged(upload_id)
+        pending = _cloud_pending()
+        pending[str(run["run_id"])] = {
+            "release_id": run.get("release_id"), "tag": run.get("tag"),
+            "created_at": time.time()}
+        _cloud_pending_save(pending)
+        return jsonify(run), 201
 
     @app.post("/api/cloud/start")
     def api_cloud_start():
@@ -874,8 +939,17 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         try:
             job = import_cloud_result(run_id, store)
         except CloudScanError as exc:
+            _cloud_cleanup(run_id)
             return jsonify(error=str(exc)), 400
+        _cloud_cleanup(run_id)
         return jsonify(job_id=job.job_id, apk_name=job.apk_name), 201
+
+    @app.post("/api/cloud/cleanup/<int:run_id>")
+    def api_cloud_cleanup(run_id: int):
+        """Delete the temporary GitHub asset after a failed run."""
+        require_token()
+        _cloud_cleanup(run_id)
+        return jsonify(cleaned=True)
 
     @app.get("/catalog")
     def catalog_page():

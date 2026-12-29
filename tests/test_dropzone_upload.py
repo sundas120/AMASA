@@ -28,8 +28,8 @@ def test_every_template_file_input_is_inside_a_hidden_dropzone():
                 template.name,
                 tag,
             )
-    # dashboard + empty + compare(v1, v2)
-    assert total_inputs == 4
+    # dashboard + empty + compare(v1, v2) + cloud
+    assert total_inputs == 5
 
 
 def test_dropzone_on_home_dashboard_and_compare(tmp_path):

@@ -133,3 +133,67 @@ def test_cloud_uses_all_processors(monkeypatch):
             os.environ.pop(var, None)
     assert cfg == {"cpus": 4, "jadx_threads": "4", "apktool_jobs": "2",
                    "extraction": "parallel"}
+
+
+def test_cloud_page_drag_drop_no_link(tmp_path, monkeypatch):
+    monkeypatch.delenv("AMASA_GITHUB_TOKEN", raising=False)
+    app = create_app(store_root=tmp_path / "jobs")
+    html = app.test_client().get("/cloud").get_data(as_text=True)
+    assert 'data-mode="cloud"' in html
+    assert "Drop, Upload or Paste APK" in html
+    assert "Cloud Scan Karo" in html
+    assert "apk_url" not in html          # link wala scene khatam
+    assert "Contents: Read and write" in html
+
+
+def test_cloud_start_staged_uploads_and_cleans(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMASA_GITHUB_TOKEN", "test-token")
+    app = create_app(store_root=tmp_path / "jobs")
+    client = app.test_client()
+    stage = client.post("/api/uploads/stage", data={
+        "apk": (io.BytesIO(b"PK\x03\x04fake-apk"), "app.apk")},
+        content_type="multipart/form-data")
+    assert stage.status_code == 201
+    upload_id = stage.get_json()["upload_id"]
+
+    calls = {}
+
+    def fake_start(apk_path, apk_name):
+        calls["name"] = apk_name
+        calls["size"] = apk_path.stat().st_size
+        return {"run_id": 42, "status": "queued", "conclusion": None,
+                "html_url": "https://github.com/x/y/actions/runs/42",
+                "release_id": 7, "tag": "amasa-cloud-test",
+                "apk_name": apk_name}
+
+    monkeypatch.setattr("amasa.web.start_cloud_scan_upload", fake_start)
+    resp = client.post("/api/cloud/start-staged",
+                       json={"upload_id": upload_id})
+    assert resp.status_code == 201
+    assert resp.get_json()["run_id"] == 42
+    assert calls == {"name": "app.apk", "size": 12}
+
+    deleted = {}
+    monkeypatch.setattr(
+        "amasa.web.delete_temp_apk",
+        lambda rid, tag: deleted.update(release_id=rid, tag=tag))
+    job = build_demo_job()
+    monkeypatch.setattr("amasa.web.import_cloud_result",
+                        lambda run_id, store: job)
+    imp = client.post("/api/cloud/import/42")
+    assert imp.status_code == 201
+    assert deleted == {"release_id": 7, "tag": "amasa-cloud-test"}
+
+
+def test_temp_upload_permission_error_clear(monkeypatch, tmp_path):
+    monkeypatch.setenv("AMASA_GITHUB_TOKEN", "test-token")
+
+    def forbidden(method, path, body=None, accept="x"):
+        raise CloudScanError(cloud_scan._permission_hint(
+            403, path, "Resource not accessible"))
+
+    monkeypatch.setattr(cloud_scan, "_api", forbidden)
+    apk = tmp_path / "a.apk"
+    apk.write_bytes(b"PK fake")
+    with pytest.raises(CloudScanError, match="Contents: Read and write"):
+        cloud_scan.upload_temp_apk(apk, "a.apk")

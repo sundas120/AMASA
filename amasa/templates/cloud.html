@@ -15,10 +15,19 @@ a{color:#4a7263;text-decoration:none}
 .warn{background:#fff8ec;border:1px solid #ecd9ae;border-radius:10px;padding:12px 14px;color:#7a5a12}
 .err{background:#fef3f2;border:1px solid #f3c6c0;border-radius:10px;padding:12px 14px;color:#8a2a1e}
 .ok{background:#f2f7f4;border:1px solid #cfddd4;border-radius:10px;padding:12px 14px;color:#2f5c47}
-label{display:block;font-weight:700;margin:14px 0 5px}
-input[type=url],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;margin-top:16px}
 .btn:disabled{opacity:.55;cursor:wait}
+.dropzone{position:relative;border:2px dashed #c4b5e8;border-radius:12px;padding:22px 14px;text-align:center;background:#fbfbff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;outline:none;margin-top:14px}
+.dropzone:hover,.dropzone:focus{border-color:#7c3aed;background:#f5f0ff}
+.dropzone.dragover{border-color:#6d28d9;background:#ede9fe;box-shadow:0 0 0 4px rgba(109,40,217,.15)}
+.dropzone.has-file{border-style:solid;border-color:#5f8f7b;background:#f2f7f4}
+.dropzone.invalid{border-color:#b42318;background:#fef3f2}
+.dz-title{font-size:17px;font-weight:800;color:#10233b}
+.dz-sub{color:#63788f;font-size:12px;margin:4px 0 12px}
+.dz-browse{background:#6d28d9;color:#fff;border:0;border-radius:8px;padding:9px 22px;font-weight:700;cursor:pointer}
+.dz-browse:hover{background:#5b21b6}
+.dz-file{margin-top:10px;font-size:12px;color:#63788f;word-break:break-all}
+.dropzone input[type=file]{display:none!important;position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 code{background:#eef3f8;border-radius:5px;padding:1px 6px;font-size:12.5px}
 #status{margin-top:14px;font-weight:700}
 </style></head><body>
@@ -27,67 +36,33 @@ code{background:#eef3f8;border-radius:5px;padding:1px 6px;font-size:12.5px}
 {% set sidebar_active = "cloud" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <section class="card">
   <h2>☁ Cloud Scan — GitHub ki RAM, tumhara PC free</h2>
-  <p class="mut">APK ka direct HTTPS link do (masalan GitHub Release asset). Scan GitHub Actions
+  <p class="mut">APK yahan <b>drag &amp; drop</b> karo, bas. Scan GitHub Actions
   runner par hoga — <b>4 processors, 16 GB RAM</b>, teenon engines parallel. Tumharay PC ki RAM
-  bilkul istemal nahi hogi. Result (job + 4 PDF reports) wapas yahin dashboard mein import ho jayega.</p>
-  <div class="warn"><b>⚠ Privacy warning:</b> AMASA repo <b>public</b> hai. APK ka link aur run log
-  har kisi ko nazar aayega. Sirf test / open-source / intentionally vulnerable APK bhejo —
-  private ya kisi company ki APK cloud par <b>mat</b> bhejo, wo local scan karo.</div>
+  bilkul istemal nahi hogi. Result (job + 4 PDF reports) wapas yahin dashboard mein import ho jayega,
+  aur GitHub par rakhi temporary APK copy scan ke baad khud delete ho jayegi.</p>
+  <div class="warn"><b>⚠ Privacy warning:</b> AMASA repo <b>public</b> hai. Scan ke doran APK ki
+  temporary copy aur run log har kisi ko nazar aa sakta hai. Sirf test / open-source /
+  intentionally vulnerable APK bhejo — private ya kisi company ki APK cloud par <b>mat</b> bhejo,
+  wo local scan karo.</div>
   {% if not configured %}
   <div class="err" style="margin-top:12px"><b>Setup baqi hai:</b> <code>AMASA_GITHUB_TOKEN</code> set nahi hai.
   GitHub → Settings → Developer settings → Fine-grained tokens → repo <code>{{ repo }}</code>,
-  permission <b>Actions: Read and write</b>. Phir PowerShell mein:
+  permissions <b>Actions: Read and write</b> + <b>Contents: Read and write</b>
+  (temporary APK upload ke liye). Phir PowerShell mein:
   <br><code>$env:AMASA_GITHUB_TOKEN="github_pat_..."</code> set karke <code>python app.py</code> chalao.
   Token kabhi code ya chat mein mat likho.</div>
   {% endif %}
-  <form id="cloud-form">
-    <label for="apk_url">APK direct link (https://…)</label>
-    <input type="url" id="apk_url" required placeholder="https://github.com/.../releases/download/.../app.apk">
-    <label for="apk_name">APK name (report mein dikhega)</label>
-    <input type="text" id="apk_name" placeholder="app.apk">
-    <button class="btn" id="start" type="submit" {% if not configured %}disabled{% endif %}>☁ GitHub par Scan Start Karo</button>
-  </form>
-  <div id="status"></div>
+  <div class="staged-upload" data-staged-upload data-mode="cloud">
+    <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
+      <input id="cloud-apk-file" type="file" name="apk" accept=".apk">
+      <div class="dz-title">Drop, Upload or Paste APK</div>
+      <div class="dz-sub">Supported format: APK · max 200 MB · drag &amp; drop, browse, ya Ctrl+V paste karein</div>
+      <button class="dz-browse" type="button">⬆ Browse</button>
+      <div class="dz-file" aria-live="polite">No file selected</div>
+    </div>
+    <div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div><button class="btn scan-btn" type="button" hidden {% if not configured %}disabled{% endif %}>☁ Cloud Scan Karo</button><div class="scan-status" hidden aria-live="polite"></div>
+  </div>
 </section>
 </main></div>
-<script>
-const form=document.getElementById('cloud-form'),statusEl=document.getElementById('status'),btn=document.getElementById('start');
-let timer=null,started=0;
-function show(html,cls){statusEl.className=cls||'';statusEl.innerHTML=html;}
-form.addEventListener('submit',async e=>{
-  e.preventDefault();btn.disabled=true;started=Date.now();
-  show('GitHub ko bhej raha hun…');
-  try{
-    const r=await fetch('/api/cloud/start',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({apk_url:document.getElementById('apk_url').value,
-                           apk_name:document.getElementById('apk_name').value})});
-    const d=await r.json();
-    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-    show('☁ Scan GitHub par chal raha hai… <span id="secs">0s</span> '+
-         '(<a href="'+d.html_url+'" target="_blank" rel="noopener">run dekho</a>)');
-    timer=setInterval(()=>poll(d.run_id),5000);poll(d.run_id);
-  }catch(err){show('❌ '+err.message,'err');btn.disabled=false;}
-});
-async function poll(runId){
-  const secs=document.getElementById('secs');
-  if(secs)secs.textContent=Math.round((Date.now()-started)/1000)+'s';
-  try{
-    const r=await fetch('/api/cloud/status/'+runId);const d=await r.json();
-    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-    if(d.status!=='completed')return;
-    clearInterval(timer);
-    if(d.conclusion!=='success'){
-      show('❌ Cloud scan fail ho gaya ('+d.conclusion+'). <a href="'+d.html_url+
-           '" target="_blank" rel="noopener">GitHub log dekho</a>','err');
-      btn.disabled=false;return;
-    }
-    show('✓ Scan complete — result import kar raha hun…');
-    const ir=await fetch('/api/cloud/import/'+runId,{method:'POST'});
-    const id=await ir.json();
-    if(!ir.ok)throw new Error(id.error||('HTTP '+ir.status));
-    show('✓ Result aa gaya! Dashboard khul raha hai…','ok');
-    location.href='/jobs/'+id.job_id;
-  }catch(err){/* transient poll error: keep polling */}
-}
-</script>
+{% include "_staged_upload.html" %}
 </body></html>
