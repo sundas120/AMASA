@@ -19,22 +19,46 @@ def test_local_default_is_parallel_even_on_small_ram():
     plan = extraction_plan(available_bytes=1 * GB, total_bytes=2 * GB,
                            cpu_count=4, environ={})
     assert plan["mode"] == "parallel"
-    assert plan["heap_mb"] == {"jadx": 512, "apktool": 256}
+    # Available-based three-engine split: 1024 avail - 256 reserve
+    # = 768 budget -> JADX 384 / Apktool 192->256 floor / Andro 256.
+    assert plan["memory_budget_mb"] == {"jadx": 448, "apktool": 256,
+                                        "androguard": 256}
+    assert plan["ram_warning"] and "1024 MB available" in plan["ram_warning"]
 
 
-def test_heap_scales_with_machine_ram():
-    # 40% of total RAM for both JVMs, split 2:1, capped at 8 GB total.
-    cases = {4: {"jadx": 1088, "apktool": 512},
-             8: {"jadx": 2176, "apktool": 1088},
-             16: {"jadx": 4352, "apktool": 2176},
-             32: {"jadx": 5440, "apktool": 2688}}
-    for total_gb, expected in cases.items():
-        plan = extraction_plan(available_bytes=total_gb * GB // 2,
-                               total_bytes=total_gb * GB,
+def test_heap_scales_with_available_ram_not_total():
+    # Owner case 2026-12-29: 8 GB PC, other processes holding RAM,
+    # only 1907 MB available -> heaps must fit available, not total.
+    busy = extraction_plan(available_bytes=1907 * 1024 * 1024,
+                           total_bytes=8 * GB, cpu_count=4, environ={})
+    assert busy["mode"] == "parallel"  # still parallel, reduced heap
+    assert busy["memory_budget_mb"] == {"jadx": 768, "apktool": 384, "androguard": 384}
+    assert sum(busy["memory_budget_mb"].values()) < 1907
+    assert busy["available_ram_mb"] == 1907
+    assert busy["total_ram_mb"] == 8192
+    assert busy["jadx_threads"] == 2
+    assert "1907 MB available" in busy["ram_warning"]
+    assert "close Chrome" in busy["ram_warning"]
+    # Available -> heap (budget = available - reserve, split 2:1,
+    # cap 8 GB): 4/8/32 GB available scenarios.
+    cases = {4: ({"jadx": 1728, "apktool": 832, "androguard": 832}, 3),
+             8: ({"jadx": 3712, "apktool": 1856, "androguard": 1856}, 3),
+             32: ({"jadx": 5440, "apktool": 2688, "androguard": 2048}, 3)}
+    for avail_gb, (expected, threads) in cases.items():
+        plan = extraction_plan(available_bytes=avail_gb * GB,
+                               total_bytes=avail_gb * GB,
                                cpu_count=4, environ={})
-        assert plan["mode"] == "parallel", total_gb
-        assert plan["heap_mb"] == expected, total_gb
-        assert plan["total_ram_mb"] == total_gb * 1024
+        assert plan["mode"] == "parallel", avail_gb
+        assert plan["memory_budget_mb"] == expected, avail_gb
+        assert plan["jadx_threads"] == threads, avail_gb
+        assert plan["ram_warning"] is None, avail_gb
+    # Same total, less available -> smaller heap (the whole point).
+    free = extraction_plan(available_bytes=8 * GB, total_bytes=8 * GB,
+                           cpu_count=4, environ={})
+    assert busy["memory_budget_mb"]["jadx"] < free["memory_budget_mb"]["jadx"]
+    # Androguard caps scale with its budget share.
+    assert busy["androguard_caps"]["max_strings"] == 96000
+    assert free["androguard_caps"]["max_strings"] == 250000
 
 
 def test_heap_env_overrides_win():
@@ -57,7 +81,7 @@ def test_railway_auto_is_sequential_but_override_wins():
     seq = extraction_plan(available_bytes=16 * GB, cpu_count=8,
                           environ={"AMASA_EXTRACTION": "sequential"})
     assert seq["mode"] == "sequential"
-    assert seq["heap_mb"]["jadx"] == 4096  # one JVM, capped 4 GB
+    assert seq["memory_budget_mb"]["jadx"] == 5440  # capped share
 
 
 def _fake_engine_factory(record):
@@ -111,3 +135,5 @@ def test_healthz_and_dashboard_show_mode(tmp_path, monkeypatch):
     page = client.get("/jobs/demo-synthetic-001")
     assert b"Extraction:" in page.data
     assert b"parallel" in page.data
+    assert b"ram-warning" in page.data  # before-scan warning hook
+    assert health["extraction_detail"]["sizing_basis"] == "available_ram"

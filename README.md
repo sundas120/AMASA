@@ -95,11 +95,19 @@ terminal: `python scripts/scan_apk.py /path/to/app.apk`.
 
 **Extraction runs JADX + Apktool in parallel by default** on your PC
 (built-in ZIP/DEX strings + Androguard metadata first, then both JVM
-engines together, then rule scanning), so scans finish faster. JVM heap
-caps are sized from your available RAM. Every APK runs parallel locally regardless of its size. Heap caps scale
-with total system RAM: both JVMs together get 40% of RAM (split
-JADX:Apktool 2:1, capped at 8 GB) — about 1.1+0.5 GB on a 4 GB PC,
-2.2+1.1 GB on 8 GB, up to 5.4+2.7 GB on 32 GB. Override with
+engines together, then rule scanning), so scans finish faster. Every APK
+runs parallel locally regardless of its size. JVM heap caps and JADX
+threads are sized from **available** RAM (not total), because other
+processes on your PC are also using RAM. The budget is split across
+all three engines — JADX 50% / Apktool 25% / Androguard 25% of
+available-minus-reserve, each capped — about 768+384+384 MB when only
+~1.9 GB is available on a busy 8 GB PC, 1728+832+832 MB with 4 GB
+available, up to 5440+2688+2048 MB with 32 GB available. Androguard's
+share becomes hard caps (DEX string count, text-asset bytes, metadata
+subprocess timeout/memory limit).
+If available RAM is low (<2.5 GB) the upload zone and dashboard warn
+with the exact available MB and suggest closing heavy apps, while
+parallel extraction still runs with the reduced heap. Override with
 `AMASA_JADX_HEAP_MB` / `AMASA_APKTOOL_HEAP_MB`; if your PC
 struggles, set `AMASA_EXTRACTION=sequential` to run one engine at a time
 (`AMASA_EXTRACTION=parallel` forces parallel, `auto` is the default).

@@ -265,13 +265,20 @@ def extraction_plan(requested: str | None = None,
     available = (available_memory_bytes() if available_bytes is None
                  else available_bytes)
     total = total_memory_bytes() if total_bytes is None else total_bytes
-    # Heap sizing follows total system RAM (4 GB laptop to 32 GB
-    # workstation alike) so every APK gets parallel treatment regardless
-    # of APK size. Available RAM is reported but does not shrink heaps
-    # just because other apps are open.
-    sizing = max(total or 0, available or 0) or None
+    # Heap sizing follows AVAILABLE RAM, not total (owner correction
+    # 2026-12-29: "mera pc ma aur bhi process hain wo bhi ram la raha
+    # to usi hissab sa manage kar na"). On an 8 GB PC with Chrome etc.
+    # open only ~1907 MB was available, but heaps sized from total
+    # (2176+1088 MB) exceeded it, both JVMs paged, and both timed out
+    # at 240s. Parallel still runs for every APK; the heaps and JADX
+    # threads shrink to fit what is actually free right now.
     cpus = cpu_count or os.cpu_count() or 1
     avail_mb = round(available / 1048576) if available else None
+    total_mb_known = round(total / 1048576) if total else None
+    # If available is unknown, assume half of total is free; if both
+    # are unknown assume a modest 4 GB machine half free.
+    sizing_mb = avail_mb or (total_mb_known // 2 if total_mb_known
+                             else 2048)
     on_railway = any(k.startswith("RAILWAY_") for k in env)
     if req == "parallel":
         mode, reason = "parallel", "AMASA_EXTRACTION=parallel"
@@ -295,31 +302,84 @@ def extraction_plan(requested: str | None = None,
         except ValueError:
             return None
 
-    total_mb = (sizing / 1048576) if sizing else 4096
-    if mode == "parallel":
-        # Budget 40% of total RAM for both JVMs together (min 768 MB,
-        # max 8 GB), split JADX:Apktool = 2:1. Examples: 4 GB PC ->
-        # ~1088+544 MB, 8 GB -> ~2176+1088 MB, 32 GB -> capped
-        # ~5440+2688 MB. The rest stays for OS, Python and Androguard.
-        budget_mb = min(8192, max(768, total_mb * 0.40))
-        heap = {"jadx": _round64(budget_mb * 2 / 3),
-                "apktool": _round64(budget_mb / 3)}
-        jadx_threads = max(1, min(4, cpus - 1))
+    # Reserve a slice of the available RAM for the OS and other
+    # processes' fluctuations: 15% of available, clamped 256-768 MB.
+    # What remains is split across ALL THREE engines (owner
+    # correction 2026-12-29: "dono nahi teenon") -- JADX JVM,
+    # Apktool JVM and the Androguard Python process.
+    reserve_mb = int(min(768, max(256, sizing_mb * 0.15)))
+    # JADX threads scale with available RAM as well as CPUs: more
+    # threads than the heap can feed just thrash on a busy PC.
+    if sizing_mb < 1536:
+        ram_threads = 1
+    elif sizing_mb < 3072:
+        ram_threads = 2
+    elif sizing_mb < 6144:
+        ram_threads = 3
     else:
-        # One JVM at a time can use up to half the RAM (capped 4 GB).
-        budget_mb = min(4096, max(512, total_mb * 0.50))
-        heap = {"jadx": _round64(budget_mb),
-                "apktool": _round64(budget_mb / 2)}
-        jadx_threads = max(1, min(4, cpus))
+        ram_threads = 4
+    # Three-engine split of available-minus-reserve:
+    # JADX 50% / Apktool 25% / Androguard 25%, per-engine caps.
+    # Examples (available -> JADX+Apktool+Androguard):
+    # 1907 MB -> 768+384+384, 4 GB -> 1728+832+832,
+    # 8 GB -> 3712+1792+1792, 32 GB -> capped 5440+2688+2048.
+    budget_mb = max(896, sizing_mb - reserve_mb)
+    memory_budget = {
+        "jadx": min(5440, _round64(budget_mb * 0.50)),
+        "apktool": min(2688, _round64(budget_mb * 0.25)),
+        "androguard": min(2048, _round64(budget_mb * 0.25)),
+    }
+    if mode == "parallel":
+        jadx_threads = max(1, min(4, cpus - 1, ram_threads))
+    else:
+        jadx_threads = max(1, min(4, cpus, ram_threads + 1))
     # Explicit per-engine overrides win over the RAM formula.
     for engine, var in (("jadx", "AMASA_JADX_HEAP_MB"),
-                        ("apktool", "AMASA_APKTOOL_HEAP_MB")):
+                        ("apktool", "AMASA_APKTOOL_HEAP_MB"),
+                        ("androguard", "AMASA_ANDROGUARD_BUDGET_MB")):
         override = _env_heap(var)
         if override:
-            heap[engine] = override
+            memory_budget[engine] = override
+    heap = {"jadx": memory_budget["jadx"],
+            "apktool": memory_budget["apktool"]}
+    # Androguard runs in-process Python, so its budget becomes hard
+    # caps on what it may hold: DEX string count, text-asset bytes,
+    # and a subprocess metadata step with timeout (memory freed
+    # before the JVMs start).
+    andro_mb = memory_budget["androguard"]
+    androguard_caps = {
+        "max_strings": int(min(250_000, max(25_000, andro_mb * 250))),
+        "text_bytes_cap": int(min(32 * 1024 * 1024,
+                                  max(4 * 1024 * 1024,
+                                      andro_mb * 1024 * 1024 // 16))),
+        "metadata_timeout_seconds": int(min(120, max(30, andro_mb // 8))),
+    }
+    # Low available RAM warning (shown before scan + on dashboard):
+    # exact numbers, close-apps suggestion, but parallel still runs
+    # with the reduced heap -- owner insisted parallel for every APK.
+    ram_warning = None
+    if avail_mb is not None and avail_mb < 2560:
+        total_txt = (f" of {total_mb_known} MB total"
+                     if total_mb_known else "")
+        ram_warning = (
+            f"Low available RAM: {avail_mb} MB available{total_txt}. "
+            "Other processes are using RAM — close Chrome/heavy apps "
+            "for a faster scan. "
+            f"{mode.capitalize()} extraction will still run with "
+            f"reduced budgets for all three engines (JADX "
+            f"{memory_budget['jadx']} MB + Apktool "
+            f"{memory_budget['apktool']} MB + Androguard "
+            f"{memory_budget['androguard']} MB, "
+            f"{jadx_threads} JADX thread(s)).")
     return {"mode": mode, "requested": req, "reason": reason,
             "available_ram_mb": avail_mb,
-            "total_ram_mb": round(total / 1048576) if total else None,
+            "total_ram_mb": total_mb_known,
+            "sizing_basis": "available_ram",
+            "reserve_mb": reserve_mb,
+            "heap_budget_mb": int(budget_mb),
+            "memory_budget_mb": memory_budget,
+            "androguard_caps": androguard_caps,
+            "ram_warning": ram_warning,
             "cpu_count": cpus,
             "heap_mb": heap, "jadx_threads": jadx_threads}
 
@@ -467,10 +527,8 @@ def parse_binary_manifest(data: bytes) -> dict:
         return {}
 
 
-def _androguard_metadata(apk_path: Path) -> dict:
+def _androguard_metadata_inprocess(apk_path: Path) -> dict:
     """Package/permissions via Androguard when installed; else {}."""
-    # Androguard logs every AXML chunk at DEBUG; silence it so server
-    # logs stay readable (and scan time is not spent formatting logs).
     logging.getLogger("androguard").setLevel(logging.WARNING)
     try:
         from loguru import logger as _loguru_logger
@@ -483,9 +541,6 @@ def _androguard_metadata(apk_path: Path) -> dict:
     except Exception:
         return {}
     try:
-        # Read the uploaded temp file in place. Copying the whole APK
-        # into a second NamedTemporaryFile doubled memory/disk use and
-        # delete=True temp files cannot be reopened by path on Windows.
         apk = APK(str(apk_path))
         return {"package": apk.get_package() or "",
                 "permissions": sorted(apk.get_permissions() or []),
@@ -497,6 +552,44 @@ def _androguard_metadata(apk_path: Path) -> dict:
                 "providers": len(apk.get_providers() or []),
                 "androguard_version": getattr(
                     androguard, "__version__", "installed")}
+    except Exception:
+        return {}
+
+
+def _androguard_metadata(apk_path: Path, budget_mb: int = 512,
+                         timeout_seconds: int = 60) -> dict:
+    """Androguard metadata in a capped subprocess.
+
+    Androguard is the third engine and gets its own share of the
+    available-RAM budget. Running it in a subprocess means its memory
+    is fully freed before the JADX/Apktool JVMs start, a timeout
+    bounds it, and on POSIX an RLIMIT_AS cap enforces the budget.
+    Failure returns {} -- the built-in manifest parser still runs,
+    so metadata loss never fakes a result.
+    """
+    if os.environ.get("AMASA_ANDROGUARD_INPROCESS") == "1":
+        return _androguard_metadata_inprocess(apk_path)
+    import json as _json
+    import subprocess
+    import sys
+    code = (
+        "import json,sys;"
+        "budget=int(sys.argv[2])*1024*1024;"
+        "\ntry:\n import resource;"
+        "resource.setrlimit(resource.RLIMIT_AS,(budget,budget))"
+        "\nexcept Exception: pass\n"
+        "from pathlib import Path;"
+        "from amasa.apk_scan import _androguard_metadata_inprocess;"
+        "print(json.dumps(_androguard_metadata_inprocess(Path(sys.argv[1]))))"
+    )
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-c", code, str(apk_path), str(budget_mb)],
+            capture_output=True, text=True, timeout=timeout_seconds)
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return {}
+        meta = _json.loads(proc.stdout.strip().splitlines()[-1])
+        return meta if isinstance(meta, dict) else {}
     except Exception:
         return {}
 
@@ -565,6 +658,11 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
     safe_name = safe_apk_filename(apk_name)
 
     scan_started = time.monotonic()
+    # RAM plan first: all three engines (JADX/Apktool JVMs +
+    # Androguard Python) share the available-RAM budget, and the
+    # Androguard caps below bound what this process may hold.
+    plan = extraction_plan()
+    andro_caps = plan["androguard_caps"]
     # Bounded scan: a large APK must finish with an honest partial
     # result, never hang indefinite (759s scan lost to cleanup).
     total_budget = float(os.environ.get("AMASA_SCAN_TIMEOUT", "600"))
@@ -598,7 +696,7 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                                ("assets/", "res/", "META-INF/"))
                            and info.file_size <= 1024 * 1024
                            and text_files < 1000
-                           and text_bytes < 32 * 1024 * 1024)
+                           and text_bytes < andro_caps["text_bytes_cap"])
                 if not (is_core or is_text):
                     continue  # never read images/native libs into RAM
                 try:
@@ -606,7 +704,7 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                 except Exception:
                     continue
                 if is_core:
-                    strings = extract_strings(data)
+                    strings = extract_strings(data, andro_caps["max_strings"])
                     if base == "AndroidManifest.xml":
                         manifest_strings = strings
                         manifest_bytes = data
@@ -621,11 +719,11 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                     # Binary XML under res/ yields garbage as text; its
                     # strings are still useful, so keep extracted strings.
                     if "\x00" in text[:200]:
-                        text = _strings_document(extract_strings(data))
+                        text = _strings_document(extract_strings(data, andro_caps["max_strings"]))
                     out = strings_dir / (name.replace("/", "__") + ".txt")
                     out.write_text(text, encoding="utf-8")
 
-        meta = _androguard_metadata(apk_path)
+        meta = _androguard_metadata(apk_path, plan["memory_budget_mb"]["androguard"], andro_caps["metadata_timeout_seconds"])
         axml = parse_binary_manifest(manifest_bytes)
         permissions = meta.get("permissions") or axml.get("permissions") \
             or sorted(set(_PERMISSION.findall(" ".join(manifest_strings))))
@@ -646,7 +744,6 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
 
         results, coverage, versions, durations, raw = [], {}, {}, {}, {}
         # Parallel JADX+Apktool by default locally; Railway sequential.
-        plan = extraction_plan()
         # Per-engine cap, further bounded by the total scan budget
         # minus a reserve for rule scanning, so the whole scan ends
         # with a partial result instead of hanging.
