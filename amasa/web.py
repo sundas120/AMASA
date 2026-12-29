@@ -58,8 +58,13 @@ def _unlink_quietly(path) -> None:
         logging.warning("temp file left behind: %s", path)
 
 
+_PERMISSION_RISK_ORDER = {"CRITICAL": 0, "HIGH": 1, "LOW": 2, "INFO": 3}
+PERMISSIONS_TOP_N = 10
+
+
 def _permission_risk(permission: str) -> dict:
     """Dashboard row for one real declared permission (display only)."""
+    permission = str(permission).strip()
     name = permission.rsplit(".", 1)[-1]
     if name in _DANGEROUS_PERMISSIONS:
         risk, level = "CRITICAL", 95
@@ -69,7 +74,105 @@ def _permission_risk(permission: str) -> dict:
         risk, level = "LOW", 25
     else:  # app-defined permission
         risk, level = "INFO", 10
-    return {"name": name, "risk": risk, "level": level}
+    return {"name": name, "full_name": permission,
+            "risk": risk, "level": level}
+
+
+def _permission_rows(raw_permissions) -> list[dict]:
+    """Deduped, severity-sorted permission rows for the dashboard.
+
+    A large app (GB WhatsApp, 2026-12-29) declares 100+ permissions and
+    the same short name arrives from several packages (READ,
+    READ_SETTINGS, ...), which made the card pages long with apparent
+    duplicates. Dedupe by the displayed short name, keeping the highest
+    risk row, then sort CRITICAL first so the top-N slice is the part
+    an analyst actually needs.
+    """
+    by_name: dict[str, dict] = {}
+    for item in raw_permissions or []:
+        if isinstance(item, dict):  # demo rows are already shaped
+            name = str(item.get("name") or "").strip()
+            if not name:
+                continue
+            row = {"name": name,
+                   "full_name": str(item.get("full_name") or name),
+                   "risk": item.get("risk") or "INFO",
+                   "level": item.get("level") or 10}
+        else:
+            if not str(item).strip():
+                continue
+            row = _permission_risk(str(item))
+        existing = by_name.get(row["name"])
+        if existing is None or (
+                _PERMISSION_RISK_ORDER.get(row["risk"], 9)
+                < _PERMISSION_RISK_ORDER.get(existing["risk"], 9)):
+            by_name[row["name"]] = row
+    return sorted(by_name.values(),
+                  key=lambda r: (_PERMISSION_RISK_ORDER.get(r["risk"], 9),
+                                 r["name"]))
+
+
+def _engine_notices(job: Job, stats: dict) -> list[dict]:
+    """Plain-language partial/timeout explanation per engine.
+
+    "Apktool 11/58, 47 not eval." on its own reads like a broken tool.
+    Say what happened: how many rules were evaluated, that
+    NOT_EVALUATED means "could not check" (never "safe"), and why --
+    timeout vs partial artifacts -- when the scan recorded it.
+    """
+    extraction = job.raw_outputs.get("extraction") or {}
+    statuses = extraction.get("engine_status") or {}
+    timeout_s = extraction.get("engine_timeout_seconds")
+    notices = []
+    for engine in ENGINES:
+        v = stats["per_engine"][engine]
+        status = str(statuses.get(engine) or "")
+        cov = (job.artifact_coverage or {}).get(engine) or {}
+        detail = ""
+        raw = job.raw_outputs.get(engine)
+        if isinstance(raw, dict):
+            detail = str(raw.get("detail") or "")
+        if cov.get("truncation_warning"):
+            detail = str(cov["truncation_warning"])
+        timed_out = (status == "timeout_partial" or cov.get("engine_timed_out")
+                     or cov.get("timed_out"))
+        partial = (timed_out or status == "completed_partial"
+                   or v["not_evaluated"] > 0 or v["engine_error"] > 0)
+        if not partial:
+            continue
+        label = ENGINE_LABELS[engine]
+        done, total = v["evaluated_completed"], v["applicable_rules"]
+        if done == 0:
+            headline = f"{label} could not run — 0/{total} rules evaluated"
+            reason = detail or "Engine unavailable on this machine."
+        elif timed_out:
+            headline = (f"{label} partial (timeout) — {done}/{total} "
+                        "rules evaluated")
+            limit = f" ({timeout_s}s limit)" if timeout_s else ""
+            reason = (f"{label} did not finish extracting this APK "
+                      f"within the time limit{limit}, so only the "
+                      "artifacts produced so far were scanned. "
+                      + (detail if detail and "timed out" not in detail.lower()
+                         else ""))
+        else:
+            headline = f"{label} partial — {done}/{total} rules evaluated"
+            reason = (detail or
+                      f"{label} artifacts were incomplete for this APK, "
+                      "so some rules had nothing to check against.")
+        if v["not_evaluated"]:
+            reason += (f" {v['not_evaluated']} rule(s) are "
+                       "NOT_EVALUATED: they could not be checked — "
+                       "that is not NOT_FOUND and does not mean safe.")
+        if v["engine_error"]:
+            reason += f" {v['engine_error']} rule(s) hit an engine error."
+        notices.append({"engine": engine, "label": label,
+                        "status": status or ("timeout_partial" if timed_out
+                                             else "partial"),
+                        "headline": headline, "reason": reason.strip(),
+                        "evaluated_completed": done,
+                        "applicable_rules": total,
+                        "not_evaluated": v["not_evaluated"]})
+    return notices
 
 
 _SEVERITY_WEIGHT = {"CRITICAL": 8, "HIGH": 4, "MEDIUM": 2, "LOW": 1, "INFO": 0}
@@ -132,13 +235,25 @@ def dashboard_context(job: Job) -> dict:
     # at scan time; older jobs without them show an honest empty state.
     if job.synthetic:
         components: dict | None = DEMO_COMPONENTS
-        permissions = DEMO_PERMISSIONS
+        raw_permissions = DEMO_PERMISSIONS
     else:
         raw_components = job.raw_outputs.get("components")
         components = raw_components if isinstance(raw_components, dict) \
             and raw_components else None
-        permissions = [_permission_risk(p) for p in
-                       job.raw_outputs.get("permissions") or []]
+        raw_permissions = job.raw_outputs.get("permissions") or []
+    permissions = _permission_rows(raw_permissions)
+    permission_counts = Counter(p["risk"] for p in permissions)
+    permission_summary = {
+        "total": len(permissions),
+        "declared": len(raw_permissions or []),
+        "duplicates_removed": max(0, len(raw_permissions or [])
+                                  - len(permissions)),
+        "critical": permission_counts.get("CRITICAL", 0),
+        "high": permission_counts.get("HIGH", 0),
+        "low": permission_counts.get("LOW", 0),
+        "info": permission_counts.get("INFO", 0),
+        "showing": min(PERMISSIONS_TOP_N, len(permissions)),
+    }
     donut_source = components or {}
     total_components = sum(donut_source.values()) or 1
     donut_parts, acc, colors = [], 0.0, ["#33566e", "#7fa3a1", "#b7c3cf", "#4a5a6a"]
@@ -171,6 +286,10 @@ def dashboard_context(job: Job) -> dict:
         "masvs": masvs, "findings": findings, "trend": trend,
         "trend_points": trend_points, "components": components,
         "permissions": permissions,
+        "permissions_top": permissions[:PERMISSIONS_TOP_N],
+        "permissions_rest": permissions[PERMISSIONS_TOP_N:],
+        "permission_summary": permission_summary,
+        "engine_notices": _engine_notices(job, stats),
         "donut_gradient": ", ".join(donut_parts),
         "catalog_total": len(catalog),
         "report_files": REPORT_FILES,

@@ -102,15 +102,15 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       </div></div>
     <div class="card"><div class="mut">Automated Analysis Pipeline · {{catalog_total}} SHARED RULES × 3 ENGINES</div>
       <div class="pipeline">
-        <div class="step{% if stats.per_engine.jadx.evaluated_completed == 0 %} pending{% endif %}">JADX<br>{% if stats.per_engine.jadx.evaluated_completed == 0 %}NOT EVALUATED{% else %}Decompile{% endif %}</div><div class="step{% if stats.per_engine.apktool.evaluated_completed == 0 %} pending{% endif %}">Apktool<br>{% if stats.per_engine.apktool.evaluated_completed == 0 %}NOT EVALUATED{% else %}Manifest/Smali{% endif %}</div>
-        <div class="step{% if stats.per_engine.androguard.evaluated_completed == 0 %} pending{% endif %}">Androguard<br>{% if stats.per_engine.androguard.evaluated_completed == 0 %}NOT EVALUATED{% else %}DEX Analysis{% endif %}</div><div class="step">Normalization<br>Shared Catalog</div>
+        <div class="step{% if stats.per_engine.jadx.evaluated_completed == 0 %} pending{% endif %}">JADX<br>{% if stats.per_engine.jadx.evaluated_completed == 0 %}NOT EVALUATED{% elif stats.per_engine.jadx.not_evaluated %}Partial {{stats.per_engine.jadx.evaluated_completed}}/{{stats.per_engine.jadx.applicable_rules}}{% else %}Decompile{% endif %}</div><div class="step{% if stats.per_engine.apktool.evaluated_completed == 0 %} pending{% endif %}">Apktool<br>{% if stats.per_engine.apktool.evaluated_completed == 0 %}NOT EVALUATED{% elif stats.per_engine.apktool.not_evaluated %}Partial {{stats.per_engine.apktool.evaluated_completed}}/{{stats.per_engine.apktool.applicable_rules}}{% else %}Manifest/Smali{% endif %}</div>
+        <div class="step{% if stats.per_engine.androguard.evaluated_completed == 0 %} pending{% endif %}">Androguard<br>{% if stats.per_engine.androguard.evaluated_completed == 0 %}NOT EVALUATED{% elif stats.per_engine.androguard.not_evaluated %}Partial {{stats.per_engine.androguard.evaluated_completed}}/{{stats.per_engine.androguard.applicable_rules}}{% else %}DEX Analysis{% endif %}</div><div class="step">Normalization<br>Shared Catalog</div>
         <div class="step">Risk Engine<br>EPSS·SSVC·CVSS</div><div class="step">Correlation<br>Agreement Stats</div>
       </div>
       <div class="engine-cards">
         {% for key,label in [('jadx','JADX'),('apktool','APKTOOL'),('androguard','ANDROGUARD')] %}
         {% set v = stats.per_engine[key] %}
         <div class="engine-card"><b>{{label}}</b><span class="cov">{{v.evaluated_completed}} / {{v.applicable_rules}}</span>
-          <div class="mut">{{v.found}} findings · {{v.not_evaluated}} not evaluated · {{v.engine_error}} errors</div>
+          <div class="mut">{{v.found}} findings · {{v.not_evaluated}} not evaluated · {{v.engine_error}} errors</div>{% if v.not_evaluated %}<div class="mut" style="color:#93370d;font-weight:700">Partial — {{v.not_evaluated}} rule(s) NOT_EVALUATED (could not check, not safe)</div>{% endif %}
           <div class="bar" style="margin-top:8px"><i style="width:{{(100*v.evaluated_completed/v.applicable_rules)|round(1) if v.applicable_rules else 0}}%;background:#5f8f7b"></i></div>
         </div>{% endfor %}
       </div>
@@ -145,6 +145,11 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
   {% if truncation_warnings %}<section class="row" style="grid-template-columns:1fr">
     <div class="card" style="border-left:4px solid #b7791f"><b>⚠ Scan truncated</b>
     {% for w in truncation_warnings %}<div class="mut">{{w}}</div>{% endfor %}</div>
+  </section>{% endif %}
+  {% if engine_notices %}<section class="row" style="grid-template-columns:1fr">
+    <div class="card" data-engine-notices style="border-left:4px solid #b7791f"><b>⚠ Partial engine result — kuch rules check nahi ho sakay</b>
+    {% for n in engine_notices %}<div class="mut" style="margin-top:6px"><b>{{n.headline}}.</b> {{n.reason}}</div>{% endfor %}
+    <div class="mut" style="margin-top:6px">Bari APK par ye aam hai. Poora result chahiye to dobara scan karein — zyada RAM/time par engine poora extract kar sakta hai.</div></div>
   </section>{% endif %}
   <section class="row r-mid">
     <div class="card gauge">
@@ -204,17 +209,28 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
         </div>
         {% else %}<div class="mut">Component counts not recorded for this job — re-upload the APK to extract them from AndroidManifest.xml.</div><div></div>{% endif %}
         <div><div class="mut" style="color:#ff8b96;font-weight:700">Declared Permissions Risk</div>
-          {% for p in permissions %}<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
+          {% if permission_summary.total %}
+          <div class="mut" data-permission-summary>{{permission_summary.total}} unique permissions · {{permission_summary.critical}} Critical · {{permission_summary.high}} High · {{permission_summary.low}} Low · {{permission_summary.info}} Info{% if permission_summary.duplicates_removed %} · {{permission_summary.duplicates_removed}} duplicate(s) removed{% endif %}{% if permissions_rest %} · showing top {{permission_summary.showing}}{% endif %}</div>
+          {% for p in permissions_top %}<div style="margin:9px 0" data-permission-row><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all" title="{{p.full_name}}">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
           <div class="bar"><i style="width:{{p.level}}%"></i></div></div>
-          {% else %}<p class="mut">No declared permissions recorded for this job.</p>{% endfor %}
+          {% endfor %}
+          {% if permissions_rest %}<details data-permissions-all>
+            <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--grn2)">Show all {{permission_summary.total}} permissions</summary>
+            <div style="max-height:320px;overflow-y:auto;padding-right:4px">
+            {% for p in permissions_rest %}<div style="margin:9px 0" data-permission-row><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all" title="{{p.full_name}}">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
+            <div class="bar"><i style="width:{{p.level}}%"></i></div></div>
+            {% endfor %}
+            </div>
+          </details>{% endif %}
+          {% else %}<p class="mut">No declared permissions recorded for this job.</p>{% endif %}
           <div class="mut">🌐 Engine agreement: {{stats.classification_counts.AGREEMENT_3}} rules ×3 engines ·
           {{stats.classification_counts.AGREEMENT_2}} ×2 · {{stats.classification_counts.SINGLE_ENGINE}} single-engine</div>
         </div>
       </div></div>
     <div class="card"><h3>Engine Correlation &amp; Evidence</h3>
-      <table><tr><th>Engine</th><th>Completed</th><th>Found</th><th>Not eval.</th><th>Errors</th></tr>
+      <table><tr><th>Engine</th><th>Status</th><th>Completed</th><th>Found</th><th>Not eval.</th><th>Errors</th></tr>
       {% for name, v in stats.per_engine.items() %}
-      <tr><td>{{name|upper}}</td><td>{{v.evaluated_completed}}/{{v.applicable_rules}}</td><td>{{v.found}}</td><td>{{v.not_evaluated}}</td><td>{{v.engine_error}}</td></tr>
+      <tr><td>{{name|upper}}</td><td>{% if v.evaluated_completed == 0 %}Not evaluated{% elif v.not_evaluated or v.engine_error %}Partial{% else %}Complete{% endif %}</td><td>{{v.evaluated_completed}}/{{v.applicable_rules}}</td><td>{{v.found}}</td><td>{{v.not_evaluated}}</td><td>{{v.engine_error}}</td></tr>
       {% endfor %}</table>
       <p class="mut">Agreement ≠ verified vulnerability. Evidence-matched agreements:
       {{stats.evidence_matched_agreements}} · ambiguous (same rule, unrelated locations):
