@@ -3,7 +3,9 @@
 Bari APK local PC par RAM ki wajah se timeout ho jati hai? Cloud Scan
 scan ko **GitHub Actions runner** par bhej deta hai: **4 processors,
 16 GB RAM**, teenon engines (JADX + Apktool + Androguard) parallel.
-Tumharay PC ki RAM bilkul istemal nahi hoti.
+Sirf RAM nahi, **saaray 4 processors bhi GitHub ke istemal hotay
+hain**: JADX threads = `nproc` (4), Apktool jobs = 2 sath sath.
+Tumharay PC ki RAM aur processors bilkul istemal nahi hotay.
 
 ## Kaise chalta hai
 

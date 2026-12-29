@@ -718,6 +718,14 @@ def apktool_args(out_dir: Path, apk_path: Path, heap_mb: int | None) -> list[str
     # detector reads. Manifest+res are written before smali, so a
     # timeout still leaves the highest-value artifacts.
     jobs = "1" if (heap_mb or 0) < 1024 else "2"
+    # Cloud scan sets AMASA_APKTOOL_JOBS from nproc so Apktool also
+    # uses the runner's processors alongside JADX's threads.
+    try:
+        jobs_override = int(os.environ.get("AMASA_APKTOOL_JOBS") or 0)
+    except ValueError:
+        jobs_override = 0
+    if jobs_override >= 1:
+        jobs = str(min(16, jobs_override))
     return ["d", "-f", "-j", jobs, "-b", "--no-assets",
             "--only-main-classes", "-o", str(out_dir), str(apk_path)]
 

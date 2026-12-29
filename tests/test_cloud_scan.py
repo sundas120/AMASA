@@ -91,3 +91,45 @@ def test_workflow_file_contract():
     assert "retention-days: 1" in wf
     assert "AMASA_EXTRACTION: parallel" in wf
     assert "github_pat_" not in wf and "ghp_" not in wf  # never hardcode
+    # All runner processors, not just RAM (owner 2026-12-29).
+    assert 'AMASA_JADX_THREADS="$(nproc)"' in wf
+    assert "AMASA_APKTOOL_JOBS" in wf and "nproc" in wf
+
+
+def test_cloud_uses_all_processors(monkeypatch):
+    # GitHub runner: 4 CPUs / 16 GB. Without the override the plan
+    # capped JADX at cpus-1 = 3 threads in parallel mode.
+    from amasa.apk_scan import extraction_plan
+    GB = 1024 ** 3
+    plain = extraction_plan(available_bytes=16 * GB, total_bytes=16 * GB,
+                            cpu_count=4,
+                            environ={"AMASA_EXTRACTION": "parallel"})
+    assert plain["jadx_threads"] == 3
+    cloud = extraction_plan(
+        available_bytes=16 * GB, total_bytes=16 * GB, cpu_count=4,
+        environ={"AMASA_EXTRACTION": "parallel",
+                 "AMASA_JADX_THREADS": "4"})
+    assert cloud["mode"] == "parallel"
+    assert cloud["jadx_threads"] == 4  # saaray 4 processors
+    # Script defaults: threads = cpu_count, apktool jobs = half.
+    import importlib.util
+    from pathlib import Path
+    for var in ("AMASA_EXTRACTION", "AMASA_JADX_THREADS",
+                "AMASA_APKTOOL_JOBS"):
+        monkeypatch.delenv(var, raising=False)
+    spec = importlib.util.spec_from_file_location(
+        "cloud_scan_script",
+        Path(__file__).resolve().parent.parent / "scripts/cloud_scan.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    import os
+    try:
+        cfg = module.configure_cloud_env(cpu_count=4)
+    finally:
+        # configure_cloud_env writes os.environ directly; do not leak
+        # cloud overrides into later tests (apktool -j expectations).
+        for var in ("AMASA_EXTRACTION", "AMASA_JADX_THREADS",
+                    "AMASA_APKTOOL_JOBS"):
+            os.environ.pop(var, None)
+    assert cfg == {"cpus": 4, "jadx_threads": "4", "apktool_jobs": "2",
+                   "extraction": "parallel"}

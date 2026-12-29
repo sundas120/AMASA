@@ -15,7 +15,29 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-os.environ.setdefault("AMASA_EXTRACTION", "parallel")
+
+
+def configure_cloud_env(cpu_count: int | None = None) -> dict:
+    """Use every runner processor (owner request 2026-12-29: GitHub
+    ke 4 processors bhi use hon, sirf RAM nahi).
+
+    JADX threads = nproc (all 4 on a standard GitHub runner),
+    Apktool jobs = nproc//2 alongside it, engines parallel. The
+    workflow also exports these from `nproc`; setdefault here means
+    a manual run of this script gets the same behaviour, and an
+    explicit env value still wins.
+    """
+    cpus = cpu_count or os.cpu_count() or 1
+    os.environ.setdefault("AMASA_EXTRACTION", "parallel")
+    os.environ.setdefault("AMASA_JADX_THREADS", str(cpus))
+    os.environ.setdefault("AMASA_APKTOOL_JOBS", str(max(1, cpus // 2)))
+    return {"cpus": cpus,
+            "jadx_threads": os.environ["AMASA_JADX_THREADS"],
+            "apktool_jobs": os.environ["AMASA_APKTOOL_JOBS"],
+            "extraction": os.environ["AMASA_EXTRACTION"]}
+
+
+configure_cloud_env()
 
 from amasa.apk_scan import analyze_apk_file          # noqa: E402
 from amasa.models import ENGINES, ResultStatus       # noqa: E402
@@ -32,6 +54,11 @@ def main() -> int:
     if not apk.is_file():
         print(f"No such file: {apk}")
         return 2
+    cloud = configure_cloud_env()
+    print(f"Cloud scan: {cloud['cpus']} processors, JADX "
+          f"{cloud['jadx_threads']} threads, Apktool "
+          f"{cloud['apktool_jobs']} jobs, extraction "
+          f"{cloud['extraction']} (GitHub runner RAM + CPUs)")
     job = analyze_apk_file(apk, apk_name)
     store = JobStore(out_dir / "_store")
     job_dir = store.save(job)

@@ -342,6 +342,17 @@ def extraction_plan(requested: str | None = None,
         jadx_threads = max(1, min(4, cpus - 1, ram_threads))
     else:
         jadx_threads = max(1, min(4, cpus, ram_threads + 1))
+    # Explicit thread override wins (cloud scan sets this to nproc so
+    # every GitHub runner processor is used, owner request
+    # 2026-12-29: "4 processor bhi github ka use hon"). Without this
+    # the plan silently capped JADX at cpus-1 in parallel mode and
+    # AMASA_JADX_THREADS never took effect through analyze_apk.
+    try:
+        threads_override = int(env.get("AMASA_JADX_THREADS") or 0)
+    except ValueError:
+        threads_override = 0
+    if threads_override >= 1:
+        jadx_threads = min(64, threads_override)
     # Explicit per-engine overrides win over the RAM formula.
     for engine, var in (("jadx", "AMASA_JADX_HEAP_MB"),
                         ("apktool", "AMASA_APKTOOL_HEAP_MB"),
