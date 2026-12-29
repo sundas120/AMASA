@@ -4,7 +4,8 @@
 # README.md / docs/INSTALL.md):
 #   Kali/Debian/Ubuntu: sudo apt install -y jadx apktool default-jre-headless
 #   macOS:              brew install jadx apktool openjdk
-#   Windows:            winget Java + official JADX/Apktool downloads on PATH
+#   Windows:            powershell -ExecutionPolicy Bypass -File .\install.ps1
+#                       (automatic: Python deps + Java + JADX + Apktool + PATH)
 Flask>=3.0,<4.0
 gunicorn>=21.0
 # Real Androguard library for package/permissions/components metadata

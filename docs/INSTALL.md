@@ -46,47 +46,68 @@ Other Linux distributions: install `jadx`, `apktool` and a Java 11+ runtime
 with your package manager, or use the official downloads below and put both
 tools on your `PATH`.
 
-## Windows (PowerShell)
+## Windows (PowerShell) — automatic, one command
 
-1. **Java 11+ (64-bit)** — in PowerShell:
+JADX/Apktool do **not** have to be installed manually on Windows. From the
+AMASA folder in PowerShell:
 
-   ```powershell
-   winget install --id EclipseAdoptium.Temurin.21.JDK -e
-   ```
+```powershell
+git clone https://github.com/sundas120/AMASA.git
+cd AMASA
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
 
-   Then open a **new** PowerShell window (so `PATH` refreshes) and check
-   `java -version`.
+`install.ps1` is idempotent (safe to re-run) and needs no administrator
+rights. It automatically:
 
-2. **JADX** — download the latest `jadx-*.zip` from the official releases
-   page <https://github.com/skylot/jadx/releases/latest>, extract it (for
-   example to `C:\Tools\jadx`), and add its `bin` folder
-   (`C:\Tools\jadx\bin`) to your user `PATH`
-   (Settings → Environment Variables → Path → New). Check `jadx --version`
-   in a new PowerShell window.
+1. Finds Python 3.10+ (installs Python 3.12 with winget when missing and
+   winget is available), creates `.venv`, and installs `requirements.txt`.
+2. Finds 64-bit Java 11+; when missing/old it installs Eclipse Temurin 21
+   JDK with `winget install --id EclipseAdoptium.Temurin.21.JDK -e`.
+3. Downloads the latest **official** JADX release zip from
+   <https://github.com/skylot/jadx/releases/latest> and the latest official
+   Apktool jar from <https://github.com/iBotPeaches/Apktool/releases/latest>
+   plus the official `apktool.bat` wrapper, into
+   `%LOCALAPPDATA%\AMASA\tools` (override with `-ToolsDir`). Downloads are
+   checked against the SHA-256 digest from the GitHub release API when one
+   is published; no mirrors are used.
+4. Adds the JADX `bin` folder and the Apktool folder to your **user PATH**
+   and verifies `java -version`, `jadx --version` and `apktool --version`,
+   printing each version. Any failure stops with a clear error.
 
-3. **Apktool** — follow the official guide
-   <https://apktool.org/docs/install/>: download the Windows wrapper
+Useful options: `-Force` re-downloads JADX/Apktool even if already on PATH,
+`-SkipPythonDeps` skips the `.venv`/`requirements.txt` step, `-SkipJava`
+only checks Java instead of installing it.
+
+After it finishes, open a **new** PowerShell window (PATH changes apply to
+new windows) and run AMASA:
+
+```powershell
+cd AMASA
+.\.venv\Scripts\Activate.ps1
+python app.py
+# open http://127.0.0.1:5000
+```
+
+Note: the `amasa` launcher and `amasa update` are Kali/Linux only. On
+Windows update with `git pull` + re-run `.\install.ps1` (or
+`python -m pip install -r requirements.txt`), and restart `python app.py`
+afterwards.
+
+### Windows manual fallback (only if install.ps1 fails)
+
+1. **Java 11+ (64-bit):** `winget install --id EclipseAdoptium.Temurin.21.JDK -e`,
+   then check `java -version` in a new PowerShell window.
+2. **JADX:** download the latest `jadx-*.zip` from
+   <https://github.com/skylot/jadx/releases/latest>, extract it (for example
+   to `C:\Tools\jadx`), add its `bin` folder to your user PATH, and check
+   `jadx --version` in a new PowerShell window.
+3. **Apktool:** follow <https://apktool.org/docs/install/> — download
    `apktool.bat`
    (<https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/windows/apktool.bat>)
-   and the latest Apktool jar, rename the jar to `apktool.jar`, put both
-   files in one folder (for example `C:\Tools\apktool`), and add that folder
-   to your user `PATH`. Check `apktool --version` in a new PowerShell window.
-
-4. **AMASA itself:**
-
-   ```powershell
-   git clone https://github.com/sundas120/AMASA.git
-   cd AMASA
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
-   python app.py
-   # open http://127.0.0.1:5000
-   ```
-
-   Note: the `amasa` launcher and `amasa update` are Kali/Linux only. On
-   Windows update with `git pull` + `python -m pip install -r
-   requirements.txt`, and restart `python app.py` afterwards.
+   and the latest Apktool jar, rename the jar to `apktool.jar`, put both in
+   one folder (for example `C:\Tools\apktool`), add that folder to your user
+   PATH, and check `apktool --version` in a new PowerShell window.
 
 ## macOS (Homebrew)
 

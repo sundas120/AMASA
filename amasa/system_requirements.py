@@ -78,31 +78,28 @@ def _install_guidance(system: str, missing: list[str]) -> dict:
             ],
         }
     if system == "Windows":
-        steps = []
-        command = None
-        if "java" in missing:
-            command = ("winget install --id EclipseAdoptium.Temurin.21.JDK -e")
-            steps.append(
-                "Java 11+ (64-bit): run the winget command above in "
-                "PowerShell, then open a NEW PowerShell window so PATH "
-                "refreshes and check `java -version`.")
-        if "jadx" in missing:
-            steps.append(
-                f"JADX: download the latest jadx-*.zip from {JADX_RELEASES_URL}, "
-                "extract it (for example to C:\\Tools\\jadx), and add its "
-                "`bin` folder (C:\\Tools\\jadx\\bin) to your user PATH "
-                "(Settings > Environment Variables). Check with `jadx --version`.")
-        if "apktool" in missing:
-            steps.append(
-                f"Apktool: follow {APKTOOL_INSTALL_URL} - download "
-                f"apktool.bat ({APKTOOL_BAT_URL}) and the latest Apktool jar, "
-                "rename the jar to apktool.jar, put both files in one folder "
-                "(for example C:\\Tools\\apktool) and add that folder to your "
-                "user PATH. Check with `apktool --version`.")
-        steps.append(
-            "Restart AMASA (close and re-run `python app.py`) after changing "
-            "PATH, then re-upload the APK so all three engines run.")
-        return {"install_command": command, "install_steps": steps}
+        # One automatic command: install.ps1 installs Python deps, Java
+        # (winget), and the official JADX/Apktool downloads, adds them to
+        # the user PATH and verifies all three versions. No manual steps.
+        return {
+            "install_command": (
+                "powershell -ExecutionPolicy Bypass -File .\\install.ps1"),
+            "install_steps": [
+                "Windows automatic setup: open PowerShell in the AMASA "
+                "folder and run the command above. It installs Python "
+                "dependencies (.venv + requirements.txt), Java 11+ via "
+                "winget when missing, and the latest official JADX zip + "
+                "Apktool jar/bat into %LOCALAPPDATA%\\AMASA\\tools, adds "
+                "them to your user PATH, and verifies java/jadx/apktool "
+                "versions. No administrator rights needed.",
+                "Then open a NEW PowerShell window (PATH changes apply to "
+                "new windows), restart AMASA (`python app.py`), and "
+                "re-upload the APK so all three engines run.",
+                f"Manual fallback only if the script fails: Java via "
+                f"winget, JADX from {JADX_RELEASES_URL}, Apktool from "
+                f"{APKTOOL_INSTALL_URL} - see docs/INSTALL.md.",
+            ],
+        }
     return {
         "install_command": None,
         "install_steps": [

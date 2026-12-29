@@ -27,12 +27,14 @@ your OS. Full guide: [docs/INSTALL.md](docs/INSTALL.md).
 - **Kali / Debian / Ubuntu:** `sudo apt update && sudo apt install -y jadx apktool default-jre-headless`
   (or just run `./install.sh` on Kali — it does this for you).
 - **macOS:** `brew install jadx apktool openjdk`
-- **Windows (PowerShell):** Java via
-  `winget install --id EclipseAdoptium.Temurin.21.JDK -e`, then JADX from
-  <https://github.com/skylot/jadx/releases/latest> (extract the zip, add its
-  `bin` folder to your user PATH) and Apktool per
-  <https://apktool.org/docs/install/> (`apktool.bat` + `apktool.jar` in one
-  folder on your user PATH). Open a new PowerShell window after PATH changes.
+- **Windows (PowerShell): automatic, one command** from the AMASA folder:
+  `powershell -ExecutionPolicy Bypass -File .\install.ps1`
+  It installs Python dependencies (`.venv` + `requirements.txt`), Java 11+
+  via winget when missing, and the latest official JADX zip + Apktool
+  jar/`apktool.bat` into `%LOCALAPPDATA%\AMASA\tools`, adds them to your
+  user PATH, and verifies `java`/`jadx`/`apktool` versions. No administrator
+  rights or manual downloads/PATH editing needed. Open a new PowerShell
+  window afterwards. Manual fallback: [docs/INSTALL.md](docs/INSTALL.md).
 
 Verify in a new terminal: `java -version`, `jadx --version`,
 `apktool --version`. Then restart AMASA and re-upload the APK so all three

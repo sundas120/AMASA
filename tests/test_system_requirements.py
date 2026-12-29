@@ -45,16 +45,18 @@ def test_linux_missing_java_only():
     assert status["install_command"].endswith("default-jre-headless")
 
 
-def test_windows_missing_steps_and_links():
+def test_windows_missing_one_automatic_command():
     status = sr.check_system_tools("Windows", _finder(set()))
     assert status["missing"] == ["jadx", "apktool", "java"]
     assert status["install_command"] == (
-        "winget install --id EclipseAdoptium.Temurin.21.JDK -e")
+        "powershell -ExecutionPolicy Bypass -File .\\install.ps1")
     steps = "\n".join(status["install_steps"])
+    assert "automatic" in steps.lower()
+    assert "winget" in steps and "PATH" in steps
     assert "https://github.com/skylot/jadx/releases/latest" in steps
     assert "https://apktool.org/docs/install/" in steps
-    assert "apktool.bat" in steps and "apktool.jar" in steps
-    assert "PATH" in steps
+    warning = sr.startup_warning(status)
+    assert "install.ps1" in warning
 
 
 def test_macos_missing_brew_command():
@@ -114,9 +116,11 @@ def test_readme_and_install_doc_list_system_requirements():
     assert "## System requirements" in readme
     assert "sudo apt update && sudo apt install -y jadx apktool" in readme
     assert "brew install jadx apktool openjdk" in readme
-    assert "winget install --id EclipseAdoptium.Temurin.21.JDK -e" in readme
+    assert "powershell -ExecutionPolicy Bypass -File .\\install.ps1" in readme
     assert "docs/INSTALL.md" in readme
     install = (ROOT / "docs" / "INSTALL.md").read_text()
+    assert "powershell -ExecutionPolicy Bypass -File .\\install.ps1" in install
+    assert "winget install --id EclipseAdoptium.Temurin.21.JDK -e" in install
     for needle in ("jadx --version", "apktool --version", "java -version",
                    "https://github.com/skylot/jadx/releases/latest",
                    "https://apktool.org/docs/install/", "NOT EVALUATED"):
