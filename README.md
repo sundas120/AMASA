@@ -90,8 +90,8 @@ terminal: `python scripts/scan_apk.py /path/to/app.apk`.
 **Extraction runs JADX + Apktool in parallel by default** on your PC
 (built-in ZIP/DEX strings + Androguard metadata first, then both JVM
 engines together, then rule scanning), so scans finish faster. JVM heap
-caps are sized from your available RAM. Guidance: **8 GB+ RAM** is
-comfortable for parallel; 4 GB still works with smaller heaps; if your PC
+caps are sized from your available RAM. Every APK runs parallel locally regardless of its size. On an **8 GB PC**
+the heap caps are JADX 2 GB + Apktool 1 GB; 4 GB still works with smaller heaps; if your PC
 struggles, set `AMASA_EXTRACTION=sequential` to run one engine at a time
 (`AMASA_EXTRACTION=parallel` forces parallel, `auto` is the default).
 The live Railway deployment stays sequential automatically because its

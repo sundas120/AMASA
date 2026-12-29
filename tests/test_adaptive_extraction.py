@@ -16,16 +16,25 @@ GB = 1024 ** 3
 
 
 def test_local_default_is_parallel_even_on_small_ram():
-    plan = extraction_plan(available_bytes=1 * GB, cpu_count=4, environ={})
+    plan = extraction_plan(available_bytes=1 * GB, total_bytes=2 * GB,
+                           cpu_count=4, environ={})
     assert plan["mode"] == "parallel"
     assert plan["heap_mb"] == {"jadx": 512, "apktool": 384}
 
 
-def test_heap_scales_with_available_ram():
-    big = extraction_plan(available_bytes=16 * GB, cpu_count=8, environ={})
+def test_heap_scales_with_machine_ram():
+    big = extraction_plan(available_bytes=8 * GB, total_bytes=16 * GB,
+                          cpu_count=8, environ={})
     assert big["mode"] == "parallel"
-    assert big["heap_mb"] == {"jadx": 2048, "apktool": 1024}
-    mid = extraction_plan(available_bytes=6 * GB, cpu_count=4, environ={})
+    assert big["heap_mb"] == {"jadx": 3072, "apktool": 1536}
+    # Owner PC is 8 GB: JADX 2 GB + Apktool 1 GB even when some RAM is
+    # already in use, and for every APK regardless of its size.
+    pc8 = extraction_plan(available_bytes=4 * GB, total_bytes=8 * GB,
+                          cpu_count=4, environ={})
+    assert pc8["mode"] == "parallel"
+    assert pc8["heap_mb"] == {"jadx": 2048, "apktool": 1024}
+    mid = extraction_plan(available_bytes=6 * GB, total_bytes=6 * GB,
+                          cpu_count=4, environ={})
     assert mid["heap_mb"] == {"jadx": 1536, "apktool": 768}
 
 

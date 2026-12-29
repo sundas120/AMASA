@@ -125,8 +125,59 @@ def available_memory_bytes() -> int | None:
     return None
 
 
+def total_memory_bytes() -> int | None:
+    """Total RAM (or container limit), for heap sizing on a known PC."""
+    for limit_path in ("/sys/fs/cgroup/memory.max",
+                       "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            raw = Path(limit_path).read_text().strip()
+            if raw != "max":
+                limit = int(raw)
+                if 0 < limit <= 1 << 62:
+                    return limit
+        except (OSError, ValueError):
+            continue
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            class _MemoryStatus(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong),
+                            ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            status = _MemoryStatus()
+            status.dwLength = ctypes.sizeof(_MemoryStatus)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(
+                    ctypes.byref(status)):
+                return int(status.ullTotalPhys)
+        except Exception:
+            pass
+    try:
+        page = os.sysconf("SC_PAGE_SIZE")
+        pages = os.sysconf("SC_PHYS_PAGES")
+        if page > 0 and pages > 0:
+            return int(page) * int(pages)
+    except (ValueError, OSError, AttributeError):
+        pass
+    return None
+
+
 def extraction_plan(requested: str | None = None,
                     available_bytes: int | None = None,
+                    total_bytes: int | None = None,
                     cpu_count: int | None = None,
                     environ: dict | None = None) -> dict:
     """Decide parallel vs sequential JADX+Apktool extraction.
@@ -140,6 +191,11 @@ def extraction_plan(requested: str | None = None,
         req = "auto"
     available = (available_memory_bytes() if available_bytes is None
                  else available_bytes)
+    total = total_memory_bytes() if total_bytes is None else total_bytes
+    # Heap sizing follows the machine size (owner PC: 8 GB) so every APK
+    # gets the same parallel treatment regardless of APK size; available
+    # RAM is only a floor check in the reported reason.
+    sizing = max(total or 0, available or 0) or None
     cpus = cpu_count or os.cpu_count() or 1
     avail_mb = round(available / 1048576) if available else None
     on_railway = any(k.startswith("RAILWAY_") for k in env)
@@ -156,27 +212,32 @@ def extraction_plan(requested: str | None = None,
                   f"{cpus} CPUs" if avail_mb else
                   "default parallel (local PC)")
     if mode == "parallel":
-        if available and available >= 8 * 1024 ** 3:
+        # Every APK runs parallel locally, whatever its size. An 8 GB PC
+        # gets JADX 2 GB + Apktool 1 GB heap caps (3 GB total, leaving
+        # room for Windows/Kali, Python and Androguard).
+        if sizing and sizing >= 16 * 1024 ** 3:
+            heap = {"jadx": 3072, "apktool": 1536}
+        elif sizing and sizing >= 7 * 1024 ** 3:
             heap = {"jadx": 2048, "apktool": 1024}
-        elif available and available >= 5 * 1024 ** 3:
+        elif sizing and sizing >= 5 * 1024 ** 3:
             heap = {"jadx": 1536, "apktool": 768}
-        elif available and available >= _PARALLEL_MIN_AVAILABLE:
+        elif sizing and sizing >= _PARALLEL_MIN_AVAILABLE:
             heap = {"jadx": 1024, "apktool": 512}
         else:
-            # Parallel even on a small PC (owner sets their own machine);
-            # keep both JVM heaps small so it still fits.
             heap = {"jadx": 512, "apktool": 384}
         jadx_threads = max(1, min(4, cpus - 1))
     else:
-        if available and available >= 4 * 1024 ** 3:
+        if sizing and sizing >= 4 * 1024 ** 3:
             heap = {"jadx": 2048, "apktool": 1024}
-        elif available and available >= 2 * 1024 ** 3:
+        elif sizing and sizing >= 2 * 1024 ** 3:
             heap = {"jadx": 1024, "apktool": 512}
         else:
             heap = {"jadx": 384, "apktool": 384}
         jadx_threads = max(1, min(4, cpus))
     return {"mode": mode, "requested": req, "reason": reason,
-            "available_ram_mb": avail_mb, "cpu_count": cpus,
+            "available_ram_mb": avail_mb,
+            "total_ram_mb": round(total / 1048576) if total else None,
+            "cpu_count": cpus,
             "heap_mb": heap, "jadx_threads": jadx_threads}
 
 
