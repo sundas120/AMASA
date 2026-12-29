@@ -34,12 +34,21 @@ def test_pages_have_staged_flow_and_no_upload_scan_button(tmp_path):
         assert b"Upload successfully" in page.data, path
         assert b"Scan APK" in page.data, path
         assert b"/api/uploads/stage" in page.data, path
+        # Scanning status is only a seconds counter, no long explanation.
+        assert b"Scanning... '+secs+'s" in page.data, path
+        assert b"parallel chal rahe hain" not in page.data, path
+        assert b"Bari APK par kuch minutes" not in page.data, path
+        assert b"tab open rakhein" not in page.data, path
     compare = client.get("/compare")
     assert compare.status_code == 200
     assert compare.data.count(b"data-staged-upload") >= 2
     assert b"Upload, scan and compare" not in compare.data
     assert b"Scan &amp; Compare" in compare.data
     assert b"/api/compare/staged" in compare.data
+    assert b"Scanning... '+secs+'s" in compare.data
+    assert b"Scanning dono APKs" not in compare.data
+    assert b"Bari APKs par kuch minutes" not in compare.data
+    assert b"tab open rakhein" not in compare.data
 
 
 def test_stage_uploads_without_scanning_then_scan_consumes(tmp_path):
