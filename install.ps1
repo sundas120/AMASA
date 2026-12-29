@@ -24,9 +24,17 @@
   mirror. If a step cannot be completed the script stops with a clear
   error and the manual fallback link; see docs/INSTALL.md.
 
+  Already downloaded JADX/Apktool yourself? You can also just drop them
+  into the repo-local tools folder (AMASA\tools\jadx\bin\jadx.bat or
+  the extracted AMASA\tools\jadx-<version>\bin folder, and
+  AMASA\tools\apktool\apktool.bat + apktool.jar). AMASA detects
+  repo-local tools automatically before PATH, no PATH editing needed,
+  and this script will find and verify them instead of re-downloading.
+
 .PARAMETER ToolsDir
   Where JADX/Apktool are installed.
-  Default: %LOCALAPPDATA%\AMASA\tools
+  Default: the repo-local tools folder next to this script (AMASA\tools).
+  Example override: -ToolsDir "$env:LOCALAPPDATA\AMASA\tools"
 
 .PARAMETER Force
   Re-download JADX/Apktool even if working copies are already on PATH.
@@ -39,7 +47,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ToolsDir = (Join-Path $env:LOCALAPPDATA 'AMASA\tools'),
+    [string]$ToolsDir = (Join-Path $PSScriptRoot 'tools'),
     [switch]$Force,
     [switch]$SkipPythonDeps,
     [switch]$SkipJava
@@ -118,6 +126,44 @@ function Invoke-Native {
 function Get-CommandPath([string]$Name) {
     $cmd = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Source }
+    return $null
+}
+
+function Get-RepoLocalTool([string]$Name) {
+    # Mirror of amasa/system_requirements.py repo_local_tool(): downloads
+    # dropped into AMASA\tools are detected before PATH.
+    $tools = Join-Path $RepoRoot 'tools'
+    if (-not (Test-Path -LiteralPath $tools)) { return $null }
+    if ($Name -eq 'jadx') {
+        $roots = @((Join-Path $tools 'jadx'))
+        $roots += @(Get-ChildItem -LiteralPath $tools -Directory -Filter 'jadx-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object { $_.FullName })
+        foreach ($root in $roots) {
+            foreach ($file in @('jadx.bat', 'jadx.cmd', 'jadx.exe', 'jadx')) {
+                $candidate = Join-Path (Join-Path $root 'bin') $file
+                if (Test-Path -LiteralPath $candidate) { return $candidate }
+            }
+        }
+        return $null
+    }
+    if ($Name -eq 'apktool') {
+        $roots = @((Join-Path $tools 'apktool'))
+        $roots += @(Get-ChildItem -LiteralPath $tools -Directory -Filter 'apktool-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object { $_.FullName })
+        foreach ($root in $roots) {
+            foreach ($file in @('apktool.bat', 'apktool.cmd', 'apktool.exe', 'apktool', 'apktool.jar')) {
+                $candidate = Join-Path $root $file
+                if (Test-Path -LiteralPath $candidate) { return $candidate }
+            }
+            $jar = Get-ChildItem -LiteralPath $root -File -Filter 'apktool_*.jar' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+            if ($jar) { return $jar.FullName }
+        }
+        foreach ($file in @('apktool.bat', 'apktool.cmd', 'apktool.exe', 'apktool', 'apktool.jar')) {
+            $candidate = Join-Path $tools $file
+            if (Test-Path -LiteralPath $candidate) { return $candidate }
+        }
+        $jar = Get-ChildItem -LiteralPath $tools -File -Filter 'apktool_*.jar' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+        if ($jar) { return $jar.FullName }
+        return $null
+    }
     return $null
 }
 
@@ -288,9 +334,10 @@ try {
     Write-Step 'JADX (official release)'
     $jadxDir = Join-Path $ToolsDir 'jadx'
     $jadxBin = Join-Path $jadxDir 'bin'
-    $existingJadx = Get-CommandPath 'jadx'
+    $existingJadx = Get-RepoLocalTool 'jadx'
+    if (-not $existingJadx) { $existingJadx = Get-CommandPath 'jadx' }
     if ($existingJadx -and -not $Force) {
-        Write-Host "JADX already on PATH: $existingJadx (use -Force to reinstall)"
+        Write-Host "JADX already available (repo-local tools or PATH): $existingJadx (use -Force to reinstall)"
     } else {
         $found = Get-LatestReleaseAsset -ApiUrl $JadxApiUrl `
             -AssetPattern '^jadx-\d[^/]*\.zip$' -Label 'JADX'
@@ -327,9 +374,10 @@ try {
     # --- Apktool ------------------------------------------------------------
     Write-Step 'Apktool (official release)'
     $apktoolDir = Join-Path $ToolsDir 'apktool'
-    $existingApktool = Get-CommandPath 'apktool'
+    $existingApktool = Get-RepoLocalTool 'apktool'
+    if (-not $existingApktool) { $existingApktool = Get-CommandPath 'apktool' }
     if ($existingApktool -and -not $Force) {
-        Write-Host "Apktool already on PATH: $existingApktool (use -Force to reinstall)"
+        Write-Host "Apktool already available (repo-local tools or PATH): $existingApktool (use -Force to reinstall)"
     } else {
         $found = Get-LatestReleaseAsset -ApiUrl $ApktoolApiUrl `
             -AssetPattern '^apktool_.*\.jar$' -Label 'Apktool'
@@ -358,13 +406,18 @@ try {
     )
     $failed = @()
     foreach ($check in $checks) {
-        $path = Get-CommandPath $check.Name
+        $path = Get-RepoLocalTool $check.Name
+        if (-not $path) { $path = Get-CommandPath $check.Name }
         if (-not $path) {
             Write-Host "$($check.Name): NOT FOUND on PATH" -ForegroundColor Red
             $failed += $check.Name
             continue
         }
-        $result = Invoke-Native $path $check.Args
+        if ($path -like '*.jar') {
+            $result = Invoke-Native (Get-CommandPath 'java') (@('-jar', $path) + $check.Args)
+        } else {
+            $result = Invoke-Native $path $check.Args
+        }
         $firstLine = ($result.Output -split "`r?`n" |
             Where-Object { $_ } | Select-Object -First 1)
         if ($result.ExitCode -eq 0 -and $firstLine) {

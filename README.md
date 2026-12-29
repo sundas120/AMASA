@@ -31,10 +31,14 @@ your OS. Full guide: [docs/INSTALL.md](docs/INSTALL.md).
   `powershell -ExecutionPolicy Bypass -File .\install.ps1`
   It installs Python dependencies (`.venv` + `requirements.txt`), Java 11+
   via winget when missing, and the latest official JADX zip + Apktool
-  jar/`apktool.bat` into `%LOCALAPPDATA%\AMASA\tools`, adds them to your
-  user PATH, and verifies `java`/`jadx`/`apktool` versions. No administrator
-  rights or manual downloads/PATH editing needed. Open a new PowerShell
-  window afterwards. Manual fallback: [docs/INSTALL.md](docs/INSTALL.md).
+  jar/`apktool.bat` into the repo-local `AMASA\tools` folder, adds them
+  to your user PATH, and verifies `java`/`jadx`/`apktool` versions. No
+  administrator rights needed. Already downloaded them yourself? Just drop
+  them into `AMASA\tools` (`tools\jadx\bin\jadx.bat` or the extracted
+  `tools\jadx-<version>\bin`, plus `tools\apktool\apktool.bat` +
+  `apktool.jar`) — AMASA detects repo-local tools automatically before
+  PATH, no PATH editing needed. See [tools/README.md](tools/README.md).
+  Manual fallback: [docs/INSTALL.md](docs/INSTALL.md).
 
 Verify in a new terminal: `java -version`, `jadx --version`,
 `apktool --version`. Then restart AMASA and re-upload the APK so all three

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_jadx_runs_with_limited_threads(tmp_path):
     apk = tmp_path / "x.apk"; apk.write_bytes(b"PK")
     fake = mock.Mock(returncode=0, stdout="", stderr="")
-    with mock.patch.object(engines.shutil, "which", return_value="/usr/bin/jadx"), \
+    with mock.patch.object(engines, "find_tool", return_value="/usr/bin/jadx"), \
          mock.patch.object(engines.subprocess, "run", return_value=fake) as run:
         out = engines.run_external_engine("jadx", apk, tmp_path / "out")
     assert out["status"] == "completed"

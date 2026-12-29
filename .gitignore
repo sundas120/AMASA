@@ -8,3 +8,8 @@ data/
 !amasa/data/
 amasa/data/*
 !amasa/data/dual_catalog_v2.json
+
+# Repo-local JADX/Apktool downloads (detected automatically, not source)
+tools/*
+!tools/.gitkeep
+!tools/README.md

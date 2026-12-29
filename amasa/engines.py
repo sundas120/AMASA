@@ -23,13 +23,13 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import subprocess
 import time
 from pathlib import Path
 
 from .catalog import detector_quality, get_catalog
 from .models import ENGINES, EngineResult, Evidence, ResultStatus, utc_now_iso
+from .system_requirements import find_tool
 
 # rule_id -> (regex, vulnerable example that must match)
 PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
@@ -383,7 +383,8 @@ def detector_coverage() -> dict:
 def engine_available(engine: str) -> bool:
     binary = {"jadx": "jadx", "apktool": "apktool"}.get(engine)
     if binary:
-        return shutil.which(binary) is not None
+        # Repo-local AMASA/tools first, then PATH (see system_requirements).
+        return find_tool(binary) is not None
     try:
         import androguard  # noqa: F401
         return True
@@ -542,17 +543,29 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         return {"engine": engine, "status": "not_invoked",
                 "detail": "Androguard is a Python library; use scan_artifact_tree "
                           "on its exported artifacts or extend this adapter."}
-    binary = shutil.which(engine) or next(
-        (c for c in (f"/usr/local/bin/{engine}", f"/usr/bin/{engine}",
-                     f"/bin/{engine}", f"/opt/{engine}/bin/{engine}")
-         if Path(c).exists()), None)
+    # Repo-local AMASA/tools (tools/jadx/bin, tools/jadx-*/bin,
+    # tools/apktool/...) is checked before PATH, so downloads dropped
+    # into the clone work with no PATH editing.
+    binary = find_tool(engine)
     if binary is None:
         return {"engine": engine, "status": "unavailable",
-                "detail": f"{engine} binary not found on PATH; rules must be "
-                          "reported NOT_EVALUATED, not NOT_FOUND."}
+                "detail": f"{engine} binary not found in repo-local tools/ "
+                          "or on PATH; rules must be reported "
+                          "NOT_EVALUATED, not NOT_FOUND."}
     jadx_threads = str(threads or os.environ.get("AMASA_JADX_THREADS", "1"))
-    cmd = ([binary, "-j", jadx_threads, "--no-res", "-d", str(out_dir), str(apk_path)] if engine == "jadx"
-           else [binary, "d", "-f", "-o", str(out_dir), str(apk_path)])
+    args = (["-j", jadx_threads, "--no-res", "-d", str(out_dir), str(apk_path)]
+            if engine == "jadx"
+            else ["d", "-f", "-o", str(out_dir), str(apk_path)])
+    suffix = Path(binary).suffix.lower()
+    if suffix == ".jar":
+        # Bare apktool.jar dropped in tools/: run it with Java directly.
+        cmd = [find_tool("java") or "java", "-jar", binary, *args]
+    elif suffix in (".bat", ".cmd"):
+        # Windows batch wrappers need cmd.exe; CreateProcess cannot run
+        # a .bat directly.
+        cmd = [os.environ.get("COMSPEC", "cmd.exe"), "/c", binary, *args]
+    else:
+        cmd = [binary, *args]
     started = time.monotonic()
     try:
         env = dict(os.environ)
@@ -562,11 +575,13 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         # extraction plan sizes each JVM heap for the available RAM.
         env["JAVA_TOOL_OPTIONS"] = os.environ.get("AMASA_JAVA_HEAP") or (
             f"-Xmx{heap_mb}m" if heap_mb else "-Xmx384m")
-        env["PATH"] = env.get("PATH", "") + ":/usr/local/bin:/usr/bin:/bin"
+        env["PATH"] = (str(Path(binary).parent) + os.pathsep
+                       + env.get("PATH", "")
+                       + ":/usr/local/bin:/usr/bin:/bin")
         proc = subprocess.run(cmd, capture_output=True, text=True,
                               timeout=timeout, env=env)
         has_artifacts = any(out_dir.rglob("*"))
-        return {"engine": engine,
+        return {"engine": engine, "binary": binary,
                 "status": ("completed" if proc.returncode == 0 else
                            "completed_partial" if has_artifacts
                            else "engine_error"),

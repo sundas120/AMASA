@@ -48,7 +48,12 @@ def test_installer_official_downloads_only():
 
 
 def test_installer_user_tools_folder_and_path():
+    # Default is the repo-local AMASA\tools folder (detected before PATH);
+    # -ToolsDir can still point at %LOCALAPPDATA%\AMASA\tools.
+    assert "Join-Path $PSScriptRoot 'tools'" in SCRIPT
     assert "LOCALAPPDATA" in SCRIPT and "AMASA\\tools" in SCRIPT
+    assert "Get-RepoLocalTool" in SCRIPT
+    assert "jadx-*" in SCRIPT and "apktool_*.jar" in SCRIPT
     assert "SetEnvironmentVariable('Path'" in SCRIPT
     assert "'User'" in SCRIPT  # user PATH, no administrator rights
     assert "Add-ToUserPath" in SCRIPT

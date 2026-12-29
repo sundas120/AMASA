@@ -67,17 +67,39 @@ rights. It automatically:
 3. Downloads the latest **official** JADX release zip from
    <https://github.com/skylot/jadx/releases/latest> and the latest official
    Apktool jar from <https://github.com/iBotPeaches/Apktool/releases/latest>
-   plus the official `apktool.bat` wrapper, into
-   `%LOCALAPPDATA%\AMASA\tools` (override with `-ToolsDir`). Downloads are
+   plus the official `apktool.bat` wrapper, into the repo-local
+   `AMASA\tools` folder by default (override with
+   `-ToolsDir "$env:LOCALAPPDATA\AMASA\tools"`). Downloads are
    checked against the SHA-256 digest from the GitHub release API when one
    is published; no mirrors are used.
 4. Adds the JADX `bin` folder and the Apktool folder to your **user PATH**
    and verifies `java -version`, `jadx --version` and `apktool --version`,
    printing each version. Any failure stops with a clear error.
 
-Useful options: `-Force` re-downloads JADX/Apktool even if already on PATH,
-`-SkipPythonDeps` skips the `.venv`/`requirements.txt` step, `-SkipJava`
-only checks Java instead of installing it.
+Useful options: `-Force` re-downloads JADX/Apktool even if already
+available, `-ToolsDir <folder>` changes where they are installed
+(default: repo-local `AMASA\tools`), `-SkipPythonDeps` skips the
+`.venv`/`requirements.txt` step, `-SkipJava` only checks Java instead of
+installing it.
+
+### Already downloaded JADX/Apktool? Drop them in `AMASA\tools`
+
+AMASA automatically detects repo-local tools **before** PATH, on every
+OS. No PATH editing needed:
+
+```
+AMASA/tools/
+  jadx/bin/jadx.bat            (jadx / jadx.cmd / jadx.exe also work)
+  jadx-<version>/bin/jadx.bat  (official JADX zip extracted as-is)
+  apktool/apktool.bat
+  apktool/apktool.jar          (bare tools/apktool.jar also works)
+```
+
+Extract the official JADX zip into `tools/` and put `apktool.bat` +
+`apktool.jar` in `tools/apktool/`, restart AMASA, and all three engines
+run. Java 11+ is still required. Downloads in `tools/` are git-ignored.
+Set `AMASA_TOOLS_DIR` to point AMASA at a different tools folder.
+See [../tools/README.md](../tools/README.md).
 
 After it finishes, open a **new** PowerShell window (PATH changes apply to
 new windows) and run AMASA:
@@ -99,15 +121,17 @@ afterwards.
 1. **Java 11+ (64-bit):** `winget install --id EclipseAdoptium.Temurin.21.JDK -e`,
    then check `java -version` in a new PowerShell window.
 2. **JADX:** download the latest `jadx-*.zip` from
-   <https://github.com/skylot/jadx/releases/latest>, extract it (for example
-   to `C:\Tools\jadx`), add its `bin` folder to your user PATH, and check
-   `jadx --version` in a new PowerShell window.
+   <https://github.com/skylot/jadx/releases/latest> and extract it into
+   `AMASA\tools` (so `tools\jadx-<version>\bin\jadx.bat` exists) — AMASA
+   detects it automatically. Or extract elsewhere, add its `bin` folder
+   to your user PATH, and check `jadx --version` in a new PowerShell window.
 3. **Apktool:** follow <https://apktool.org/docs/install/> — download
    `apktool.bat`
    (<https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/windows/apktool.bat>)
-   and the latest Apktool jar, rename the jar to `apktool.jar`, put both in
-   one folder (for example `C:\Tools\apktool`), add that folder to your user
-   PATH, and check `apktool --version` in a new PowerShell window.
+   and the latest Apktool jar, rename the jar to `apktool.jar`, and put
+   both in `AMASA\tools\apktool` — AMASA detects them automatically. Or
+   put them in another folder, add that folder to your user PATH, and
+   check `apktool --version` in a new PowerShell window.
 
 ## macOS (Homebrew)
 
@@ -128,7 +152,8 @@ No Homebrew yet? Install it from <https://brew.sh> first.
 
 - The tool is installed but not on the `PATH` of the terminal that started
   AMASA. Open a new terminal, run the three verify commands above, then
-  restart AMASA from that terminal.
+  restart AMASA from that terminal. Or drop the downloads into
+  `AMASA\tools` (see above) — repo-local tools are detected before PATH.
 - On Windows, `PATH` changes only apply to newly opened windows — close and
   re-run `python app.py` after editing Environment Variables.
 - The home/dashboard banner names exactly which tool is missing on that

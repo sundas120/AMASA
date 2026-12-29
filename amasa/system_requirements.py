@@ -11,6 +11,7 @@ it is used at startup (console warning), on the home/dashboard pages
 """
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 from pathlib import Path
@@ -29,13 +30,84 @@ APKTOOL_BAT_URL = ("https://raw.githubusercontent.com/iBotPeaches/Apktool/"
                    "master/scripts/windows/apktool.bat")
 
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _tools_dir(repo_root: Optional[Path] = None) -> Path:
+    override = os.environ.get("AMASA_TOOLS_DIR")
+    if override:
+        return Path(override).expanduser()
+    return (repo_root or REPO_ROOT) / "tools"
+
+
+def repo_local_tool(name: str,
+                    repo_root: Optional[Path] = None) -> Optional[str]:
+    """Find JADX/Apktool dropped into the repo-local ``tools/`` folder.
+
+    Checked before PATH so a user can simply extract downloads into
+    ``AMASA/tools`` without editing PATH. Supported layouts:
+    ``tools/jadx/bin/jadx(.bat/.cmd/.exe)``,
+    ``tools/jadx-<version>/bin/jadx...`` (official zip extracted as-is),
+    ``tools/apktool/apktool(.bat/.cmd/.exe/.jar)``,
+    ``tools/apktool-<version>/apktool...`` and a bare
+    ``tools/apktool.jar`` / ``tools/apktool_<version>.jar``.
+    ``AMASA_TOOLS_DIR`` overrides the tools folder location.
+    """
+    tools = _tools_dir(repo_root)
+    if not tools.is_dir():
+        return None
+    windows = platform.system() == "Windows"
+    if name == "jadx":
+        roots = [tools / "jadx"] + sorted(
+            (d for d in tools.glob("jadx-*") if d.is_dir()), reverse=True)
+        names = (["jadx.bat", "jadx.cmd", "jadx.exe", "jadx"] if windows
+                 else ["jadx", "jadx.bat", "jadx.cmd", "jadx.exe"])
+        for root in roots:
+            for filename in names:
+                candidate = root / "bin" / filename
+                if candidate.is_file():
+                    return str(candidate)
+        return None
+    if name == "apktool":
+        roots = [tools / "apktool"] + sorted(
+            (d for d in tools.glob("apktool-*") if d.is_dir()), reverse=True)
+        names = (["apktool.bat", "apktool.cmd", "apktool.exe", "apktool",
+                  "apktool.jar"] if windows else
+                 ["apktool", "apktool.jar", "apktool.bat", "apktool.cmd",
+                  "apktool.exe"])
+        for root in roots:
+            for filename in names:
+                candidate = root / filename
+                if candidate.is_file():
+                    return str(candidate)
+            jars = sorted(root.glob("apktool_*.jar"), reverse=True) + \
+                sorted(root.glob("apktool-*.jar"), reverse=True)
+            if jars:
+                return str(jars[0])
+        for filename in names:
+            candidate = tools / filename
+            if candidate.is_file():
+                return str(candidate)
+        jars = sorted(tools.glob("apktool_*.jar"), reverse=True) + \
+            sorted(tools.glob("apktool-*.jar"), reverse=True)
+        if jars:
+            return str(jars[0])
+        return None
+    return None
+
+
 def find_tool(name: str) -> Optional[str]:
     """Locate a system tool the same way the engine runner does.
 
-    ``shutil.which`` honours PATH (and PATHEXT/.bat on Windows); the extra
-    well-known locations mirror ``engines.run_external_engine`` so the
-    banner never claims a tool is missing that a scan would have found.
+    Repo-local ``tools/`` wins first (drop downloads in ``AMASA/tools``,
+    no PATH editing), then ``shutil.which`` honours PATH (and
+    PATHEXT/.bat on Windows); the extra well-known locations mirror
+    ``engines.run_external_engine`` so the banner never claims a tool is
+    missing that a scan would have found.
     """
+    local = repo_local_tool(name)
+    if local:
+        return local
     found = shutil.which(name)
     if found:
         return found
@@ -89,12 +161,19 @@ def _install_guidance(system: str, missing: list[str]) -> dict:
                 "folder and run the command above. It installs Python "
                 "dependencies (.venv + requirements.txt), Java 11+ via "
                 "winget when missing, and the latest official JADX zip + "
-                "Apktool jar/bat into %LOCALAPPDATA%\\AMASA\\tools, adds "
-                "them to your user PATH, and verifies java/jadx/apktool "
+                "Apktool jar/bat into the repo-local tools folder "
+                "(AMASA\\tools, override with -ToolsDir), adds them to "
+                "your user PATH, and verifies java/jadx/apktool "
                 "versions. No administrator rights needed.",
                 "Then open a NEW PowerShell window (PATH changes apply to "
                 "new windows), restart AMASA (`python app.py`), and "
                 "re-upload the APK so all three engines run.",
+                "Already downloaded JADX/Apktool yourself? Just drop them "
+                "into AMASA\\tools (tools\\jadx\\bin\\jadx.bat or the "
+                "extracted tools\\jadx-<version>\\bin folder, and "
+                "tools\\apktool\\apktool.bat + apktool.jar) - AMASA "
+                "detects repo-local tools automatically before PATH, no "
+                "PATH editing needed. Restart AMASA afterwards.",
                 f"Manual fallback only if the script fails: Java via "
                 f"winget, JADX from {JADX_RELEASES_URL}, Apktool from "
                 f"{APKTOOL_INSTALL_URL} - see docs/INSTALL.md.",
