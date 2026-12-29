@@ -30,7 +30,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;backgroun
 @media(max-width:700px){.top .ver{display:none}}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
-<main class="wrap">
+{% set sidebar_active = "dashboard" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/jobs/{{job.job_id}}">This scan</a> · <a href="/jobs/{{job.job_id}}/engines">Engines</a> · <a href="/catalog">Rule Catalog</a> · <a href="/compare">⇄ Compare Builds</a></div>
 <h1>Engine Correlation</h1>
 <p class="sub">{{job.apk_name}} · Job {{job.job_id}}{% if job.synthetic %} · Synthetic demonstration data{% endif %}<br>
@@ -69,7 +69,7 @@ vulnerability. Same rule in unrelated locations is flagged as ambiguous evidence
 {% if r.limitations %}<br><span class="mono">{{r.limitations|join(' · ')}}</span>{% endif %}</td></tr>
 {% endfor %}</table></div>
 <p class="sub" style="margin-top:14px">Pairwise agreement statistics (Jaccard / Cohen's kappa, comparable rules only) are in the correlation PDF.</p>
-</main>
+</main></div>
 <script>
 document.getElementById('filter').addEventListener('change',function(){
   var v=this.value;

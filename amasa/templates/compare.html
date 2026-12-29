@@ -29,7 +29,7 @@ label{display:block;font-weight:700;margin:12px 0 6px}select{width:100%;padding:
 .dropzone{margin-top:6px}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
-<main class="wrap">
+{% set sidebar_active = "compare" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/history">Scan History</a> · <a href="/catalog">Rule Catalog</a></div>
 <h1>⇄ Compare Builds</h1>
 <p class="sub">Compare two scans of the same app (old build v1, new build v2): per-engine and correlation diff, new / fixed / persistent findings, risk and health delta. Rules that could not be evaluated on either side are shown as not comparable, never as fixed.</p>
@@ -72,7 +72,7 @@ label{display:block;font-weight:700;margin:12px 0 6px}select{width:100%;padding:
 <button class="btn" type="submit">⬆ Upload, scan and compare</button>
 </form>
 </section>
-</main>
+</main></div>
 <script>
 (function(){
   var zones=Array.prototype.slice.call(document.querySelectorAll('[data-dropzone]'));

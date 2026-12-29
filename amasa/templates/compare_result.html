@@ -26,7 +26,7 @@ td{padding:9px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{font
 @media(max-width:700px){.top .ver{display:none}}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
-<main class="wrap">
+{% set sidebar_active = "compare" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/compare">⇄ Compare Builds</a> · <a href="/history">Scan History</a> · <a href="/catalog">Rule Catalog</a></div>
 <h1>⇄ Compare Builds</h1>
 <p class="sub"><b>{{c.old.apk_name}}</b> <span class="mono">SHA {{c.old.apk_sha256[:12]}}…</span>
@@ -122,4 +122,4 @@ Package {{c.new.package or c.old.package or 'unknown'}} · v1 scanned {{c.old.sc
 </section>
 
 <p class="sub">{{c.limitations}}</p>
-</main></body></html>
+</main></div></body></html>

@@ -25,7 +25,7 @@ td{padding:9px 7px;border-bottom:1px solid #edf1f6;vertical-align:top}
 @media(max-width:700px){.top .ver{display:none}}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
-<main class="wrap">
+{% set sidebar_active = "catalog" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/history">Scan History</a> · <a href="/compare">⇄ Compare Builds</a></div>
 <h1>Shared Rule Catalog</h1>
 <p class="sub">Catalog v{{metadata.catalog_version}} · {{metadata.total_rules}} rules · provenance: {{metadata.provenance}}<br>{{metadata.note}}
@@ -46,7 +46,7 @@ Detector quality is graded honestly: strong patterns carry full weight, weak and
 <td>{% if r.detector_quality %}<span class="pill {{r.detector_quality}}">{{r.detector_quality}}</span>{% else %}—{% endif %}</td>
 <td>{{r.applicable_engines|join(', ')}}</td></tr>
 {% endfor %}</table></div>
-</main>
+</main></div>
 <script>
 function apply(){
   var q=document.getElementById('q').value.toLowerCase(),

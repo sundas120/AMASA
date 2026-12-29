@@ -6,12 +6,12 @@
 :root{--bg:#f3f6fa;--panel:#ffffff;--panel2:#ffffff;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--grn:#5f8f7b;--grn2:#4a7263;--red:#b42318;--org:#b54708;--yel:#93370d;--blu:#175cd3;--navy:#0a1626}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
 a{color:var(--grn2);text-decoration:none}a:hover{text-decoration:underline}
-.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+.top{height:53px;box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
 .top b{letter-spacing:.03em;color:var(--txt)}.top .ver{color:var(--mut);font-weight:400}
-.search{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 14px;color:var(--mut);min-width:300px}
+.search{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 14px;color:var(--txt);min-width:300px;font:inherit}
 .live{color:var(--grn2);border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
-.layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 53px)}
-.side{padding:18px 14px;background:linear-gradient(180deg,#0d1d33,var(--navy));color:#dbe7f5}
+.layout{display:grid;grid-template-columns:225px minmax(0,1fr);align-items:start;min-height:calc(100dvh - 53px)}
+.side{position:sticky;top:53px;height:calc(100dvh - 53px);overflow-y:auto;padding:18px 14px;background:linear-gradient(180deg,#0d1d33,var(--navy));color:#dbe7f5}
 .logo{font-size:23px;font-weight:800;letter-spacing:.03em;color:#fff}.logo span{color:#9fc5b4}
 .logo small{display:block;font-size:9.5px;color:#8fa8bf;letter-spacing:.16em;font-weight:600;margin-top:2px}
 .nav{margin-top:24px;display:grid;gap:3px}.nav a{color:#c7d8e8;padding:9px 11px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
@@ -19,7 +19,7 @@ a{color:var(--grn2);text-decoration:none}a:hover{text-decoration:underline}
 .badge{font-size:10px;border-radius:10px;padding:1px 7px;background:#1c2f42;color:#b9cdc2}
 .badge.red{background:#3d1220;color:#ff8b96}.vip{margin-top:28px;border:1px solid #1e3a52;background:#0e2238;border-radius:10px;padding:12px;color:#b9cdc2;font-weight:700;font-size:12.5px}
 .vip small{display:block;color:#8fa8bf;font-weight:500;margin-top:3px}.user{margin-top:16px;color:#8fa8bf;font-size:12px}
-.main{padding:18px;display:grid;gap:14px;align-content:start}
+.main{padding:18px;display:grid;gap:14px;align-content:start;min-width:0}.row>*{min-width:0}.table-wrap{overflow-x:auto;max-width:100%}.table-wrap table{min-width:760px}.status-box{text-align:center;border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}.status-box .tick{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 8px;border-radius:50%;background:#f2f7f4;color:var(--grn2);border:1.5px solid #b9cdc2;font-size:20px;font-weight:800}.snapshot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.snapshot div{border:1px solid var(--line);border-radius:9px;padding:9px;text-align:center}.snapshot b{font-size:19px;display:block}.snapshot span{font-size:10px;color:var(--mut);letter-spacing:.05em}.engine-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.engine-card{border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}.engine-card b{letter-spacing:.04em}.engine-card .cov{float:right;color:var(--mut);font-size:12px}.agree{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.agree div{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}.agree b{font-size:24px;display:block}.agree span{font-size:10.5px;color:var(--mut);letter-spacing:.06em}
 .row{display:grid;gap:14px}.r-top{grid-template-columns:1.15fr 2.2fr .8fr}.r-mid{grid-template-columns:1.25fr 1.5fr 1.25fr 1.25fr}.r-low{grid-template-columns:1.7fr 1.4fr}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(16,35,59,.06)}
 .card h3{margin:0 0 12px;font-size:14px}.mut{color:var(--mut);font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;color:var(--mut)}
@@ -43,10 +43,11 @@ a{color:var(--grn2);text-decoration:none}a:hover{text-decoration:underline}
 table{width:100%;border-collapse:collapse;font-size:12.5px}th{color:var(--mut);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 7px}
 .CRITICAL{background:#f6e8e6;color:var(--red)}.HIGH{background:#f7efe3;color:var(--org)}.MEDIUM{background:#f7efe3;color:var(--yel)}.LOW{background:#e8eef6;color:var(--blu)}.INFO{background:#eaeef4;color:var(--mut)}
-.filters span{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:11px;color:var(--mut);margin-left:5px}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 10px;font-size:11px;color:var(--mut);margin-left:5px;cursor:pointer}.filters button.active{background:var(--navy);color:#fff}
 .foot{color:var(--mut);font-size:11.5px;display:flex;gap:16px;flex-wrap:wrap}
 .synth{color:#363f72;background:#eef4ff;border:1px solid #d1e0ff;border-radius:10px;padding:10px 14px;font-size:13px}
-@media(max-width:1100px){.layout{grid-template-columns:1fr}.side{display:none}.r-top,.r-mid,.r-low{grid-template-columns:1fr}.search{display:none}}
+@media(max-width:1450px){.r-mid{grid-template-columns:1fr 1fr}.r-top{grid-template-columns:1fr 1.7fr .85fr}}
+@media(max-width:1100px){.layout{grid-template-columns:minmax(0,1fr)}.side{display:none}.r-top,.r-mid,.r-low{grid-template-columns:minmax(0,1fr)}.search{display:none}.engine-cards,.agree{grid-template-columns:1fr}}
 
 .upload-overlay{position:fixed;inset:0;background:rgba(10,22,38,.55);display:none;place-items:center;z-index:50}
 .upload-box{background:#fff;border-radius:14px;padding:28px 34px;width:min(420px,90vw);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
@@ -70,16 +71,16 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 .dropzone input[type=file]{display:none!important;position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
-<div class="search">Search findings, rule IDs, CWEs…</div><div class="live">● Live Analyzer: Active</div></header>
+<input class="search" id="finding-search" type="search" placeholder="Search findings, rule IDs, CWEs…" aria-label="Search findings"><div class="live">● Live Analyzer: Active</div></header>
 <div class="layout">
-<aside class="side">
+<aside class="side" data-sticky-sidebar>
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
   <nav class="nav">
     <a class="active" href="/">▦ Dashboard</a>
     <a href="/history">◷ Scan History</a>
     <a href="/jobs/{{job.job_id}}/engines">⌕ Static Analysis (SAST) <span class="badge">Active</span></a>
     <a href="/jobs/{{job.job_id}}/correlation">⬡ Engine Correlation</a>
-    <a href="#findings">⚠ Vulnerability Triage <span class="badge red">{{severity_counts.CRITICAL}} Critical</span></a>
+    <a href="#findings">⚠ Vulnerability Triage {% if severity_counts.CRITICAL %}<span class="badge red">{{severity_counts.CRITICAL}} Critical</span>{% endif %}</a>
     <a href="#reports">▤ Reports &amp; Exports</a>
     <a href="/catalog">⛓ Rule Catalog ({{catalog_total}})</a>
     <a href="/compare">⇄ Compare Builds</a>
@@ -94,13 +95,38 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
     <div class="card"><div class="mut">Target Artifact</div><b>{{job.apk_name}}</b>
       <div class="mut">{{job.package}} · {{job.apk_size_mb}} MB · {{job.android_api}}</div>
       <div class="mono">SHA-256: {{job.apk_sha256[:24]}}…{{job.apk_sha256[-6:]}}</div>
-      <div class="mut">Job: {{job.job_id}} · Status: {{job.status}}</div></div>
+      <div class="mut">Job: {{job.job_id}} · Status: {{job.status}}</div>
+      <div class="status-box"><div class="tick">✓</div><div class="mut">ANALYSIS STATUS</div>
+        <b style="font-size:20px">{{job.status|upper}}</b>
+        <div class="mut">{{catalog_total}} shared rules · 3 analysis engines</div></div>
+      <div class="mut" style="margin-bottom:7px">SCAN SNAPSHOT</div>
+      <div class="snapshot">
+        <div><b>{{health}}</b><span>HEALTH / 100</span></div>
+        <div><b>{{total_findings}}</b><span>FINDINGS</span></div>
+        <div><b>{{evaluation_coverage}}%</b><span>EVALUATED</span></div>
+      </div></div>
     <div class="card"><div class="mut">Automated Analysis Pipeline · {{catalog_total}} SHARED RULES × 3 ENGINES</div>
       <div class="pipeline">
         <div class="step{% if stats.per_engine.jadx.evaluated_completed == 0 %} pending{% endif %}">JADX<br>{% if stats.per_engine.jadx.evaluated_completed == 0 %}NOT EVALUATED{% else %}Decompile{% endif %}</div><div class="step{% if stats.per_engine.apktool.evaluated_completed == 0 %} pending{% endif %}">Apktool<br>{% if stats.per_engine.apktool.evaluated_completed == 0 %}NOT EVALUATED{% else %}Manifest/Smali{% endif %}</div>
         <div class="step{% if stats.per_engine.androguard.evaluated_completed == 0 %} pending{% endif %}">Androguard<br>{% if stats.per_engine.androguard.evaluated_completed == 0 %}NOT EVALUATED{% else %}DEX Analysis{% endif %}</div><div class="step">Normalization<br>Shared Catalog</div>
-        <div class="step">Risk Engine<br>EPSS·SSVC·CVSS</div><div class="step">Correlation<br>Agreement Stats</div><div class="step pending">AI Remediation<br>Future / Offline</div>
-      </div></div>
+        <div class="step">Risk Engine<br>EPSS·SSVC·CVSS</div><div class="step">Correlation<br>Agreement Stats</div>
+      </div>
+      <div class="engine-cards">
+        {% for key,label in [('jadx','JADX'),('apktool','APKTOOL'),('androguard','ANDROGUARD')] %}
+        {% set v = stats.per_engine[key] %}
+        <div class="engine-card"><b>{{label}}</b><span class="cov">{{v.evaluated_completed}} / {{v.applicable_rules}}</span>
+          <div class="mut">{{v.found}} findings · {{v.not_evaluated}} not evaluated · {{v.engine_error}} errors</div>
+          <div class="bar" style="margin-top:8px"><i style="width:{{(100*v.evaluated_completed/v.applicable_rules)|round(1) if v.applicable_rules else 0}}%;background:#5f8f7b"></i></div>
+        </div>{% endfor %}
+      </div>
+      <div class="mut" style="margin-top:16px;text-align:center;letter-spacing:.08em">ENGINE AGREEMENT SNAPSHOT</div>
+      <div class="agree">
+        <div><b>{{stats.classification_counts.AGREEMENT_3}}</b><span>3-ENGINE</span></div>
+        <div><b>{{stats.classification_counts.AGREEMENT_2}}</b><span>2-ENGINE</span></div>
+        <div><b>{{stats.classification_counts.SINGLE_ENGINE}}</b><span>SINGLE ENGINE</span></div>
+      </div>
+      <p class="mut" style="text-align:center">Agreement reflects matching reports, not a verified vulnerability.</p>
+    </div>
     <div class="card" id="reports">
       <form method="post" action="/upload" enctype="multipart/form-data">
         <label class="mut" for="apk-file">SCAN A REAL APK</label><br>
@@ -139,15 +165,16 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       <div class="m"><span>MEDIUM</span><b>{{"%02d"|format(severity_counts.MEDIUM)}}</b><small>OWASP violations</small></div>
       <div class="l"><span>LOW / INFO</span><b>{{"%02d"|format(severity_counts.LOW + severity_counts.INFO)}}</b><small>Best practices</small></div>
     </div>
-    <div class="card"><h3>Vulnerability Trend (Build v4.1.0 → v4.5.2)</h3>
+    <div class="card"><h3>Vulnerability Trend{% if trend %} ({{trend[0].build}} → {{trend[-1].build}}){% endif %}</h3>
       {% if trend %}<svg width="100%" height="165" viewBox="0 0 300 165">
         <polyline points="{{trend_points}}" fill="none" stroke="#5f8f7b" stroke-width="2"/>
         {% for t in trend %}<text x="{{14 + loop.index0*52}}" y="162" fill="#8fa8bf" font-size="9">{{t.build}}</text>{% endfor %}
       </svg><div class="mut">Vulnerability trend across recent builds.</div>
-      {% else %}<p class="mut">No build history for this job.</p>{% endif %}
+      {% else %}<p class="mut">No build history for this job. Scan another build, then use <a href="/compare">Compare Builds</a> to see what changed.</p>{% endif %}
     </div>
     <div class="card gauge"><div class="score" style="font-size:36px">{{evaluation_coverage}}%</div>
-      <div class="mut">EVALUATION COVERAGE<br><small>rules actually evaluated — not MASVS compliance</small></div>
+      <div class="mut">EVALUATION COVERAGE<br><small>applicable rule evaluations completed — not MASVS compliance</small></div>
+      <div class="mut" style="margin-top:12px;text-align:left"><b>Category clean rate</b> — % of rules in each category with no finding</div>
       <div class="masvs" style="text-align:left;margin-top:12px">
       {% for m in masvs %}<div><span>{{m.name}}</span><b>{{m.pct}}%</b></div>{% endfor %}
       </div></div>
@@ -160,12 +187,12 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       Max CVSS {{risk.max_cvss}} · Max EPSS estimate {{risk.max_epss_estimate}} ·
       AMASA Index max {{risk.get('max_amasa_index') if risk.get('max_amasa_index') is not none else 'N/A'}} ·
       mean {{risk.get('mean_amasa_index') if risk.get('mean_amasa_index') is not none else 'N/A'}}</div>
-      <table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>AMASA Index</th><th>Composite*</th><th>Adjusted</th><th>Triage</th></tr>
+      <div class="table-wrap"><table><tr><th>Rule</th><th>Severity</th><th>CVSS</th><th>EPSS est.</th><th>LEV est.</th><th>DREAD avg</th><th>SSVC</th><th>AMASA Index</th><th>Composite*</th><th>Adjusted</th><th>Triage</th></tr>
       {% for f in risk.findings[:10] %}<tr><td class="mono">{{f.rule_id}}</td><td>{{f.severity}}</td>
       <td>{{f.cvss_score}}</td><td>{{f.epss_estimate}}</td><td>{{f.lev_estimate}}</td>
       <td>{{f.dread.average}}</td><td><b>{{f.ssvc.action}}</b></td>
       <td>{{f.get('amasa_index') if f.get('amasa_index') is not none else 'N/A'}}</td><td>{{f.composite_risk}}</td><td>{{f.get('adjusted_risk','-')}}</td><td>{{f.get('triage_label','-')}}</td></tr>{% endfor %}
-      </table>
+      </table></div>
       <div class="mut">AMASA Index = round(70·(CVSS/10) + 30·B, 1), B = business criticality. {{risk.get('scoring_explanation','')}} *Composite risk is an internal experimental index, not official/calibrated. EPSS/LEV are deterministic local estimates (no CVE feed, no trained model); official EPSS/LEV/KEV are N/A without verified CVE data. Full risk data: /api/jobs/{{job.job_id}}/risk</div>
     </div>
   </section>
@@ -182,7 +209,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
         </div>
         {% else %}<div class="mut">Component counts not recorded for this job — re-upload the APK to extract them from AndroidManifest.xml.</div><div></div>{% endif %}
         <div><div class="mut" style="color:#ff8b96;font-weight:700">Declared Permissions Risk</div>
-          {% for p in permissions %}<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
+          {% for p in permissions %}<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
           <div class="bar"><i style="width:{{p.level}}%"></i></div></div>
           {% else %}<p class="mut">No declared permissions recorded for this job.</p>{% endfor %}
           <div class="mut">🌐 Engine agreement: {{stats.classification_counts.AGREEMENT_3}} rules ×3 engines ·
@@ -204,16 +231,17 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
   <section class="card" id="findings">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap">
       <h3>Top Vulnerability Findings &amp; Risk Triage</h3>
-      <div class="filters"><span>All ({{total_findings}})</span><span>Critical ({{severity_counts.CRITICAL}})</span>
-      <span>High ({{severity_counts.HIGH}})</span><span>Medium ({{severity_counts.MEDIUM}})</span><span>Catalog ({{catalog_total}})</span></div>
+      <div class="filters"><button type="button" class="active" data-sev="">All ({{total_findings}})</button><button type="button" data-sev="CRITICAL">Critical ({{severity_counts.CRITICAL}})</button>
+      <button type="button" data-sev="HIGH">High ({{severity_counts.HIGH}})</button><button type="button" data-sev="MEDIUM">Medium ({{severity_counts.MEDIUM}})</button><a href="/catalog">Catalog ({{catalog_total}})</a></div>
     </div>
-    <table><tr><th>ID</th><th>Finding</th><th>Engine</th><th>Severity</th><th>Location</th><th>OWASP</th><th>Agreement</th></tr>
+    <p class="mut">Showing top {{findings|length}} of {{total_findings}} findings, highest severity first.</p>
+    <div class="table-wrap"><table id="findings-table"><tr><th>ID</th><th>Finding</th><th>Engine</th><th>Severity</th><th>Location</th><th>OWASP</th><th>Agreement</th></tr>
     {% for f in findings %}
-      <tr><td class="mono">{{f.rule_id}}</td><td>{{f.title}}</td><td>{{f.engines}}</td>
+      <tr data-sev="{{f.severity}}" data-text="{{(f.rule_id ~ ' ' ~ f.title ~ ' ' ~ f.masvs ~ ' ' ~ f.location)|lower}}"><td class="mono">{{f.rule_id}}</td><td>{{f.title}}</td><td>{{f.engines}}</td>
       <td><span class="tag {{f.severity}}">{{f.severity}}</span></td><td class="mono">{{f.location}}</td>
       <td>{{f.masvs}}</td><td>{{f.status}}</td></tr>
     {% else %}<tr><td colspan="7">No findings reported for this job.</td></tr>{% endfor %}
-    </table>
+    </table></div><p class="mut" id="findings-empty" hidden>No findings match this search/filter.</p>
   </section>
   <footer class="foot"><span>● Pipeline: Complete ({{catalog_total}} shared rules)</span>
     <span>Export: 3 engine PDFs + correlation PDF</span><span>Catalog v1.1.0 · provenance: manual</span>
@@ -301,6 +329,30 @@ document.querySelectorAll('form[action="/upload"]').forEach(function(f){
         return !z.querySelector('input[type=file]').files.length;});
       if(missing.length){e.preventDefault();missing.forEach(function(z){z.classList.add('invalid');});
         missing[0].focus();missing[0].scrollIntoView({behavior:'smooth',block:'center'});}
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  var q=document.getElementById('finding-search');
+  var rows=Array.prototype.slice.call(document.querySelectorAll('#findings-table tr[data-sev]'));
+  var empty=document.getElementById('findings-empty');
+  var sev='';
+  function apply(){
+    var needle=(q&&q.value||'').trim().toLowerCase(),shown=0;
+    rows.forEach(function(r){
+      var ok=(!sev||r.dataset.sev===sev)&&(!needle||r.dataset.text.indexOf(needle)>-1);
+      r.style.display=ok?'':'none'; if(ok)shown++;
+    });
+    if(empty)empty.hidden=shown!==0;
+  }
+  if(q)q.addEventListener('input',apply);
+  document.querySelectorAll('.filters button[data-sev]').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.filters button[data-sev]').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');sev=b.dataset.sev;apply();
+      document.getElementById('findings').scrollIntoView({behavior:'smooth'});
     });
   });
 })();

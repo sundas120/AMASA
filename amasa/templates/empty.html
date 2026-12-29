@@ -6,11 +6,11 @@
 :root{--bg:#f3f6fa;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--navy:#0a1626}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
 a{color:#4a7263;text-decoration:none}
-.top{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.top{height:53px;box-sizing:border-box;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
 .top .ver{color:var(--mut);font-weight:400}
 .live{margin-left:auto;color:#4a7263;border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
-.layout{display:grid;grid-template-columns:225px 1fr;min-height:calc(100vh - 53px)}
-.side{padding:18px 14px;background:linear-gradient(180deg,#0d1d33,var(--navy));color:#dbe7f5}
+.layout{display:grid;grid-template-columns:225px minmax(0,1fr);align-items:start;min-height:calc(100dvh - 53px)}
+.side{position:sticky;top:53px;height:calc(100dvh - 53px);overflow-y:auto;padding:18px 14px;background:linear-gradient(180deg,#0d1d33,var(--navy));color:#dbe7f5}
 .logo{font-size:23px;font-weight:800;color:#fff}.logo span{color:#9fc5b4}
 .logo small{display:block;font-size:9.5px;color:#8fa8bf;letter-spacing:.16em;font-weight:600;margin-top:2px}
 .nav{margin-top:24px;display:grid;gap:3px}.nav a{color:#c7d8e8;padding:9px 11px;border-radius:8px;font-size:13.5px}
@@ -51,7 +51,7 @@ a{color:#4a7263;text-decoration:none}
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
 <div class="live">● Live Analyzer: Active</div></header>
 <div class="layout">
-<aside class="side">
+<aside class="side" data-sticky-sidebar>
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
   <nav class="nav">
     <a class="active" href="/">▦ Dashboard</a>
