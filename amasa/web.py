@@ -24,6 +24,8 @@ from werkzeug.exceptions import HTTPException
 from .apk_scan import (MAX_APK_BYTES, ApkTooLargeError, analyze_apk_file,
                        extraction_plan)
 from .catalog import catalog_metadata, get_catalog
+from .cloud_scan import (CloudScanError, cloud_configured, cloud_scan_status,
+                         github_repo, import_cloud_result, start_cloud_scan)
 from .compare import compare_jobs, validate_compare_id
 from .correlation import correlate, correlation_statistics
 from .demo import DEMO_COMPONENTS, DEMO_JOB_ID, DEMO_PERMISSIONS, DEMO_TREND, build_demo_job
@@ -840,6 +842,40 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         except (FileNotFoundError, ValueError):
             abort(404, description=f"No such comparison: {compare_id}")
         return jsonify(redact_obj(comparison.to_dict()))
+
+    @app.get("/cloud")
+    def cloud_page():
+        return render_template("cloud.html",
+                               configured=cloud_configured(),
+                               repo=github_repo())
+
+    @app.post("/api/cloud/start")
+    def api_cloud_start():
+        require_token()
+        payload = request.get_json(silent=True) or {}
+        try:
+            run = start_cloud_scan(payload.get("apk_url", ""),
+                                   payload.get("apk_name", ""))
+        except CloudScanError as exc:
+            return jsonify(error=str(exc)), 400
+        return jsonify(run), 201
+
+    @app.get("/api/cloud/status/<int:run_id>")
+    def api_cloud_status(run_id: int):
+        require_token()
+        try:
+            return jsonify(cloud_scan_status(run_id))
+        except CloudScanError as exc:
+            return jsonify(error=str(exc)), 400
+
+    @app.post("/api/cloud/import/<int:run_id>")
+    def api_cloud_import(run_id: int):
+        require_token()
+        try:
+            job = import_cloud_result(run_id, store)
+        except CloudScanError as exc:
+            return jsonify(error=str(exc)), 400
+        return jsonify(job_id=job.job_id, apk_name=job.apk_name), 201
 
     @app.get("/catalog")
     def catalog_page():
