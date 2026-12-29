@@ -80,9 +80,16 @@ python app.py
 ```
 
 **Scan a real APK:** on the dashboard use **⬆ UPLOAD & SCAN APK**, choose
-your `.apk`, and AMASA opens that APK's dashboard with findings, correlation
-and the 4 PDF reports. Or from the terminal:
+your `.apk` (**maximum 200 MB per APK**; larger uploads are rejected with a
+clear HTTP 413 message, never a 500), and AMASA opens that APK's dashboard
+with findings, correlation and the 4 PDF reports. Or from the terminal:
 `python scripts/scan_apk.py /path/to/app.apk`.
+
+Extraction and engines run **sequentially (in series), not in parallel**:
+built-in ZIP/DEX string extraction → Androguard metadata → JADX → Apktool →
+rule scanning of each artifact tree. Parallel JADX+Apktool JVMs exhausted
+memory on small machines/containers, so AMASA deliberately runs one stage at
+a time and streams the upload to a temp file instead of holding it in RAM.
 For all three engines on a real APK install JADX + Apktool first
 (Kali: `sudo apt install jadx apktool`); without them those engines report
 NOT_EVALUATED (never a fake "clean") and the built-in DEX/manifest analysis

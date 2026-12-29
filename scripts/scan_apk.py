@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from amasa.apk_scan import analyze_apk          # noqa: E402
+from amasa.apk_scan import analyze_apk_file          # noqa: E402
 from amasa.models import ENGINES, ResultStatus  # noqa: E402
 from amasa.storage import JobStore              # noqa: E402
 
@@ -25,7 +25,7 @@ def main() -> int:
     if not apk.is_file():
         print(f"No such file: {apk}")
         return 2
-    job = analyze_apk(apk.read_bytes(), apk.name)
+    job = analyze_apk_file(apk, apk.name)  # streamed from disk, 200 MB cap
     store = JobStore(Path(__file__).resolve().parent.parent / "data" / "jobs")
     job_dir = store.save(job)
     print(f"Job {job.job_id}  {job.apk_name}  package={job.package or '?'}")

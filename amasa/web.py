@@ -7,14 +7,17 @@ AMASA_API_TOKEN protects writes/downloads when deployed.
 """
 from __future__ import annotations
 
+import logging
 import os
+import tempfile
 from collections import Counter
 from pathlib import Path
 
 from flask import (Flask, abort, jsonify, redirect, render_template,
                    request, send_file, url_for)
+from werkzeug.exceptions import HTTPException
 
-from .apk_scan import MAX_APK_BYTES, analyze_apk
+from .apk_scan import MAX_APK_BYTES, ApkTooLargeError, analyze_apk_file
 from .catalog import catalog_metadata, get_catalog
 from .compare import compare_jobs, validate_compare_id
 from .correlation import correlate, correlation_statistics
@@ -163,9 +166,9 @@ def dashboard_context(job: Job) -> dict:
 
 def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> Flask:
     app = Flask(__name__)
-    # Two-APK compare upload needs room for both files; each file is
-    # still capped at MAX_APK_BYTES inside analyze_apk.
-    app.config["MAX_CONTENT_LENGTH"] = 2 * MAX_APK_BYTES
+    # Two-APK compare upload needs room for both files (200 MB each)
+    # plus multipart overhead; each file is capped while streaming.
+    app.config["MAX_CONTENT_LENGTH"] = 2 * MAX_APK_BYTES + 2 * 1024 * 1024
     root = Path(store_root or os.environ.get(
         "AMASA_DATA_DIR", Path(__file__).resolve().parent.parent / "data" / "jobs"))
     store = JobStore(root)
@@ -226,6 +229,8 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     def healthz():
         tools = check_system_tools()
         return jsonify(status="ok", catalog_rules=catalog_metadata()["total_rules"],
+                       max_upload_mb=MAX_APK_BYTES // (1024 * 1024),
+                       extraction="sequential",
                        detectors=detector_coverage(),
                        system_tools={
                            "os": tools["os_label"],
@@ -288,17 +293,74 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     def _scan_uploaded_apk(field: str = "apk"):
         require_token()
+        # Reject an obviously oversized single upload before Flask/Werkzeug
+        # spools the multipart body to the (often small) system temp dir.
+        if (field == "apk" and request.content_length
+                and request.content_length > MAX_APK_BYTES + 2 * 1024 * 1024):
+            abort(413, description=(
+                "APK is larger than the 200 MB upload limit. "
+                "Upload an APK of 200 MB or smaller."))
         upload = request.files.get(field)
         if upload is None or not upload.filename:
             abort(400, description="Choose an .apk file to upload")
         if not upload.filename.lower().endswith(".apk"):
             abort(400, description="File must end with .apk")
+        # Stream to a temp file in 1 MB chunks and enforce the 200 MB
+        # cap while receiving. upload.read() held the whole APK (plus
+        # copies in analysis) in RAM and large local uploads died with
+        # an unhandled MemoryError -> HTTP 500 (user report 2026-12-29).
+        tmp_path = None
         try:
-            job = analyze_apk(upload.read(), upload.filename)
+            total = 0
+            # Temp file lives under the data dir, not the system temp:
+            # /tmp is often a small tmpfs (512 MB here) that a 200 MB
+            # upload plus Werkzeug's own spool would fill -> HTTP 500.
+            upload_tmp_dir = root / "_upload_tmp"
+            upload_tmp_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                    suffix=".apk", delete=False,
+                    dir=upload_tmp_dir) as tmp:
+                tmp_path = Path(tmp.name)
+                while True:
+                    chunk = upload.stream.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_APK_BYTES:
+                        abort(413, description=(
+                            "APK is larger than the 200 MB upload limit. "
+                            "Upload an APK of 200 MB or smaller."))
+                    tmp.write(chunk)
+            if total == 0:
+                abort(400, description="Empty file uploaded")
+            job = analyze_apk_file(tmp_path, upload.filename,
+                                   work_dir_parent=root / "_scan_tmp")
+            store.save(job)  # also generates the 4 PDF reports
+            return job
+        except HTTPException:
+            raise  # our own 400/413 aborts above must pass through
+        except ApkTooLargeError as exc:
+            abort(413, description=str(exc))
+        except MemoryError:
+            logging.exception("APK scan ran out of memory")
+            abort(413, description=(
+                "This APK is too large or complex for the memory "
+                "available on this machine (200 MB upload limit). "
+                "Try a smaller APK, close other apps, or use the "
+                "live website / Kali with more RAM."))
         except ValueError as exc:
             abort(400, description=str(exc))
-        store.save(job)  # also generates the 4 PDF reports
-        return job
+        except OSError as exc:
+            logging.exception("APK scan file error")
+            abort(400, description=f"APK could not be read or saved: {exc}")
+        except Exception as exc:  # corrupt APKs must never surface as 500
+            logging.exception("APK scan failed")
+            abort(400, description=(
+                f"Scan failed for this APK ({type(exc).__name__}: {exc}). "
+                "Check the file is a complete, valid .apk and try again."))
+        finally:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
 
     @app.post("/upload")
     def upload_apk():
@@ -533,6 +595,17 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         require_token()
         job = load_or_404(job_id)
         return jsonify(redact_obj(research_gap_summary(job)))
+
+    @app.errorhandler(413)
+    def too_large(err):
+        message = getattr(err, "description", None) or (
+            "Upload is larger than the 200 MB limit. "
+            "Upload an APK of 200 MB or smaller.")
+        if request.path.startswith("/api/"):
+            return jsonify(error=message, max_upload_mb=200), 413
+        return (f"<!doctype html><title>APK too large</title>"
+                f"<h1>APK too large</h1><p>{message}</p>"
+                f'<p><a href="/">Back to AMASA</a></p>'), 413
 
     @app.errorhandler(404)
     def not_found(err):

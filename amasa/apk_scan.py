@@ -24,20 +24,22 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import io
 import os
 import re
 import shutil
 import struct
 import tempfile
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .engines import run_external_engine, scan_artifact_tree
 from .models import ENGINES, Job
 
-MAX_APK_BYTES = 300 * 1024 * 1024          # upload cap
+MAX_APK_BYTES = 200 * 1024 * 1024          # per-APK upload cap (200 MB)
+
+
+class ApkTooLargeError(ValueError):
+    """Upload exceeds the 200 MB cap; web layer maps this to HTTP 413."""
 MAX_UNCOMPRESSED = 800 * 1024 * 1024       # zip-bomb guard
 MAX_ENTRY_BYTES = 64 * 1024 * 1024
 _TEXT_SUFFIXES = {".xml", ".txt", ".json", ".properties", ".html", ".js",
@@ -183,7 +185,7 @@ def parse_binary_manifest(data: bytes) -> dict:
         return {}
 
 
-def _androguard_metadata(apk_bytes: bytes) -> dict:
+def _androguard_metadata(apk_path: Path) -> dict:
     """Package/permissions via Androguard when installed; else {}."""
     # Androguard logs every AXML chunk at DEBUG; silence it so server
     # logs stay readable (and scan time is not spent formatting logs).
@@ -199,20 +201,20 @@ def _androguard_metadata(apk_bytes: bytes) -> dict:
     except Exception:
         return {}
     try:
-        with tempfile.NamedTemporaryFile(suffix=".apk", delete=True) as tmp:
-            tmp.write(apk_bytes)
-            tmp.flush()
-            apk = APK(tmp.name)
-            return {"package": apk.get_package() or "",
-                    "permissions": sorted(apk.get_permissions() or []),
-                    "version_name": apk.get_androidversion_name() or "",
-                    "main_activity": apk.get_main_activity() or "",
-                    "activities": len(apk.get_activities() or []),
-                    "services": len(apk.get_services() or []),
-                    "receivers": len(apk.get_receivers() or []),
-                    "providers": len(apk.get_providers() or []),
-                    "androguard_version": getattr(
-                        androguard, "__version__", "installed")}
+        # Read the uploaded temp file in place. Copying the whole APK
+        # into a second NamedTemporaryFile doubled memory/disk use and
+        # delete=True temp files cannot be reopened by path on Windows.
+        apk = APK(str(apk_path))
+        return {"package": apk.get_package() or "",
+                "permissions": sorted(apk.get_permissions() or []),
+                "version_name": apk.get_androidversion_name() or "",
+                "main_activity": apk.get_main_activity() or "",
+                "activities": len(apk.get_activities() or []),
+                "services": len(apk.get_services() or []),
+                "receivers": len(apk.get_receivers() or []),
+                "providers": len(apk.get_providers() or []),
+                "androguard_version": getattr(
+                    androguard, "__version__", "installed")}
     except Exception:
         return {}
 
@@ -231,21 +233,60 @@ def safe_apk_filename(apk_name: str) -> str:
 
 
 def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
-    """Scan a real APK and return a completed Job with all 3 engines."""
+    """Bytes wrapper kept for tests/scripts; web uploads stream to disk."""
     if not apk_bytes:
         raise ValueError("Empty file uploaded")
     if len(apk_bytes) > MAX_APK_BYTES:
-        raise ValueError("APK larger than 300 MB upload limit")
-    if not zipfile.is_zipfile(io.BytesIO(apk_bytes)):
+        raise ApkTooLargeError(
+            "APK is larger than the 200 MB upload limit. "
+            "Upload an APK of 200 MB or smaller.")
+    with tempfile.NamedTemporaryFile(suffix=".apk", delete=False) as tmp:
+        tmp.write(apk_bytes)
+        tmp_path = Path(tmp.name)
+    try:
+        return analyze_apk_file(tmp_path, apk_name)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+def analyze_apk_file(apk_path: Path, apk_name: str,
+                     work_dir_parent: Path | None = None) -> Job:
+    """Scan a real APK file and return a completed Job with all 3 engines.
+
+    Extraction/engine order is deliberately SEQUENTIAL (series), not
+    parallel: (1) built-in ZIP/DEX string extraction, (2) Androguard
+    metadata, (3) JADX subprocess, (4) Apktool subprocess, then
+    (5) rule scanning of each artifact tree. Parallel JADX+Apktool
+    JVMs OOM-killed the small live container (verified 2026-12-28),
+    and holding a large APK fully in RAM caused HTTP 500s on local
+    Windows uploads, so the file is hashed/read from disk in chunks.
+    """
+    apk_path = Path(apk_path)
+    try:
+        apk_size = apk_path.stat().st_size
+    except OSError as exc:
+        raise ValueError(f"Uploaded APK could not be read: {exc}") from exc
+    if apk_size == 0:
+        raise ValueError("Empty file uploaded")
+    if apk_size > MAX_APK_BYTES:
+        raise ApkTooLargeError(
+            "APK is larger than the 200 MB upload limit. "
+            "Upload an APK of 200 MB or smaller.")
+    if not zipfile.is_zipfile(apk_path):
         raise ValueError("Not a valid APK/ZIP file")
-    sha256 = hashlib.sha256(apk_bytes).hexdigest()
+    digest = hashlib.sha256()
+    with apk_path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    sha256 = digest.hexdigest()
     job_id = f"scan-{sha256[:12]}"
     safe_name = safe_apk_filename(apk_name)
 
-    with tempfile.TemporaryDirectory(prefix="amasa-apk-") as tmp:
+    if work_dir_parent is not None:
+        Path(work_dir_parent).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(
+            prefix="amasa-apk-", dir=work_dir_parent) as tmp:
         work = Path(tmp)
-        apk_path = work / safe_name
-        apk_path.write_bytes(apk_bytes)
 
         # --- built-in DEX/manifest string tree (Androguard slot) ---
         strings_dir = work / "androguard_artifacts"
@@ -253,7 +294,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
         manifest_strings: list[str] = []
         manifest_bytes = b""
         dex_count = 0
-        with zipfile.ZipFile(io.BytesIO(apk_bytes)) as zf:
+        with zipfile.ZipFile(apk_path) as zf:
             members = _safe_members(zf)
             names = [m.filename for m in members]
             if "AndroidManifest.xml" not in names and not any(
@@ -290,7 +331,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
                     out = strings_dir / (name.replace("/", "__") + ".txt")
                     out.write_text(text, encoding="utf-8")
 
-        meta = _androguard_metadata(apk_bytes)
+        meta = _androguard_metadata(apk_path)
         axml = parse_binary_manifest(manifest_bytes)
         permissions = meta.get("permissions") or axml.get("permissions") \
             or sorted(set(_PERMISSION.findall(" ".join(manifest_strings))))
@@ -368,7 +409,7 @@ def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
 
     return Job(
         job_id=job_id, apk_name=safe_name, apk_sha256=sha256,
-        package=package, apk_size_mb=round(len(apk_bytes) / 1e6, 2),
+        package=package, apk_size_mb=round(apk_size / 1e6, 2),
         synthetic=False, engine_versions=versions,
         engine_durations=durations, artifact_coverage=coverage,
         results=results,
