@@ -8,6 +8,36 @@ dark security dashboard · shared 110-rule catalog · 3 engine PDF reports +
 > LVDAndro, CodeBERT, PyTorch, Transformers or GPU dependency. Catalog v1.1.0
 > entries are manually authored (`provenance: manual`).
 
+## System requirements (read this first)
+
+AMASA runs three engines: JADX, Apktool and Androguard. Androguard is a
+Python package, but **JADX and Apktool are system tools — they are NOT
+installed by `pip install -r requirements.txt`** — and both need a
+**64-bit Java 11 or later** runtime. Without them AMASA still starts and
+Androguard still runs, but the JADX/Apktool engines report
+**NOT EVALUATED** (never a fake "clean"), and AMASA shows a banner on the
+home/dashboard pages naming the missing tool and the install route for
+your OS. Full guide: [docs/INSTALL.md](docs/INSTALL.md).
+
+| Requirement | Installed by |
+|---|---|
+| Python 3.10+, Flask, gunicorn, Androguard | `pip install -r requirements.txt` |
+| JADX + Apktool + Java 11+ (64-bit) | system install below |
+
+- **Kali / Debian / Ubuntu:** `sudo apt update && sudo apt install -y jadx apktool default-jre-headless`
+  (or just run `./install.sh` on Kali — it does this for you).
+- **macOS:** `brew install jadx apktool openjdk`
+- **Windows (PowerShell):** Java via
+  `winget install --id EclipseAdoptium.Temurin.21.JDK -e`, then JADX from
+  <https://github.com/skylot/jadx/releases/latest> (extract the zip, add its
+  `bin` folder to your user PATH) and Apktool per
+  <https://apktool.org/docs/install/> (`apktool.bat` + `apktool.jar` in one
+  folder on your user PATH). Open a new PowerShell window after PATH changes.
+
+Verify in a new terminal: `java -version`, `jadx --version`,
+`apktool --version`. Then restart AMASA and re-upload the APK so all three
+engines run.
+
 ## Install on Kali Linux (like any other tool)
 
 ```bash

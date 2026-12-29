@@ -1,3 +1,10 @@
+# Python packages only. JADX, Apktool and Java are SYSTEM tools and are
+# NOT installed by pip - without them the JADX/Apktool engines report
+# NOT_EVALUATED. Install them per OS (see "System requirements" in
+# README.md / docs/INSTALL.md):
+#   Kali/Debian/Ubuntu: sudo apt install -y jadx apktool default-jre-headless
+#   macOS:              brew install jadx apktool openjdk
+#   Windows:            winget Java + official JADX/Apktool downloads on PATH
 Flask>=3.0,<4.0
 gunicorn>=21.0
 # Real Androguard library for package/permissions/components metadata

@@ -26,6 +26,7 @@ from .redaction import redact, redact_obj
 from .reports import REPORT_FILES
 from .risk import compute_risk, health_score
 from .storage import ComparisonStore, JobStore
+from .system_requirements import check_system_tools
 
 _DANGEROUS_PERMISSIONS = {
     "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CALL_LOG",
@@ -174,6 +175,13 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     if seed_demo and not store.exists(DEMO_JOB_ID):
         store.save(build_demo_job())
 
+    @app.context_processor
+    def inject_system_tools():
+        # Home/dashboard banner: if JADX/Apktool/Java are missing on this
+        # machine, say so with the exact install route for the OS instead
+        # of leaving the user to guess what NOT EVALUATED means.
+        return {"system_tools": check_system_tools()}
+
     def require_token() -> None:
         """When AMASA_API_TOKEN is set, writes/downloads/history need it
         (header X-AMASA-Token, or ?token= for browser history)."""
@@ -216,8 +224,15 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/healthz")
     def healthz():
+        tools = check_system_tools()
         return jsonify(status="ok", catalog_rules=catalog_metadata()["total_rules"],
-                       detectors=detector_coverage())
+                       detectors=detector_coverage(),
+                       system_tools={
+                           "os": tools["os_label"],
+                           "all_present": tools["all_present"],
+                           "missing": tools["missing"],
+                           "present": [t["name"] for t in tools["tools"]
+                                       if t["found"]]})
 
     @app.get("/")
     def dashboard():
