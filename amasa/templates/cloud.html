@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMASA // Cloud Scan (GitHub RAM)</title>
+<style>
+:root{--bg:#f3f6fa;--line:#dbe4ee;--txt:#10233b;--mut:#63788f;--navy:#0a1626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+a{color:#4a7263;text-decoration:none}
+.top{height:53px;box-sizing:border-box;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+.top .ver{color:var(--mut);font-weight:400}
+.live{margin-left:auto;color:#4a7263;border:1px solid #cfddd4;background:#f2f7f4;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+.wrap{padding:18px;display:grid;gap:14px;align-content:start;max-width:860px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(16,35,59,.06)}
+.card h2{margin:0 0 8px;font-size:18px}.mut{color:var(--mut);font-size:12.5px}
+.warn{background:#fff8ec;border:1px solid #ecd9ae;border-radius:10px;padding:12px 14px;color:#7a5a12}
+.err{background:#fef3f2;border:1px solid #f3c6c0;border-radius:10px;padding:12px 14px;color:#8a2a1e}
+.ok{background:#f2f7f4;border:1px solid #cfddd4;border-radius:10px;padding:12px 14px;color:#2f5c47}
+label{display:block;font-weight:700;margin:14px 0 5px}
+input[type=url],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;margin-top:16px}
+.btn:disabled{opacity:.55;cursor:wait}
+code{background:#eef3f8;border-radius:5px;padding:1px 6px;font-size:12.5px}
+#status{margin-top:14px;font-weight:700}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
+<div class="live">● Live Analyzer: Active</div></header>
+{% set sidebar_active = "cloud" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
+<section class="card">
+  <h2>☁ Cloud Scan — GitHub ki RAM, tumhara PC free</h2>
+  <p class="mut">APK ka direct HTTPS link do (masalan GitHub Release asset). Scan GitHub Actions
+  runner par hoga — <b>4 processors, 16 GB RAM</b>, teenon engines parallel. Tumharay PC ki RAM
+  bilkul istemal nahi hogi. Result (job + 4 PDF reports) wapas yahin dashboard mein import ho jayega.</p>
+  <div class="warn"><b>⚠ Privacy warning:</b> AMASA repo <b>public</b> hai. APK ka link aur run log
+  har kisi ko nazar aayega. Sirf test / open-source / intentionally vulnerable APK bhejo —
+  private ya kisi company ki APK cloud par <b>mat</b> bhejo, wo local scan karo.</div>
+  {% if not configured %}
+  <div class="err" style="margin-top:12px"><b>Setup baqi hai:</b> <code>AMASA_GITHUB_TOKEN</code> set nahi hai.
+  GitHub → Settings → Developer settings → Fine-grained tokens → repo <code>{{ repo }}</code>,
+  permission <b>Actions: Read and write</b>. Phir PowerShell mein:
+  <br><code>$env:AMASA_GITHUB_TOKEN="github_pat_..."</code> set karke <code>python app.py</code> chalao.
+  Token kabhi code ya chat mein mat likho.</div>
+  {% endif %}
+  <form id="cloud-form">
+    <label for="apk_url">APK direct link (https://…)</label>
+    <input type="url" id="apk_url" required placeholder="https://github.com/.../releases/download/.../app.apk">
+    <label for="apk_name">APK name (report mein dikhega)</label>
+    <input type="text" id="apk_name" placeholder="app.apk">
+    <button class="btn" id="start" type="submit" {% if not configured %}disabled{% endif %}>☁ GitHub par Scan Start Karo</button>
+  </form>
+  <div id="status"></div>
+</section>
+</main></div>
+<script>
+const form=document.getElementById('cloud-form'),statusEl=document.getElementById('status'),btn=document.getElementById('start');
+let timer=null,started=0;
+function show(html,cls){statusEl.className=cls||'';statusEl.innerHTML=html;}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();btn.disabled=true;started=Date.now();
+  show('GitHub ko bhej raha hun…');
+  try{
+    const r=await fetch('/api/cloud/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({apk_url:document.getElementById('apk_url').value,
+                           apk_name:document.getElementById('apk_name').value})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+    show('☁ Scan GitHub par chal raha hai… <span id="secs">0s</span> '+
+         '(<a href="'+d.html_url+'" target="_blank" rel="noopener">run dekho</a>)');
+    timer=setInterval(()=>poll(d.run_id),5000);poll(d.run_id);
+  }catch(err){show('❌ '+err.message,'err');btn.disabled=false;}
+});
+async function poll(runId){
+  const secs=document.getElementById('secs');
+  if(secs)secs.textContent=Math.round((Date.now()-started)/1000)+'s';
+  try{
+    const r=await fetch('/api/cloud/status/'+runId);const d=await r.json();
+    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+    if(d.status!=='completed')return;
+    clearInterval(timer);
+    if(d.conclusion!=='success'){
+      show('❌ Cloud scan fail ho gaya ('+d.conclusion+'). <a href="'+d.html_url+
+           '" target="_blank" rel="noopener">GitHub log dekho</a>','err');
+      btn.disabled=false;return;
+    }
+    show('✓ Scan complete — result import kar raha hun…');
+    const ir=await fetch('/api/cloud/import/'+runId,{method:'POST'});
+    const id=await ir.json();
+    if(!ir.ok)throw new Error(id.error||('HTTP '+ir.status));
+    show('✓ Result aa gaya! Dashboard khul raha hai…','ok');
+    location.href='/jobs/'+id.job_id;
+  }catch(err){/* transient poll error: keep polling */}
+}
+</script>
+</body></html>
