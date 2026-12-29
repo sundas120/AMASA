@@ -51,86 +51,27 @@ label{display:block;font-weight:700;margin:12px 0 6px}select{width:100%;padding:
 </section>
 <section class="card">
 <h2>Upload two APKs</h2>
-<p class="sub">Runs the normal upload scan for each APK, then compares them.</p>
-<form method="post" action="/compare" enctype="multipart/form-data">
+<p class="sub">Dono APKs pehle upload hongi (progress aur speed ke sath). Dono upload ho jayen to neeche Scan &amp; Compare ka button aayega.</p>
+<div>
 <div class="grid">
-<div><label for="apk_v1">Old build APK (v1)</label><div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
+<div class="staged-upload" data-staged-upload data-mode="compare"><label for="apk_v1">Old build APK (v1)</label><div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
           <input id="apk_v1" type="file" name="apk_v1" accept=".apk">
           <div class="dz-title">Drop, Upload or Paste APK</div>
           <div class="dz-sub">Supported format: APK · max 200 MB · drag &amp; drop, browse, ya Ctrl+V paste karein</div>
           <button class="dz-browse" type="button">⬆ Browse</button>
           <div class="dz-file" aria-live="polite">No file selected</div>
-        </div></div>
-<div><label for="apk_v2">New build APK (v2)</label><div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
+        </div><div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div></div>
+<div class="staged-upload" data-staged-upload data-mode="compare"><label for="apk_v2">New build APK (v2)</label><div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
           <input id="apk_v2" type="file" name="apk_v2" accept=".apk">
           <div class="dz-title">Drop, Upload or Paste APK</div>
           <div class="dz-sub">Supported format: APK · max 200 MB · drag &amp; drop, browse, ya Ctrl+V paste karein</div>
           <button class="dz-browse" type="button">⬆ Browse</button>
           <div class="dz-file" aria-live="polite">No file selected</div>
-        </div></div>
+        </div><div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div></div>
 </div>
-<button class="btn" type="submit">⬆ Upload, scan and compare</button>
-</form>
+<div id="compare-scan-area" hidden><div class="upload-success">✓ Dono APKs upload successfully — ab scan karein</div><button class="btn" id="compare-scan-btn" type="button">▶ Scan &amp; Compare</button><div class="scan-status" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div></div>
+</div>
 </section>
 </main></div>
-<script>
-(function(){
-  var zones=Array.prototype.slice.call(document.querySelectorAll('[data-dropzone]'));
-  function fmtSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
-  function setFile(zone,input,file){
-    var preview=zone.querySelector('.dz-file');
-    if(!file)return;
-    if(!/\.apk$/i.test(file.name)){
-      zone.classList.add('invalid');zone.classList.remove('has-file');
-      preview.innerHTML='<b>'+file.name+'</b> — sirf .apk file select karein';
-      input.value='';return;
-    }
-    try{var dt=new DataTransfer();dt.items.add(file);input.files=dt.files;}catch(e){}
-    zone.classList.remove('invalid');zone.classList.add('has-file');
-    preview.innerHTML='<b>'+file.name+'</b> ('+fmtSize(file.size)+') ✓';
-    input.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  zones.forEach(function(zone){
-    var input=zone.querySelector('input[type=file]');
-    var browse=zone.querySelector('.dz-browse');
-    browse.addEventListener('click',function(e){e.stopPropagation();zone.focus();input.click();});
-    zone.addEventListener('click',function(e){if(e.target!==browse){zone.focus();input.click();}});
-    zone.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
-    input.addEventListener('change',function(){
-      if(input.files.length){
-        var f=input.files[0],preview=zone.querySelector('.dz-file');
-        if(/\.apk$/i.test(f.name)){zone.classList.remove('invalid');zone.classList.add('has-file');
-          preview.innerHTML='<b>'+f.name+'</b> ('+fmtSize(f.size)+') ✓';}
-      }
-    });
-    ['dragenter','dragover'].forEach(function(ev){zone.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();zone.classList.add('dragover');});});
-    ['dragleave','drop'].forEach(function(ev){zone.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();zone.classList.remove('dragover');});});
-    zone.addEventListener('drop',function(e){
-      var files=e.dataTransfer&&e.dataTransfer.files;
-      if(files&&files.length)setFile(zone,input,files[0]);
-    });
-    zone.addEventListener('paste',function(e){
-      var files=e.clipboardData&&e.clipboardData.files;
-      if(files&&files.length){e.preventDefault();setFile(zone,input,files[0]);}
-    });
-  });
-  document.addEventListener('paste',function(e){
-    var files=e.clipboardData&&e.clipboardData.files;
-    if(!files||!files.length||!zones.length)return;
-    var target=zones.filter(function(z){return z.contains(document.activeElement)||document.activeElement===z;})[0];
-    if(!target&&zones.length===1)target=zones[0];
-    if(!target)target=zones.filter(function(z){return !z.querySelector('input[type=file]').files.length;})[0]||zones[0];
-    e.preventDefault();setFile(target,target.querySelector('input[type=file]'),files[0]);
-  });
-  document.querySelectorAll('form').forEach(function(form){
-    if(!form.querySelector('[data-dropzone]'))return;
-    form.addEventListener('submit',function(e){
-      var missing=Array.prototype.slice.call(form.querySelectorAll('[data-dropzone]')).filter(function(z){
-        return !z.querySelector('input[type=file]').files.length;});
-      if(missing.length){e.preventDefault();missing.forEach(function(z){z.classList.add('invalid');});
-        missing[0].focus();missing[0].scrollIntoView({behavior:'smooth',block:'center'});}
-    });
-  });
-})();
-</script>
+{% include "_staged_upload.html" %}
 </body></html>

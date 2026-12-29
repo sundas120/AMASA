@@ -94,4 +94,4 @@ def test_upload_route_end_to_end(tmp_path):
     assert resp.status_code == 302
     assert "/jobs/scan-" in resp.headers["Location"]
     # Dashboard shows the upload form.
-    assert b"UPLOAD" in client.get("/").data
+    assert b"Drop, Upload or Paste APK" in client.get("/").data

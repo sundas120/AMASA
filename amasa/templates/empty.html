@@ -27,12 +27,7 @@ a{color:#4a7263;text-decoration:none}
 .big{font-size:40px;font-weight:800;color:#98a8ba;text-align:center}
 @media(max-width:1100px){.layout{grid-template-columns:1fr}.side{display:none}.row,.r-mid{grid-template-columns:1fr}}
 
-.upload-overlay{position:fixed;inset:0;background:rgba(10,22,38,.55);display:none;place-items:center;z-index:50}
-.upload-box{background:#fff;border-radius:14px;padding:28px 34px;width:min(420px,90vw);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
-.spinner{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:5px solid #dbe4ee;border-top-color:#4a7263;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.up-bar{height:8px;background:#eaeef4;border-radius:5px;overflow:hidden;margin:14px 0 8px}
-.up-bar i{display:block;height:100%;width:35%;background:#5f8f7b;border-radius:5px;animation:slide 1.2s ease-in-out infinite alternate}
 @keyframes slide{from{margin-left:0}to{margin-left:65%}}
 
 .dropzone{position:relative;border:2px dashed #c4b5e8;border-radius:12px;padding:18px 14px;text-align:center;background:#fbfbff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;outline:none}
@@ -68,8 +63,7 @@ a{color:#4a7263;text-decoration:none}
     <div class="card"><h3>Automated Analysis Pipeline</h3>
       <div class="mut">110 Shared Rules × 3 Engines · JADX Decompile → Apktool Manifest → Androguard DEX → Normalization → Correlation Engine → Reports</div></div>
     <div class="card">
-      <form method="post" action="/upload" enctype="multipart/form-data">
-        <label class="mut" for="apk-file">SCAN A REAL APK</label><br>
+      <div class="staged-upload" data-staged-upload data-mode="single"><label class="mut" for="apk-file">SCAN A REAL APK</label><br>
         <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
           <input id="apk-file" type="file" name="apk" accept=".apk">
           <div class="dz-title">Drop, Upload or Paste APK</div>
@@ -77,8 +71,8 @@ a{color:#4a7263;text-decoration:none}
           <button class="dz-browse" type="button">⬆ Browse</button>
           <div class="dz-file" aria-live="polite">No file selected</div>
         </div>
-        <button class="btn" type="submit">⬆ UPLOAD &amp; SCAN APK</button>
-      </form></div>
+        <div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div><button class="btn scan-btn" type="button" hidden>▶ Scan APK</button><div class="scan-status" hidden aria-live="polite"></div>
+      </div></div>
   </section>
   <section class="row r-mid">
     <div class="card gauge"><h3>Security Health Score</h3>
@@ -93,90 +87,5 @@ a{color:#4a7263;text-decoration:none}
       <div class="mut" style="text-align:center">Computed from your scan results</div></div>
   </section>
 </main></div>
-<div class="upload-overlay" id="upload-overlay"><div class="upload-box">
-  <div class="spinner"></div>
-  <b id="upload-title">Uploading APK…</b>
-  <div class="mut" id="upload-file"></div>
-  <div class="up-bar"><i></i></div>
-  <div class="mut" id="upload-stage">Sending file to the analyzer…</div>
-  <div class="mut">JADX · Apktool · Androguard — 110 rules. Large APKs can take a few minutes, please keep this tab open.</div>
-</div></div>
-<script>
-document.querySelectorAll('form[action="/upload"]').forEach(function(f){
-  var input=f.querySelector('input[type=file]');
-  input.addEventListener('change',function(){
-    if(input.files.length){f.querySelector('button[type=submit]').textContent='⬆ UPLOAD & SCAN: '+input.files[0].name;}
-  });
-  f.addEventListener('submit',function(){
-    if(!input.files.length)return;
-    var ov=document.getElementById('upload-overlay');
-    document.getElementById('upload-file').textContent=input.files[0].name+' ('+(input.files[0].size/1048576).toFixed(1)+' MB)';
-    ov.style.display='grid';
-    var btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='⏳ UPLOADING…';
-    setTimeout(function(){document.getElementById('upload-title').textContent='Scanning APK…';
-      document.getElementById('upload-stage').textContent='Running JADX, Apktool and Androguard (110 rules)…';},4000);
-  });
-});
-</script>
-
-<script>
-(function(){
-  var zones=Array.prototype.slice.call(document.querySelectorAll('[data-dropzone]'));
-  function fmtSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
-  function setFile(zone,input,file){
-    var preview=zone.querySelector('.dz-file');
-    if(!file)return;
-    if(!/\.apk$/i.test(file.name)){
-      zone.classList.add('invalid');zone.classList.remove('has-file');
-      preview.innerHTML='<b>'+file.name+'</b> — sirf .apk file select karein';
-      input.value='';return;
-    }
-    try{var dt=new DataTransfer();dt.items.add(file);input.files=dt.files;}catch(e){}
-    zone.classList.remove('invalid');zone.classList.add('has-file');
-    preview.innerHTML='<b>'+file.name+'</b> ('+fmtSize(file.size)+') ✓';
-    input.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  zones.forEach(function(zone){
-    var input=zone.querySelector('input[type=file]');
-    var browse=zone.querySelector('.dz-browse');
-    browse.addEventListener('click',function(e){e.stopPropagation();zone.focus();input.click();});
-    zone.addEventListener('click',function(e){if(e.target!==browse){zone.focus();input.click();}});
-    zone.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
-    input.addEventListener('change',function(){
-      if(input.files.length){
-        var f=input.files[0],preview=zone.querySelector('.dz-file');
-        if(/\.apk$/i.test(f.name)){zone.classList.remove('invalid');zone.classList.add('has-file');
-          preview.innerHTML='<b>'+f.name+'</b> ('+fmtSize(f.size)+') ✓';}
-      }
-    });
-    ['dragenter','dragover'].forEach(function(ev){zone.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();zone.classList.add('dragover');});});
-    ['dragleave','drop'].forEach(function(ev){zone.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();zone.classList.remove('dragover');});});
-    zone.addEventListener('drop',function(e){
-      var files=e.dataTransfer&&e.dataTransfer.files;
-      if(files&&files.length)setFile(zone,input,files[0]);
-    });
-    zone.addEventListener('paste',function(e){
-      var files=e.clipboardData&&e.clipboardData.files;
-      if(files&&files.length){e.preventDefault();setFile(zone,input,files[0]);}
-    });
-  });
-  document.addEventListener('paste',function(e){
-    var files=e.clipboardData&&e.clipboardData.files;
-    if(!files||!files.length||!zones.length)return;
-    var target=zones.filter(function(z){return z.contains(document.activeElement)||document.activeElement===z;})[0];
-    if(!target&&zones.length===1)target=zones[0];
-    if(!target)target=zones.filter(function(z){return !z.querySelector('input[type=file]').files.length;})[0]||zones[0];
-    e.preventDefault();setFile(target,target.querySelector('input[type=file]'),files[0]);
-  });
-  document.querySelectorAll('form').forEach(function(form){
-    if(!form.querySelector('[data-dropzone]'))return;
-    form.addEventListener('submit',function(e){
-      var missing=Array.prototype.slice.call(form.querySelectorAll('[data-dropzone]')).filter(function(z){
-        return !z.querySelector('input[type=file]').files.length;});
-      if(missing.length){e.preventDefault();missing.forEach(function(z){z.classList.add('invalid');});
-        missing[0].focus();missing[0].scrollIntoView({behavior:'smooth',block:'center'});}
-    });
-  });
-})();
-</script>
+{% include "_staged_upload.html" %}
 </body></html>

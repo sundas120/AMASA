@@ -1,0 +1,258 @@
+<style>
+.staged-upload .upload-progress{margin-top:12px;text-align:left}
+.staged-upload .up-track{height:10px;border-radius:6px;background:#e6edf5;overflow:hidden}
+.staged-upload .up-fill{height:100%;width:0;background:#6d28d9;border-radius:6px;transition:width .15s}
+.staged-upload .up-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:#63788f}
+.staged-upload .up-meta b{color:#10233b}
+.staged-upload .upload-success{margin-top:12px;padding:10px 12px;border:1px solid #b9cdc2;background:#f2f7f4;color:#2f5d4c;border-radius:9px;font-size:13px;word-break:break-all}
+.staged-upload .upload-error{margin-top:12px;padding:10px 12px;border:1px solid #f0c6c0;background:#fef3f2;color:#b42318;border-radius:9px;font-size:13px;word-break:break-all}
+.staged-upload .scan-btn{margin-top:12px}
+.staged-upload .scan-status{margin-top:12px;padding:10px 12px;border:1px solid #dbe4ee;background:#f8fafc;border-radius:9px;font-size:13px;color:#33475f}
+.staged-upload .scan-status .spin{display:inline-block;width:14px;height:14px;border:2px solid #c4b5e8;border-top-color:#6d28d9;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:amasa-spin .8s linear infinite}
+@keyframes amasa-spin{to{transform:rotate(360deg)}}
+#compare-scan-area{margin-top:16px}
+#compare-scan-area .upload-success{margin-top:0;padding:10px 12px;border:1px solid #b9cdc2;background:#f2f7f4;color:#2f5d4c;border-radius:9px;font-size:13px}
+#compare-scan-area .scan-status{margin-top:12px;padding:10px 12px;border:1px solid #dbe4ee;background:#f8fafc;border-radius:9px;font-size:13px;color:#33475f}
+#compare-scan-area .scan-status .spin{display:inline-block;width:14px;height:14px;border:2px solid #c4b5e8;border-top-color:#6d28d9;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:amasa-spin .8s linear infinite}
+#compare-scan-area .upload-error{margin-top:12px;padding:10px 12px;border:1px solid #f0c6c0;background:#fef3f2;color:#b42318;border-radius:9px;font-size:13px}
+</style>
+<script>
+(function(){
+  "use strict";
+  var wrappers=Array.prototype.slice.call(document.querySelectorAll('[data-staged-upload]'));
+  if(!wrappers.length)return;
+  function fmtSize(n){
+    if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
+    if(n>=1024)return Math.max(1,Math.round(n/1024))+' KB';
+    return n+' B';
+  }
+  function fmtSpeed(bytesPerSec){
+    if(!isFinite(bytesPerSec)||bytesPerSec<=0)return '— MB/s';
+    return (bytesPerSec/1048576).toFixed(2)+' MB/s';
+  }
+  function el(wrapper,cls){return wrapper.querySelector('.'+cls);}
+
+  function refreshCompare(){
+    var area=document.getElementById('compare-scan-area');
+    if(!area)return;
+    var compare=wrappers.filter(function(w){return w.dataset.mode==='compare';});
+    var ready=compare.length===2&&compare.every(function(w){return !!w.dataset.uploadId;});
+    area.hidden=!ready;
+  }
+
+  function startUpload(wrapper,file){
+    var zone=wrapper.querySelector('[data-dropzone]');
+    var preview=zone.querySelector('.dz-file');
+    var progress=el(wrapper,'upload-progress');
+    var fill=el(wrapper,'up-fill');
+    var pct=el(wrapper,'up-pct');
+    var speed=el(wrapper,'up-speed');
+    var amounts=el(wrapper,'up-amounts');
+    var success=el(wrapper,'upload-success');
+    var error=el(wrapper,'upload-error');
+    var scanBtn=el(wrapper,'scan-btn');
+    var scanStatus=el(wrapper,'scan-status');
+    // A new file replaces any previous staged upload for this zone.
+    delete wrapper.dataset.uploadId;
+    refreshCompare();
+    success.hidden=true;error.hidden=true;scanStatus.hidden=true;
+    if(scanBtn)scanBtn.hidden=true;
+    if(!/\.apk$/i.test(file.name)){
+      zone.classList.add('invalid');zone.classList.remove('has-file');
+      preview.textContent=file.name+' — sirf .apk file select karein';
+      progress.hidden=true;return;
+    }
+    if(file.size>200*1024*1024){
+      zone.classList.add('invalid');zone.classList.remove('has-file');
+      preview.textContent=file.name+' ('+fmtSize(file.size)+') — 200 MB limit se bari hai';
+      error.textContent='APK is larger than the 200 MB upload limit. Upload an APK of 200 MB or smaller.';
+      error.hidden=false;progress.hidden=true;return;
+    }
+    zone.classList.remove('invalid');zone.classList.add('has-file');
+    preview.textContent=file.name+' ('+fmtSize(file.size)+')';
+    progress.hidden=false;
+    fill.style.width='0%';pct.textContent='Uploading… 0%';
+    speed.textContent='— MB/s';
+    amounts.textContent='0 MB / '+fmtSize(file.size);
+
+    var form=new FormData();
+    form.append('apk',file,file.name);
+    var xhr=new XMLHttpRequest();
+    wrapper._xhr=xhr;
+    var started=Date.now(),lastLoaded=0,lastTime=started,smoothed=0;
+    xhr.open('POST','/api/uploads/stage');
+    xhr.upload.addEventListener('progress',function(e){
+      if(!e.lengthComputable)return;
+      var now=Date.now();
+      var percent=Math.min(100,Math.round(100*e.loaded/e.total));
+      fill.style.width=percent+'%';
+      pct.textContent='Uploading… '+percent+'%';
+      amounts.textContent=fmtSize(e.loaded)+' / '+fmtSize(e.total);
+      var dt=(now-lastTime)/1000;
+      if(dt>=0.15){
+        var instant=(e.loaded-lastLoaded)/dt;
+        smoothed=smoothed?smoothed*0.6+instant*0.4:instant;
+        speed.textContent=fmtSpeed(smoothed);
+        lastLoaded=e.loaded;lastTime=now;
+      }
+    });
+    xhr.addEventListener('load',function(){
+      var data={};
+      try{data=JSON.parse(xhr.responseText||'{}');}catch(e){}
+      if(xhr.status>=200&&xhr.status<300&&data.upload_id){
+        var secs=Math.max((Date.now()-started)/1000,0.001);
+        fill.style.width='100%';
+        pct.textContent='Uploading… 100%';
+        amounts.textContent=fmtSize(file.size)+' / '+fmtSize(file.size);
+        speed.textContent=fmtSpeed(file.size/secs);
+        wrapper.dataset.uploadId=data.upload_id;
+        success.textContent='✓ Upload successfully — '+(data.apk_name||file.name)+' ('+fmtSize(data.size||file.size)+')';
+        success.hidden=false;
+        if(wrapper.dataset.mode==='compare'){
+          refreshCompare();
+        }else if(scanBtn){
+          scanBtn.hidden=false;
+          scanBtn.focus();
+        }
+      }else{
+        progress.hidden=true;
+        error.textContent=data.error||('Upload failed (HTTP '+xhr.status+'). Please try again.');
+        error.hidden=false;
+        zone.classList.add('invalid');
+      }
+    });
+    xhr.addEventListener('error',function(){
+      progress.hidden=true;
+      error.textContent='Upload failed — network/server error. Please try again.';
+      error.hidden=false;zone.classList.add('invalid');
+    });
+    xhr.send(form);
+  }
+
+  function scanSingle(wrapper){
+    var scanBtn=el(wrapper,'scan-btn');
+    var scanStatus=el(wrapper,'scan-status');
+    var error=el(wrapper,'upload-error');
+    if(!wrapper.dataset.uploadId)return;
+    error.hidden=true;
+    scanBtn.disabled=true;scanBtn.textContent='⏳ Scanning…';
+    var started=Date.now();
+    scanStatus.hidden=false;
+    function tick(){
+      var secs=Math.floor((Date.now()-started)/1000);
+      scanStatus.innerHTML='<span class="spin"></span><b>Scanning APK…</b> '+
+        'JADX, Apktool aur Androguard series mein chal rahe hain (110 rules) · '+secs+'s'+
+        '<br>Bari APK par kuch minutes lag sakte hain, tab open rakhein.';
+    }
+    tick();
+    var timer=setInterval(tick,1000);
+    fetch('/api/uploads/'+encodeURIComponent(wrapper.dataset.uploadId)+'/scan',{method:'POST'})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(data){return {ok:r.ok,status:r.status,data:data};});})
+      .then(function(res){
+        clearInterval(timer);
+        if(res.ok&&res.data.dashboard){
+          scanStatus.innerHTML='✓ <b>Scan complete</b> — dashboard khul raha hai…';
+          window.location.href=res.data.dashboard;
+        }else{
+          scanStatus.hidden=true;
+          error.textContent=res.data.error||('Scan failed (HTTP '+res.status+').');
+          error.hidden=false;
+          scanBtn.disabled=false;scanBtn.textContent='▶ Scan APK';
+        }
+      })
+      .catch(function(){
+        clearInterval(timer);
+        scanStatus.hidden=true;
+        error.textContent='Scan failed — network/server error. Please try again.';
+        error.hidden=false;
+        scanBtn.disabled=false;scanBtn.textContent='▶ Scan APK';
+      });
+  }
+
+  wrappers.forEach(function(wrapper){
+    var zone=wrapper.querySelector('[data-dropzone]');
+    var input=zone.querySelector('input[type=file]');
+    var browse=zone.querySelector('.dz-browse');
+    function choose(file){if(file)startUpload(wrapper,file);}
+    browse.addEventListener('click',function(e){e.stopPropagation();zone.focus();input.click();});
+    zone.addEventListener('click',function(e){if(e.target!==browse){zone.focus();input.click();}});
+    zone.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+    input.addEventListener('change',function(){
+      if(input.files.length)choose(input.files[0]);
+      input.value='';  // allow re-selecting the same file later
+    });
+    ['dragenter','dragover'].forEach(function(ev){zone.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();zone.classList.add('dragover');});});
+    ['dragleave','drop'].forEach(function(ev){zone.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();zone.classList.remove('dragover');});});
+    zone.addEventListener('drop',function(e){
+      var files=e.dataTransfer&&e.dataTransfer.files;
+      if(files&&files.length)choose(files[0]);
+    });
+    zone.addEventListener('paste',function(e){
+      var files=e.clipboardData&&e.clipboardData.files;
+      if(files&&files.length){e.preventDefault();choose(files[0]);}
+    });
+    var scanBtn=el(wrapper,'scan-btn');
+    if(scanBtn)scanBtn.addEventListener('click',function(){scanSingle(wrapper);});
+  });
+
+  document.addEventListener('paste',function(e){
+    var files=e.clipboardData&&e.clipboardData.files;
+    if(!files||!files.length)return;
+    var target=wrappers.filter(function(w){
+      var z=w.querySelector('[data-dropzone]');
+      return z.contains(document.activeElement)||document.activeElement===z;
+    })[0];
+    if(!target&&wrappers.length===1)target=wrappers[0];
+    if(!target)target=wrappers.filter(function(w){return !w.dataset.uploadId;})[0]||wrappers[0];
+    e.preventDefault();
+    startUpload(target,files[0]);
+  });
+
+  var compareBtn=document.getElementById('compare-scan-btn');
+  if(compareBtn){
+    compareBtn.addEventListener('click',function(){
+      var compare=wrappers.filter(function(w){return w.dataset.mode==='compare';});
+      if(compare.length!==2||!compare[0].dataset.uploadId||!compare[1].dataset.uploadId)return;
+      var area=document.getElementById('compare-scan-area');
+      var status=area.querySelector('.scan-status');
+      var error=area.querySelector('.upload-error');
+      error.hidden=true;
+      compareBtn.disabled=true;compareBtn.textContent='⏳ Scanning…';
+      var started=Date.now();
+      status.hidden=false;
+      function tick(){
+        var secs=Math.floor((Date.now()-started)/1000);
+        status.innerHTML='<span class="spin"></span><b>Scanning dono APKs…</b> '+
+          'pehle old build, phir new build (series mein) · '+secs+'s'+
+          '<br>Bari APKs par kuch minutes lag sakte hain, tab open rakhein.';
+      }
+      tick();
+      var timer=setInterval(tick,1000);
+      fetch('/api/compare/staged',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({old_upload_id:compare[0].dataset.uploadId,
+                             new_upload_id:compare[1].dataset.uploadId})
+      }).then(function(r){return r.json().catch(function(){return {};}).then(function(data){return {ok:r.ok,status:r.status,data:data};});})
+      .then(function(res){
+        clearInterval(timer);
+        if(res.ok&&res.data.compare_url){
+          status.innerHTML='✓ <b>Scan complete</b> — compare result khul raha hai…';
+          window.location.href=res.data.compare_url;
+        }else{
+          status.hidden=true;
+          error.textContent=res.data.error||('Scan failed (HTTP '+res.status+').');
+          error.hidden=false;
+          compareBtn.disabled=false;compareBtn.textContent='▶ Scan & Compare';
+        }
+      }).catch(function(){
+        clearInterval(timer);
+        status.hidden=true;
+        error.textContent='Scan failed — network/server error. Please try again.';
+        error.hidden=false;
+        compareBtn.disabled=false;compareBtn.textContent='▶ Scan & Compare';
+      });
+    });
+  }
+})();
+</script>

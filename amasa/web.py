@@ -7,9 +7,13 @@ AMASA_API_TOKEN protects writes/downloads when deployed.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
+import re
+import secrets
 import tempfile
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -291,12 +295,38 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         store.save(job)
         return jsonify(job_id=job.job_id, synthetic=True), 201
 
-    def _scan_uploaded_apk(field: str = "apk"):
-        require_token()
-        # Reject an obviously oversized single upload before Flask/Werkzeug
-        # spools the multipart body to the (often small) system temp dir.
-        if (field == "apk" and request.content_length
-                and request.content_length > MAX_APK_BYTES + 2 * 1024 * 1024):
+    # --- Staged upload flow -------------------------------------------------
+    # Selecting/dropping/pasting an APK uploads it first (browser shows
+    # progress + speed). Scanning starts only when the user then clicks
+    # Scan, which consumes the staged upload id. Staged files expire
+    # after an hour and are cleaned up opportunistically.
+    _STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+    _STAGED_TTL_SECONDS = 3600
+    staged_dir = root / "_staged_uploads"
+
+    def _cleanup_staged() -> None:
+        try:
+            entries = list(staged_dir.iterdir())
+        except OSError:
+            return
+        cutoff = time.time() - _STAGED_TTL_SECONDS
+        for entry in entries:
+            try:
+                if entry.is_file() and entry.stat().st_mtime < cutoff:
+                    entry.unlink(missing_ok=True)
+            except OSError:
+                continue
+
+    def _receive_upload(field: str, dest_dir: Path,
+                        dest_name: str | None = None,
+                        check_content_length: bool = True):
+        """Stream one uploaded APK to disk, enforcing the 200 MB cap.
+
+        Returns (path, total_bytes, original_filename). Never holds the
+        whole APK in RAM; oversize/empty/wrong-type are clean aborts.
+        """
+        if check_content_length and request.content_length and \
+                request.content_length > MAX_APK_BYTES + 2 * 1024 * 1024:
             abort(413, description=(
                 "APK is larger than the 200 MB upload limit. "
                 "Upload an APK of 200 MB or smaller."))
@@ -305,22 +335,17 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             abort(400, description="Choose an .apk file to upload")
         if not upload.filename.lower().endswith(".apk"):
             abort(400, description="File must end with .apk")
-        # Stream to a temp file in 1 MB chunks and enforce the 200 MB
-        # cap while receiving. upload.read() held the whole APK (plus
-        # copies in analysis) in RAM and large local uploads died with
-        # an unhandled MemoryError -> HTTP 500 (user report 2026-12-29).
-        tmp_path = None
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        if dest_name:
+            tmp_path = dest_dir / dest_name
+            handle = open(tmp_path, "wb")
+        else:
+            handle = tempfile.NamedTemporaryFile(
+                suffix=".apk", delete=False, dir=dest_dir)
+            tmp_path = Path(handle.name)
+        total = 0
         try:
-            total = 0
-            # Temp file lives under the data dir, not the system temp:
-            # /tmp is often a small tmpfs (512 MB here) that a 200 MB
-            # upload plus Werkzeug's own spool would fill -> HTTP 500.
-            upload_tmp_dir = root / "_upload_tmp"
-            upload_tmp_dir.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(
-                    suffix=".apk", delete=False,
-                    dir=upload_tmp_dir) as tmp:
-                tmp_path = Path(tmp.name)
+            with handle:
                 while True:
                     chunk = upload.stream.read(1024 * 1024)
                     if not chunk:
@@ -330,15 +355,22 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
                         abort(413, description=(
                             "APK is larger than the 200 MB upload limit. "
                             "Upload an APK of 200 MB or smaller."))
-                    tmp.write(chunk)
+                    handle.write(chunk)
             if total == 0:
                 abort(400, description="Empty file uploaded")
-            job = analyze_apk_file(tmp_path, upload.filename,
+        except BaseException:
+            tmp_path.unlink(missing_ok=True)
+            raise
+        return tmp_path, total, upload.filename
+
+    def _scan_apk_path(tmp_path: Path, filename: str):
+        try:
+            job = analyze_apk_file(tmp_path, filename,
                                    work_dir_parent=root / "_scan_tmp")
             store.save(job)  # also generates the 4 PDF reports
             return job
         except HTTPException:
-            raise  # our own 400/413 aborts above must pass through
+            raise
         except ApkTooLargeError as exc:
             abort(413, description=str(exc))
         except MemoryError:
@@ -358,9 +390,110 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             abort(400, description=(
                 f"Scan failed for this APK ({type(exc).__name__}: {exc}). "
                 "Check the file is a complete, valid .apk and try again."))
+
+    def _scan_uploaded_apk(field: str = "apk"):
+        require_token()
+        tmp_path = None
+        try:
+            tmp_path, _total, filename = _receive_upload(
+                field, root / "_upload_tmp",
+                check_content_length=(field == "apk"))
+            return _scan_apk_path(tmp_path, filename)
         finally:
             if tmp_path is not None:
                 tmp_path.unlink(missing_ok=True)
+
+    def _staged_paths(upload_id: str) -> tuple[Path, Path]:
+        if not _STAGED_ID_RE.match(upload_id or ""):
+            abort(404, description="Upload not found or expired. "
+                                   "Please upload the APK again.")
+        return (staged_dir / f"{upload_id}.apk",
+                staged_dir / f"{upload_id}.json")
+
+    def _load_staged(upload_id: str) -> tuple[Path, dict]:
+        apk_path, meta_path = _staged_paths(upload_id)
+        _cleanup_staged()
+        if not apk_path.is_file() or not meta_path.is_file():
+            abort(404, description="Upload not found or expired. "
+                                   "Please upload the APK again.")
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            abort(404, description="Upload not found or expired. "
+                                   "Please upload the APK again.")
+        if time.time() - float(meta.get("created_at", 0)) > _STAGED_TTL_SECONDS:
+            _delete_staged(upload_id)
+            abort(404, description="Upload expired. "
+                                   "Please upload the APK again.")
+        return apk_path, meta
+
+    def _delete_staged(upload_id: str) -> None:
+        for path in _staged_paths(upload_id):
+            path.unlink(missing_ok=True)
+
+    def _scan_staged(upload_id: str):
+        apk_path, meta = _load_staged(upload_id)
+        return _scan_apk_path(apk_path, meta.get("filename") or "app.apk")
+
+    @app.post("/api/uploads/stage")
+    def api_stage_upload():
+        """Stage an uploaded APK without scanning it yet."""
+        require_token()
+        _cleanup_staged()
+        upload_id = secrets.token_urlsafe(24)
+        apk_path, total, filename = _receive_upload(
+            "apk", staged_dir, dest_name=f"{upload_id}.apk")
+        meta = {"filename": Path(filename).name, "size": total,
+                "created_at": time.time()}
+        try:
+            (staged_dir / f"{upload_id}.json").write_text(
+                json.dumps(meta), encoding="utf-8")
+        except OSError as exc:
+            apk_path.unlink(missing_ok=True)
+            abort(400, description=f"Upload could not be saved: {exc}")
+        return jsonify(upload_id=upload_id, apk_name=meta["filename"],
+                       size=total, status="uploaded",
+                       message="Upload successfully"), 201
+
+    @app.post("/api/uploads/<upload_id>/scan")
+    def api_scan_staged(upload_id: str):
+        """Scan a previously staged upload (user clicked Scan)."""
+        require_token()
+        job = _scan_staged(upload_id)
+        _delete_staged(upload_id)
+        found = sum(1 for r in job.results
+                    if r.status == ResultStatus.FOUND)
+        return jsonify(job_id=job.job_id, apk_name=job.apk_name,
+                       package=job.package, synthetic=False,
+                       engine_versions=job.engine_versions,
+                       found_results=found,
+                       dashboard=f"/jobs/{job.job_id}",
+                       reports=list(REPORT_FILES.values())), 201
+
+    @app.post("/api/compare/staged")
+    def api_compare_staged():
+        """Scan two staged uploads (old/new) and compare them."""
+        require_token()
+        payload = request.get_json(silent=True) or {}
+        old_id = str(payload.get("old_upload_id") or "")
+        new_id = str(payload.get("new_upload_id") or "")
+        if not old_id or not new_id:
+            abort(400, description="Upload both APKs before comparing")
+        if old_id == new_id:
+            abort(400, description="Upload the two builds separately")
+        # Validate both before scanning either, so an expired second
+        # upload does not waste a scan of the first.
+        _load_staged(old_id)
+        _load_staged(new_id)
+        old_job = _scan_staged(old_id)
+        new_job = _scan_staged(new_id)
+        comparison = compare_jobs(old_job, new_job)
+        compare_store.save(comparison)
+        _delete_staged(old_id)
+        _delete_staged(new_id)
+        return jsonify(compare_id=comparison.compare_id,
+                       compare_url=f"/compare/{comparison.compare_id}",
+                       verdict=comparison.data.get("verdict")), 201
 
     @app.post("/upload")
     def upload_apk():
@@ -606,6 +739,12 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         return (f"<!doctype html><title>APK too large</title>"
                 f"<h1>APK too large</h1><p>{message}</p>"
                 f'<p><a href="/">Back to AMASA</a></p>'), 413
+
+    @app.errorhandler(HTTPException)
+    def http_error(err):
+        if request.path.startswith("/api/"):
+            return jsonify(error=err.description or err.name), err.code
+        return err
 
     @app.errorhandler(404)
     def not_found(err):
