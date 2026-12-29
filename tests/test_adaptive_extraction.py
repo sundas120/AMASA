@@ -19,10 +19,10 @@ def test_local_default_is_parallel_even_on_small_ram():
     plan = extraction_plan(available_bytes=1 * GB, total_bytes=2 * GB,
                            cpu_count=4, environ={})
     assert plan["mode"] == "parallel"
-    # Available-based three-engine split: 1024 avail - 256 reserve
-    # = 768 budget -> JADX 384 / Apktool 192->256 floor / Andro 256.
-    assert plan["memory_budget_mb"] == {"jadx": 448, "apktool": 256,
-                                        "androguard": 256}
+    # Heap floors: below-floor heaps OOM to zero files, so JADX
+    # keeps its 1024 MB floor and Apktool 512 even on 1 GB free.
+    assert plan["memory_budget_mb"] == {"jadx": 1024, "apktool": 512,
+                                        "androguard": 192}
     assert plan["ram_warning"] and "1024 MB available" in plan["ram_warning"]
 
 
@@ -32,7 +32,7 @@ def test_heap_scales_with_available_ram_not_total():
     busy = extraction_plan(available_bytes=1907 * 1024 * 1024,
                            total_bytes=8 * GB, cpu_count=4, environ={})
     assert busy["mode"] == "parallel"  # still parallel, reduced heap
-    assert busy["memory_budget_mb"] == {"jadx": 768, "apktool": 384, "androguard": 384}
+    assert busy["memory_budget_mb"] == {"jadx": 1024, "apktool": 512, "androguard": 192}
     assert sum(busy["memory_budget_mb"].values()) < 1907
     assert busy["available_ram_mb"] == 1907
     assert busy["total_ram_mb"] == 8192
@@ -41,9 +41,9 @@ def test_heap_scales_with_available_ram_not_total():
     assert "close Chrome" in busy["ram_warning"]
     # Available -> heap (budget = available - reserve, split 2:1,
     # cap 8 GB): 4/8/32 GB available scenarios.
-    cases = {4: ({"jadx": 1728, "apktool": 832, "androguard": 832}, 3),
-             8: ({"jadx": 3712, "apktool": 1856, "androguard": 1856}, 3),
-             32: ({"jadx": 5440, "apktool": 2688, "androguard": 2048}, 3)}
+    cases = {4: ({"jadx": 1856, "apktool": 832, "androguard": 768}, 3),
+             8: ({"jadx": 4032, "apktool": 1856, "androguard": 1024}, 3),
+             32: ({"jadx": 5440, "apktool": 2688, "androguard": 1024}, 3)}
     for avail_gb, (expected, threads) in cases.items():
         plan = extraction_plan(available_bytes=avail_gb * GB,
                                total_bytes=avail_gb * GB,
@@ -57,7 +57,7 @@ def test_heap_scales_with_available_ram_not_total():
                            cpu_count=4, environ={})
     assert busy["memory_budget_mb"]["jadx"] < free["memory_budget_mb"]["jadx"]
     # Androguard caps scale with its budget share.
-    assert busy["androguard_caps"]["max_strings"] == 96000
+    assert busy["androguard_caps"]["max_strings"] == 48000
     assert free["androguard_caps"]["max_strings"] == 250000
 
 

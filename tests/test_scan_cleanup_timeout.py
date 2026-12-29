@@ -53,16 +53,23 @@ def test_rule_scan_deadline_partial_not_evaluated(tmp_path):
     root.mkdir()
     for i in range(300):
         (root / f"F{i}.java").write_text(
-            "class F { String x = \"hello world\"; }\n" * 200)
+            "class F { String x = \"hello world\"; }\n" * 3000)
     results, cov = scan_artifact_tree(
         "jadx", root, job_id="scan-000000000000", apk_sha256="0" * 64,
-        deadline_seconds=0.01)
+        deadline_seconds=0.05)
     assert cov["timed_out"] is True
     assert cov["scan_incomplete"] is True
     statuses = {r.status for r in results}
+    # Presence rules ARE evaluated on scanned artifacts (NOT_FOUND
+    # with a partial note); missing-control rules stay
+    # NOT_EVALUATED because the control may be in unscanned files.
     assert ResultStatus.NOT_EVALUATED in statuses
-    # Partial scan must not claim rules were checked and clean.
-    assert ResultStatus.NOT_FOUND not in statuses
+    assert ResultStatus.NOT_FOUND in statuses
+    absence = [r for r in results
+               if r.rule_id in engines.ABSENCE_DETECTORS
+               and r.status != ResultStatus.NOT_APPLICABLE]
+    assert all(r.status in (ResultStatus.NOT_EVALUATED,
+                            ResultStatus.FOUND) for r in absence)
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX fake engine script")

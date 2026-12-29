@@ -23,9 +23,11 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import signal
 import subprocess
 import time
+import zipfile
 from pathlib import Path
 
 from .catalog import detector_quality, get_catalog
@@ -298,8 +300,8 @@ _PRESENCE_COMPILED = {rid: re.compile(pat) for rid, (pat, _e) in PRESENCE_DETECT
 _ABSENCE_COMPILED = {rid: re.compile(pat) for rid, (pat, _e, _n) in ABSENCE_DETECTORS.items()}
 _TEXT_SUFFIXES = {".java", ".kt", ".smali", ".xml", ".txt", ".json", ".properties",
                   ".gradle", ".c", ".cpp", ".h"}
-_MAX_FILES = 4000
-_MAX_BYTES = 2_000_000
+_MAX_FILES = 6000
+_MAX_BYTES = 1_000_000
 
 # --- Audit 2026-12-27: context guards -------------------------------------
 # Library code is not the app's vulnerability. JADX/apktool trees are
@@ -441,10 +443,26 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
             else:
                 eligible.append(path)
         app_path = (app_package or "").replace(".", "/").lower()
-        if app_path:
-            eligible.sort(key=lambda p: (
-                0 if app_path in str(p.relative_to(root)).replace("\\", "/").lower()
-                else 1, str(p)))
+
+        def _priority(p: Path) -> tuple:
+            rel = str(p.relative_to(root)).replace("\\", "/").lower()
+            # Manifest + resources first (they carry many apktool rules
+            # and are small), then the app's own package, then the rest.
+            # On a partial tree this guarantees the highest-value files
+            # are scanned before any deadline (GB WhatsApp 2026-12-29:
+            # 90k smali files, only hits counted as evaluated).
+            if rel.endswith("androidmanifest.xml") or \
+                    rel.endswith(".strings.txt"):
+                tier = 0
+            elif app_path and app_path in rel:
+                tier = 1
+            elif "/res/" in rel or rel.startswith("res/"):
+                tier = 3  # resource XML: few patterns, many files
+            else:
+                tier = 2
+            return (tier, str(p))
+
+        eligible.sort(key=_priority)
         coverage["files_eligible"] = len(eligible)
         files = eligible[:_MAX_FILES]
         if len(eligible) > _MAX_FILES:
@@ -456,9 +474,14 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 f"excluding {coverage['library_files_skipped']} library "
                 "files; app-package files were scanned first). "
                 "NOT_FOUND results may miss patterns in unscanned files.")
+        # Deadline counts rule-scanning time, not directory listing
+        # (listing a 90k-file apktool tree alone can eat the budget
+        # and leave zero files scanned -> everything NOT_EVALUATED).
+        scan_started = time.monotonic()
         for path in files:
             if (deadline_seconds is not None
-                    and time.monotonic() - started > deadline_seconds):
+                    and coverage["files_scanned"] > 0
+                    and time.monotonic() - scan_started > deadline_seconds):
                 # Bounded scan: stop and report honestly. Rules with no
                 # hit become NOT_EVALUATED below, never NOT_FOUND, and
                 # absence rules do not fire on a partial tree.
@@ -523,11 +546,21 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                             f"{engine} artifacts (detector quality: {quality}); "
                             "analyst verification required.",
                 **base))
-        elif coverage["scan_incomplete"]:
+        elif (coverage["scan_incomplete"]
+              and rule.rule_id in ABSENCE_DETECTORS
+              and rule.rule_id not in control_seen):
+            # Partial tree: a missing-control rule cannot be judged --
+            # the control may live in unscanned files. Presence rules
+            # below ARE evaluated on the artifacts actually scanned
+            # (pattern searched, not seen -> NOT_FOUND with the
+            # truncation warning on the job), instead of the old
+            # behaviour where a 90k-file apktool tree reported only
+            # its 11 hits as evaluated and 47 rules NOT_EVALUATED.
             results.append(EngineResult(
                 status=ResultStatus.NOT_EVALUATED,
-                error=(f"{engine} rule scanning timed out after "
-                       f"{deadline_seconds:.0f}s; partial result only."),
+                error=(f"{engine} artifacts were partial "
+                       f"({coverage['files_scanned']} files scanned); "
+                       "missing-control rule could not be judged."),
                 **base))
         elif (rule.rule_id in ABSENCE_DETECTORS
               and rule.rule_id in _FEATURE_GATES
@@ -558,7 +591,14 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
         else:
             # Presence pattern absent, or absence-rule control observed:
             # the rule was actively evaluated and no finding was reported.
-            results.append(EngineResult(status=ResultStatus.NOT_FOUND, **base))
+            note = ""
+            if coverage["scan_incomplete"] or coverage["truncated"]:
+                note = (f"Evaluated on partial {engine} artifacts "
+                        f"({coverage['files_scanned']} files scanned); "
+                        "pattern not observed in scanned files -- see "
+                        "truncation warning.")
+            results.append(EngineResult(status=ResultStatus.NOT_FOUND,
+                                        explanation=note, **base))
     return results, coverage
 
 
@@ -578,10 +618,121 @@ def _kill_process_tree(proc: subprocess.Popen) -> None:
             pass
 
 
+def _engine_cmd(binary: str, args: list[str]) -> list[str]:
+    suffix = Path(binary).suffix.lower()
+    if suffix == ".jar":
+        # Bare apktool.jar dropped in tools/: run it with Java directly.
+        return [find_tool("java") or "java", "-jar", binary, *args]
+    if suffix in (".bat", ".cmd"):
+        # Windows batch wrappers need cmd.exe; CreateProcess cannot run
+        # a .bat directly.
+        return [os.environ.get("COMSPEC", "cmd.exe"), "/c", binary, *args]
+    return [binary, *args]
+
+
+def _run_engine_cmd(cmd: list[str], env: dict, timeout: float) -> dict:
+    """Run one engine command bounded; kill the whole tree on timeout."""
+    started = time.monotonic()
+    popen_kwargs: dict = {}
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True,
+                            env=env, **popen_kwargs)
+    try:
+        stdout, stderr = proc.communicate(timeout=max(5, timeout))
+        return {"returncode": proc.returncode, "timed_out": False,
+                "stdout": stdout or "", "stderr": stderr or "",
+                "duration": round(time.monotonic() - started, 3)}
+    except subprocess.TimeoutExpired:
+        _kill_process_tree(proc)
+        try:
+            stdout, stderr = proc.communicate(timeout=10)
+        except Exception:
+            stdout, stderr = "", ""
+        return {"returncode": None, "timed_out": True,
+                "stdout": stdout or "", "stderr": stderr or "",
+                "duration": round(time.monotonic() - started, 3)}
+
+
+def _run_with_arg_fallback(binary: str, args: list[str],
+                           fallback_args: list[str], env: dict,
+                           timeout: float, out_dir: Path,
+                           state: dict) -> dict:
+    """Retry once with minimal args if this engine version rejects
+    the faster flags (older jadx/apktool on a user PC must not turn
+    into 0 evaluated rules)."""
+    if state.get("fallback"):
+        return _run_engine_cmd(_engine_cmd(binary, fallback_args),
+                               env, timeout)
+    run = _run_engine_cmd(_engine_cmd(binary, args), env, timeout)
+    blob = (run["stderr"] + run["stdout"]).lower()
+    if (run["returncode"] not in (0, None)
+            and ("unrecognized" in blob or "unknown option" in blob
+                 or "no such option" in blob)):
+        state["fallback"] = True
+        return _run_engine_cmd(_engine_cmd(binary, fallback_args),
+                               env, timeout)
+    return run
+
+
+def _dex_entries(apk_path: Path) -> list[tuple[str, int]]:
+    """Root classes*.dex entries (name, size), classes.dex first."""
+    try:
+        with zipfile.ZipFile(apk_path) as zf:
+            dex = [(i.filename, i.file_size) for i in zf.infolist()
+                   if "/" not in i.filename
+                   and re.fullmatch(r"classes\d*\.dex", i.filename)]
+    except Exception:
+        return []
+
+    def _key(item):
+        name = item[0]
+        num = name[len("classes"):-len(".dex")]
+        return int(num) if num.isdigit() else 1
+
+    return sorted(dex, key=_key)
+
+
+def jadx_args(out_dir: Path, input_path: Path, threads: int,
+              simple: bool) -> list[str]:
+    args = ["-j", str(threads), "--no-res", "--no-debug-info",
+            "--comments-level", "none", "--log-level", "error"]
+    if simple:
+        # Large APK / low heap: simplified linear output is far
+        # cheaper than full restructuring and still carries every
+        # pattern the detectors search for.
+        args += ["-m", "simple", "--no-inline-anonymous",
+                 "--no-inline-methods", "--no-move-inner-classes",
+                 "--rename-flags", "none"]
+    return [*args, "-d", str(out_dir), str(input_path)]
+
+
+def apktool_args(out_dir: Path, apk_path: Path, heap_mb: int | None) -> list[str]:
+    # -j1 on a small heap: apktool's default parallel jobs OOM'd at
+    # 448 MB on GB WhatsApp (verified 2026-12-29). --no-debug-info
+    # shrinks smali, --no-assets/--only-main-classes skip work no
+    # detector reads. Manifest+res are written before smali, so a
+    # timeout still leaves the highest-value artifacts.
+    jobs = "1" if (heap_mb or 0) < 1024 else "2"
+    return ["d", "-f", "-j", jobs, "-b", "--no-assets",
+            "--only-main-classes", "-o", str(out_dir), str(apk_path)]
+
+
 def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                         timeout: int = 600, heap_mb: int | None = None,
                         threads: int | None = None) -> dict:
-    """Optionally invoke JADX/Apktool if installed. Never fakes success."""
+    """Optionally invoke JADX/Apktool if installed. Never fakes success.
+
+    Large multi-dex APKs are decompiled by JADX one dex at a time:
+    whole-APK JADX on a 164 MB / 16-dex GB WhatsApp with an 896 MB
+    heap produced ZERO files before OOM/timeout (0/102 rules), while
+    per-dex runs write sources dex by dex, so even a timeout leaves
+    evaluated artifacts.
+    """
     if engine not in ENGINES:
         raise ValueError(f"Unknown engine {engine!r}")
     apk_path, out_dir = Path(apk_path), Path(out_dir)
@@ -590,85 +741,125 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         return {"engine": engine, "status": "not_invoked",
                 "detail": "Androguard is a Python library; use scan_artifact_tree "
                           "on its exported artifacts or extend this adapter."}
-    # Repo-local AMASA/tools (tools/jadx/bin, tools/jadx-*/bin,
-    # tools/apktool/...) is checked before PATH, so downloads dropped
-    # into the clone work with no PATH editing.
     binary = find_tool(engine)
     if binary is None:
         return {"engine": engine, "status": "unavailable",
                 "detail": f"{engine} binary not found in repo-local tools/ "
                           "or on PATH; rules must be reported "
                           "NOT_EVALUATED, not NOT_FOUND."}
-    jadx_threads = str(threads or os.environ.get("AMASA_JADX_THREADS", "4"))
-    args = (["-j", jadx_threads, "--no-res", "--no-debug-info",
-             "-d", str(out_dir), str(apk_path)]
-            if engine == "jadx"
-            else ["d", "-f", "-o", str(out_dir), str(apk_path)])
-    suffix = Path(binary).suffix.lower()
-    if suffix == ".jar":
-        # Bare apktool.jar dropped in tools/: run it with Java directly.
-        cmd = [find_tool("java") or "java", "-jar", binary, *args]
-    elif suffix in (".bat", ".cmd"):
-        # Windows batch wrappers need cmd.exe; CreateProcess cannot run
-        # a .bat directly.
-        cmd = [os.environ.get("COMSPEC", "cmd.exe"), "/c", binary, *args]
-    else:
-        cmd = [binary, *args]
     started = time.monotonic()
+    env = dict(os.environ)
+    env["JAVA_TOOL_OPTIONS"] = os.environ.get("AMASA_JAVA_HEAP") or (
+        f"-Xmx{heap_mb}m" if heap_mb else "-Xmx512m")
+    env["PATH"] = (str(Path(binary).parent) + os.pathsep
+                   + env.get("PATH", "")
+                   + ":/usr/local/bin:/usr/bin:/bin")
+
+    def _has_artifacts() -> bool:
+        return any(p.is_file() for p in out_dir.rglob("*"))
+
     try:
-        env = dict(os.environ)
-        # Railway service variables once pinned -Xmx256m and JADX OOM'd on
-        # a real APK; the analyzer sets its own heap explicitly.
-        # Explicit AMASA_JAVA_HEAP always wins; otherwise the adaptive
-        # extraction plan sizes each JVM heap for the available RAM.
-        env["JAVA_TOOL_OPTIONS"] = os.environ.get("AMASA_JAVA_HEAP") or (
-            f"-Xmx{heap_mb}m" if heap_mb else "-Xmx384m")
-        env["PATH"] = (str(Path(binary).parent) + os.pathsep
-                       + env.get("PATH", "")
-                       + ":/usr/local/bin:/usr/bin:/bin")
-        # Popen in its own process group so a timeout kills the whole
-        # tree. subprocess.run(timeout=) only killed cmd.exe on Windows
-        # while the Java child kept the pipes open and hung the scan
-        # far past the timeout (759s GB WhatsApp scan, 2026-12-29).
-        popen_kwargs: dict = {}
-        if os.name == "nt":
-            popen_kwargs["creationflags"] = getattr(
-                subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        if engine == "apktool":
+            run = _run_with_arg_fallback(
+                binary, apktool_args(out_dir, apk_path, heap_mb),
+                ["d", "-f", "-o", str(out_dir), str(apk_path)],
+                env, timeout, out_dir, {})
+            runs = [run]
+            detail_extra = ""
         else:
-            popen_kwargs["start_new_session"] = True
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, text=True,
-                                env=env, **popen_kwargs)
-        try:
-            stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            _kill_process_tree(proc)
-            try:
-                stdout, stderr = proc.communicate(timeout=10)
-            except Exception:
-                stdout, stderr = "", ""
-            has_artifacts = any(p.is_file() for p in out_dir.rglob("*"))
-            return {"engine": engine, "binary": binary,
-                    "status": ("timeout_partial" if has_artifacts
-                               else "engine_error"),
-                    "detail": (f"Timed out after {timeout}s; "
-                               + ("partial artifacts were scanned with "
-                                  "unscanned rules NOT_EVALUATED."
-                                  if has_artifacts else
-                                  "no artifacts produced, rules are "
-                                  "NOT_EVALUATED.")),
-                    "duration_seconds": round(time.monotonic() - started, 3),
-                    "stdout_tail": (stdout or "")[-2000:],
-                    "stderr_tail": (stderr or "")[-2000:],
-                    "artifact_dir": str(out_dir)}
-        has_artifacts = any(out_dir.rglob("*"))
-        return {"engine": engine, "binary": binary,
-                "status": ("completed" if proc.returncode == 0 else
-                           "completed_partial" if has_artifacts
-                           else "engine_error"),
-                "returncode": proc.returncode,
+            jadx_threads = int(threads or os.environ.get(
+                "AMASA_JADX_THREADS", "4"))
+            dex = _dex_entries(apk_path)
+            dex_total_mb = sum(s for _n, s in dex) / 1048576
+            apk_mb = (apk_path.stat().st_size / 1048576
+                      if apk_path.exists() else 0)
+            simple = bool((heap_mb or 0) < 1536 or apk_mb > 60)
+            runs = []
+            detail_extra = ""
+            arg_state: dict = {}
+            if len(dex) > 1 and (apk_mb > 60 or dex_total_mb > 40):
+                # Per-dex mode: extract dex inputs beside the artifact
+                # tree (never inside it, so they are not scanned).
+                dex_dir = out_dir.parent / f"{out_dir.name}_dex_inputs"
+                dex_dir.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(apk_path) as zf:
+                    for name, _size in dex:
+                        target = dex_dir / name
+                        if not target.exists():
+                            target.write_bytes(zf.read(name))
+                done = 0
+                for name, _size in dex:
+                    remaining = timeout - (time.monotonic() - started)
+                    if remaining < 15:
+                        detail_extra = (
+                            f"JADX per-dex: {done}/{len(dex)} dex files "
+                            "decompiled before the time limit; partial "
+                            "sources scanned.")
+                        break
+                    stem = Path(name).stem
+                    run = _run_with_arg_fallback(
+                        binary,
+                        jadx_args(out_dir / stem, dex_dir / name,
+                                  jadx_threads, simple),
+                        ["-j", str(jadx_threads), "--no-res",
+                         "--no-debug-info", "-d", str(out_dir / stem),
+                         str(dex_dir / name)],
+                        env, remaining, out_dir / stem, arg_state)
+                    runs.append(run)
+                    if run["timed_out"]:
+                        detail_extra = (
+                            f"JADX per-dex: timed out on {name} after "
+                            f"{done}/{len(dex)} dex files; partial "
+                            "sources scanned.")
+                        break
+                    done += 1
+                else:
+                    detail_extra = (f"JADX per-dex: all {len(dex)} dex "
+                                    "files decompiled.")
+                shutil.rmtree(dex_dir, ignore_errors=True)
+            else:
+                runs = [_run_with_arg_fallback(
+                    binary,
+                    jadx_args(out_dir, apk_path, jadx_threads, simple),
+                    ["-j", str(jadx_threads), "--no-res",
+                     "--no-debug-info", "-d", str(out_dir),
+                     str(apk_path)],
+                    env, timeout, out_dir, arg_state)]
+        stdout = "".join(r["stdout"] for r in runs)
+        stderr = "".join(r["stderr"] for r in runs)
+        timed_out = any(r["timed_out"] for r in runs)
+        oom = "OutOfMemoryError" in stderr
+        rc = runs[-1]["returncode"] if runs else None
+        has = _has_artifacts()
+        if timed_out:
+            status = "timeout_partial" if has else "engine_error"
+            detail = (detail_extra or
+                      f"Timed out after {timeout}s; "
+                      + ("partial artifacts were scanned."
+                         if has else
+                         "no artifacts produced, rules are "
+                         "NOT_EVALUATED."))
+        elif rc == 0:
+            status, detail = "completed", detail_extra
+        elif has:
+            status = "completed_partial"
+            detail = detail_extra or (
+                f"{engine} exited {rc}"
+                + (" (Java OutOfMemoryError: heap too small for this "
+                   "APK; partial artifacts scanned)" if oom else
+                   "; partial artifacts scanned"))
+        else:
+            status = "engine_error"
+            detail = detail_extra or (
+                f"{engine} exited {rc} with no artifacts"
+                + (" (Java OutOfMemoryError: heap too small for this "
+                   "APK)" if oom else "")
+                + "; rules are NOT_EVALUATED.")
+        return {"engine": engine, "binary": binary, "status": status,
+                "detail": detail, "returncode": rc,
                 "duration_seconds": round(time.monotonic() - started, 3),
-                "stdout_tail": stdout[-2000:], "stderr_tail": stderr[-2000:],
+                "stdout_tail": stdout[-2000:],
+                "stderr_tail": stderr[-2000:],
                 "artifact_dir": str(out_dir)}
     except Exception as exc:  # spawn failure etc: honest engine_error
         return {"engine": engine, "status": "engine_error",

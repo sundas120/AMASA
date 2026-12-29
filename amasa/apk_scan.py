@@ -318,17 +318,26 @@ def extraction_plan(requested: str | None = None,
         ram_threads = 3
     else:
         ram_threads = 4
-    # Three-engine split of available-minus-reserve:
-    # JADX 50% / Apktool 25% / Androguard 25%, per-engine caps.
+    # Three-engine split of available-minus-reserve with heap FLOORS.
+    # GB WhatsApp 2026-12-29: available 2257 MB gave JADX 896 /
+    # Apktool 448 and JADX produced zero files (OOM) while Apktool
+    # OOM'd too -- a heap below the floor is not "slower", it is
+    # dead. JADX gets 55% with a 1024 MB floor, Apktool 25% floor
+    # 512, Androguard the rest (its caps shrink first).
     # Examples (available -> JADX+Apktool+Androguard):
-    # 1907 MB -> 768+384+384, 4 GB -> 1728+832+832,
-    # 8 GB -> 3712+1792+1792, 32 GB -> capped 5440+2688+2048.
+    # 2257 MB -> 1056+512+320, 4 GB -> 1856+832+640,
+    # 8 GB -> 4032+1792+1024, 32 GB -> capped 5440+2688+1024.
     budget_mb = max(896, sizing_mb - reserve_mb)
-    memory_budget = {
-        "jadx": min(5440, _round64(budget_mb * 0.50)),
-        "apktool": min(2688, _round64(budget_mb * 0.25)),
-        "androguard": min(2048, _round64(budget_mb * 0.25)),
-    }
+    jadx_mb = min(5440, max(1024, _round64(budget_mb * 0.55)))
+    apktool_mb = min(2688, max(512, _round64(budget_mb * 0.25)))
+    andro_mb_budget = min(1024, max(256, _round64(
+        budget_mb - jadx_mb - apktool_mb)))
+    # If floors overshoot a tiny budget, Androguard (capped Python)
+    # shrinks first, then Apktool; JADX floor is last to give.
+    if jadx_mb + apktool_mb + andro_mb_budget > budget_mb:
+        andro_mb_budget = max(192, budget_mb - jadx_mb - apktool_mb)
+    memory_budget = {"jadx": jadx_mb, "apktool": apktool_mb,
+                     "androguard": andro_mb_budget}
     if mode == "parallel":
         jadx_threads = max(1, min(4, cpus - 1, ram_threads))
     else:
@@ -382,6 +391,21 @@ def extraction_plan(requested: str | None = None,
             "ram_warning": ram_warning,
             "cpu_count": cpus,
             "heap_mb": heap, "jadx_threads": jadx_threads}
+
+
+def scan_timeouts(apk_size_mb: float, environ: dict | None = None) -> dict:
+    """Timeouts scale with APK size (164 MB GB WhatsApp cannot finish
+    in the 240s that suits a 7 MB AndroGoat). Env overrides win."""
+    env = os.environ if environ is None else environ
+    engine = 240 + max(0.0, apk_size_mb - 50) * 1.5
+    engine = int(min(480, max(240, engine)))
+    total = int(min(1200, max(600, engine + 360)))
+    if env.get("AMASA_ENGINE_TIMEOUT"):
+        engine = int(float(env["AMASA_ENGINE_TIMEOUT"]))
+    if env.get("AMASA_SCAN_TIMEOUT"):
+        total = int(float(env["AMASA_SCAN_TIMEOUT"]))
+    return {"engine_timeout_seconds": engine,
+            "scan_timeout_seconds": total}
 
 
 def extract_strings(data: bytes, max_strings: int = 250_000) -> list[str]:
@@ -665,7 +689,8 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
     andro_caps = plan["androguard_caps"]
     # Bounded scan: a large APK must finish with an honest partial
     # result, never hang indefinite (759s scan lost to cleanup).
-    total_budget = float(os.environ.get("AMASA_SCAN_TIMEOUT", "600"))
+    timeouts = scan_timeouts(apk_size / 1048576)
+    total_budget = float(timeouts["scan_timeout_seconds"])
     with _scan_work_dir(work_dir_parent) as work:
 
         # --- built-in DEX/manifest string tree (Androguard slot) ---
@@ -748,9 +773,9 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
         # minus a reserve for rule scanning, so the whole scan ends
         # with a partial result instead of hanging.
         elapsed = time.monotonic() - scan_started
-        reserve = 180.0
+        reserve = 240.0
         engine_timeout = int(max(30, min(
-            float(os.environ.get("AMASA_ENGINE_TIMEOUT", "240")),
+            timeouts["engine_timeout_seconds"],
             total_budget - elapsed - reserve)))
         plan["scan_timeout_seconds"] = total_budget
         plan["engine_timeout_seconds"] = engine_timeout
@@ -777,59 +802,69 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                              for e in ("jadx", "apktool")}
         plan["external_wall_seconds"] = round(
             time.monotonic() - external_started, 3)
-        for engine in ENGINES:
-            remaining = total_budget - (time.monotonic() - scan_started)
-            tree_deadline = max(15.0, min(150.0, remaining / 2))
+        # Rule-scan the three artifact trees in parallel: sequential
+        # scanning starved the last engine of deadline on large APKs
+        # (androguard got 15s after jadx+apktool ate the budget).
+        remaining = total_budget - (time.monotonic() - scan_started)
+        tree_deadline = max(30.0, min(240.0, remaining))
+
+        def _scan_one(engine: str):
             if engine == "androguard":
                 res, cov = scan_artifact_tree(
                     engine, strings_dir, job_id=job_id, apk_sha256=sha256,
                     engine_version=andro_version,
                     raw_output_ref="dex/manifest string extraction",
                     app_package=package, deadline_seconds=tree_deadline)
-                plan["engine_status"][engine] = (
-                    "timeout_partial" if cov.get("timed_out") else "completed")
-                versions[engine] = andro_version
-            else:
-                out_dir = work / f"{engine}_artifacts"
-                run = external_runs[engine]
-                raw[engine] = run
-                durations[engine] = run.get("duration_seconds")
-                plan["engine_status"][engine] = run["status"]
-                if run["status"] in ("completed", "completed_partial",
-                                     "timeout_partial"):
-                    version = shutil.which(engine) or engine
-                    res, cov = scan_artifact_tree(
-                        engine, out_dir, job_id=job_id, apk_sha256=sha256,
-                        engine_version=f"{engine} binary ({version})",
-                        raw_output_ref=(run.get("detail")
-                                        or run.get("stdout_tail", "")[-500:]),
-                        app_package=package,
-                        deadline_seconds=tree_deadline)
-                    if run["status"] == "timeout_partial":
-                        cov["engine_timed_out"] = True
-                        cov["truncation_warning"] = (
-                            run.get("detail", "Engine timed out; partial "
-                                               "artifacts scanned."))
-                    versions[engine] = f"{engine} binary"
-                else:
-                    # Missing/failed engine: NOT_EVALUATED via empty tree,
-                    # with the real reason preserved. Never NOT_FOUND.
-                    empty = work / f"{engine}_unavailable"
-                    empty.mkdir(exist_ok=True)
-                    res, cov = scan_artifact_tree(
-                        engine, empty, job_id=job_id, apk_sha256=sha256,
-                        engine_version=f"{engine} unavailable",
-                        raw_output_ref=run.get("detail", run["status"]))
-                    reason = (f"{engine} not available on this machine "
-                              f"({run.get('detail', run['status'])}). "
-                              f"Install it (Kali: sudo apt install {engine}) "
-                              "and re-upload to evaluate this engine.")
-                    for r in res:
-                        if r.error:
-                            r.error = reason
-                    versions[engine] = f"{engine} unavailable"
+                return engine, res, cov, andro_version, (
+                    "timeout_partial" if cov.get("timed_out")
+                    else "completed"), None
+            out_dir = work / f"{engine}_artifacts"
+            run = external_runs[engine]
+            if run["status"] in ("completed", "completed_partial",
+                                 "timeout_partial"):
+                version = shutil.which(engine) or engine
+                res, cov = scan_artifact_tree(
+                    engine, out_dir, job_id=job_id, apk_sha256=sha256,
+                    engine_version=f"{engine} binary ({version})",
+                    raw_output_ref=(run.get("detail")
+                                    or run.get("stdout_tail", "")[-500:]),
+                    app_package=package,
+                    deadline_seconds=tree_deadline)
+                if run["status"] in ("timeout_partial",
+                                     "completed_partial"):
+                    cov["engine_timed_out"] = (
+                        run["status"] == "timeout_partial")
+                    cov["truncation_warning"] = (
+                        run.get("detail", "Engine partial; partial "
+                                           "artifacts scanned."))
+                return engine, res, cov, f"{engine} binary", \
+                    run["status"], run
+            empty = work / f"{engine}_unavailable"
+            empty.mkdir(exist_ok=True)
+            res, cov = scan_artifact_tree(
+                engine, empty, job_id=job_id, apk_sha256=sha256,
+                engine_version=f"{engine} unavailable",
+                raw_output_ref=run.get("detail", run["status"]))
+            reason = (f"{engine} not available on this machine "
+                      f"({run.get('detail', run['status'])}). "
+                      f"Install it (Kali: sudo apt install {engine}) "
+                      "and re-upload to evaluate this engine.")
+            for r in res:
+                if r.error:
+                    r.error = reason
+            return engine, res, cov, f"{engine} unavailable", \
+                run["status"], run
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            scanned = list(pool.map(_scan_one, ENGINES))
+        for engine, res, cov, version, status, run in scanned:
             results.extend(res)
             coverage[engine] = cov
+            versions[engine] = version
+            plan["engine_status"][engine] = status
+            if run is not None:
+                raw[engine] = run
+                durations[engine] = run.get("duration_seconds")
             if durations.get(engine) is None and res:
                 durations[engine] = res[0].duration_seconds
 
