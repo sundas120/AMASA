@@ -7,7 +7,12 @@
 .staged-upload .upload-success{margin-top:12px;padding:10px 12px;border:1px solid #b9cdc2;background:#f2f7f4;color:#2f5d4c;border-radius:9px;font-size:13px;word-break:break-all}
 .staged-upload .upload-error{margin-top:12px;padding:10px 12px;border:1px solid #f0c6c0;background:#fef3f2;color:#b42318;border-radius:9px;font-size:13px;word-break:break-all}
 .staged-upload .ram-warning{margin-top:12px;padding:10px 12px;border:1px solid #f3d9b8;background:#fffaf0;color:#93370d;border-radius:9px;font-size:13px;text-align:left}
-.staged-upload .scan-btn{margin-top:12px}
+.staged-upload [hidden]{display:none!important}
+.staged-upload .scan-btn,.staged-upload .cloud-btn{margin-top:12px}
+.staged-upload .cloud-btn{background:#6d28d9!important}
+.staged-upload .cloud-btn:hover{background:#5b21b6!important}
+.staged-upload .cloud-btn:disabled,.staged-upload .scan-btn:disabled{opacity:.55;cursor:wait}
+.staged-upload .cloud-note{margin-top:8px;font-size:12px;color:#63788f;text-align:left}
 .staged-upload .scan-status{margin-top:12px;padding:10px 12px;border:1px solid #dbe4ee;background:#f8fafc;border-radius:9px;font-size:13px;color:#33475f}
 .staged-upload .scan-status .spin{display:inline-block;width:14px;height:14px;border:2px solid #c4b5e8;border-top-color:#6d28d9;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:amasa-spin .8s linear infinite}
 @keyframes amasa-spin{to{transform:rotate(360deg)}}
@@ -66,12 +71,16 @@
     var success=el(wrapper,'upload-success');
     var error=el(wrapper,'upload-error');
     var scanBtn=el(wrapper,'scan-btn');
+    var cloudBtn=el(wrapper,'cloud-btn');
+    var cloudNote=el(wrapper,'cloud-note');
     var scanStatus=el(wrapper,'scan-status');
     // A new file replaces any previous staged upload for this zone.
     delete wrapper.dataset.uploadId;
     refreshCompare();
     success.hidden=true;error.hidden=true;scanStatus.hidden=true;
-    if(scanBtn)scanBtn.hidden=true;
+    if(scanBtn){scanBtn.hidden=true;scanBtn.disabled=false;scanBtn.textContent=wrapper.dataset.mode==='cloud'?'☁ Cloud Scan Karo':'▶ Scan APK';}
+    if(cloudBtn){cloudBtn.hidden=true;cloudBtn.disabled=false;cloudBtn.textContent='☁ Cloud Scan (GitHub RAM)';}
+    if(cloudNote)cloudNote.hidden=true;
     if(!/\.apk$/i.test(file.name)){
       zone.classList.add('invalid');zone.classList.remove('has-file');
       preview.textContent=file.name+' — sirf .apk file select karein';
@@ -127,6 +136,8 @@
           refreshCompare();
         }else if(scanBtn){
           scanBtn.hidden=false;
+          if(cloudBtn)cloudBtn.hidden=false;
+          if(cloudNote)cloudNote.hidden=false;
           scanBtn.focus();
         }
       }else{
@@ -144,20 +155,31 @@
     xhr.send(form);
   }
 
-  function cloudScan(wrapper){
-    var scanBtn=el(wrapper,'scan-btn');
+  function cloudScan(wrapper,btn){
+    var scanBtn=btn||el(wrapper,'scan-btn');
+    var localBtn=el(wrapper,'scan-btn');
+    var cloudBtn=el(wrapper,'cloud-btn');
     var scanStatus=el(wrapper,'scan-status');
     var error=el(wrapper,'upload-error');
     if(!wrapper.dataset.uploadId)return;
     error.hidden=true;
+    if(localBtn)localBtn.disabled=true;
+    if(cloudBtn)cloudBtn.disabled=true;
     scanBtn.disabled=true;scanBtn.textContent='☁ GitHub par bhej raha hun…';
     var started=Date.now();
     scanStatus.hidden=false;
     scanStatus.innerHTML='<span class="spin"></span><b>APK GitHub par upload ho raha hai…</b>';
     function fail(msg){
       scanStatus.hidden=true;
+      if(!wrapper.dataset.uploadId){
+        if(localBtn)localBtn.hidden=true;
+        if(cloudBtn)cloudBtn.hidden=true;
+        var note=el(wrapper,'cloud-note');if(note)note.hidden=true;
+      }
       error.textContent=msg;error.hidden=false;
-      scanBtn.disabled=false;scanBtn.textContent='☁ Cloud Scan Karo';
+      if(localBtn){localBtn.disabled=false;if(wrapper.dataset.mode!=='cloud')localBtn.textContent='▶ Scan APK';}
+      if(cloudBtn){cloudBtn.disabled=false;cloudBtn.textContent='☁ Cloud Scan (GitHub RAM)';}
+      scanBtn.disabled=false;scanBtn.textContent=wrapper.dataset.mode==='cloud'?'☁ Cloud Scan Karo':'☁ Cloud Scan (GitHub RAM)';
     }
     fetch('/api/cloud/start-staged',{
       method:'POST',headers:{'Content-Type':'application/json'},
@@ -215,6 +237,8 @@
     var error=el(wrapper,'upload-error');
     if(!wrapper.dataset.uploadId)return;
     error.hidden=true;
+    var cloudBtn=el(wrapper,'cloud-btn');
+    if(cloudBtn)cloudBtn.disabled=true;
     scanBtn.disabled=true;scanBtn.textContent='⏳ Scanning…';
     var started=Date.now();
     scanStatus.hidden=false;
@@ -235,7 +259,9 @@
           scanStatus.hidden=true;
           error.textContent=res.data.error||('Scan failed (HTTP '+res.status+').');
           error.hidden=false;
-          scanBtn.disabled=false;scanBtn.textContent='▶ Scan APK';
+          if(cloudBtn)cloudBtn.disabled=false;
+          if(cloudBtn)cloudBtn.disabled=false;
+        scanBtn.disabled=false;scanBtn.textContent='▶ Scan APK';
         }
       })
       .catch(function(){
@@ -243,6 +269,7 @@
         scanStatus.hidden=true;
         error.textContent='Scan failed — network/server error. Please try again.';
         error.hidden=false;
+        if(cloudBtn)cloudBtn.disabled=false;
         scanBtn.disabled=false;scanBtn.textContent='▶ Scan APK';
       });
   }
@@ -271,6 +298,8 @@
     });
     var scanBtn=el(wrapper,'scan-btn');
     if(scanBtn)scanBtn.addEventListener('click',function(){scanSingle(wrapper);});
+    var cloudBtn=el(wrapper,'cloud-btn');
+    if(cloudBtn)cloudBtn.addEventListener('click',function(){cloudScan(wrapper,cloudBtn);});
   });
 
   document.addEventListener('paste',function(e){

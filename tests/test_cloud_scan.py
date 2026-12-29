@@ -197,3 +197,24 @@ def test_temp_upload_permission_error_clear(monkeypatch, tmp_path):
     apk.write_bytes(b"PK fake")
     with pytest.raises(CloudScanError, match="Contents: Read and write"):
         cloud_scan.upload_temp_apk(apk, "a.apk")
+
+
+def test_dashboard_and_home_have_cloud_button_under_dropzone(tmp_path):
+    client = create_app(store_root=tmp_path / "jobs").test_client()
+    for path in ("/", "/jobs/demo-synthetic-001"):
+        html = client.get(path).get_data(as_text=True)
+        assert "▶ Scan APK" in html
+        assert "☁ Cloud Scan (GitHub RAM)" in html
+        assert 'class="btn cloud-btn" type="button" hidden' in html
+        assert "temporary copy" in html
+        # cloud button sits right below the local Scan button
+        assert html.index('class="btn scan-btn"') < html.index('class="btn cloud-btn"')
+
+
+def test_staged_js_shows_both_buttons_and_hides_before_upload():
+    from pathlib import Path
+    js = Path("amasa/templates/_staged_upload.html").read_text()
+    assert ".staged-upload [hidden]{display:none!important}" in js
+    assert "cloudBtn.hidden=false" in js
+    assert "cloudScan(wrapper,cloudBtn)" in js
+    assert "/api/cloud/start-staged" in js
