@@ -25,7 +25,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:7px 4px;bord
 .btn.ghost{background:#fff;color:var(--txt);border:1px solid var(--line)}
 @media(max-width:700px){.top .ver{display:none}}
 </style></head><body>
-<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 {% set sidebar_active = "dashboard" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div class="crumbs"><a href="/">← Dashboard</a> · <a href="/jobs/{{job.job_id}}">This scan</a> · <a href="/jobs/{{job.job_id}}/correlation">Correlation</a> · <a href="/catalog">Rule Catalog</a> · <a href="/compare">⇄ Compare Builds</a> · <a href="/cloud">☁ Cloud Scan</a></div>
 <h1>Engine Results</h1>
@@ -47,6 +47,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:7px 4px;bord
     <tr><td>Completed evaluations</td><td>{{e.evaluated_completed}}</td></tr>
   </table>
   <p>{% if e.evaluated_completed == 0 %}<span class="pill warn">NOT EVALUATED — engine did not run</span>
+     {% elif e.not_evaluated or e.engine_error %}<span class="pill warn">PARTIAL — {{e.not_evaluated}} not evaluated, {{e.engine_error}} errors (could not check ≠ safe)</span>
      {% elif e.found %}<span class="pill found">{{e.found}} pattern findings — verify before treating as vulnerabilities</span>
      {% else %}<span class="pill clean">No pattern findings from this engine</span>{% endif %}</p>
 </article>
@@ -62,4 +63,4 @@ so those rules were not checked; it is never counted as clean. See the correlati
 <a class="btn ghost" href="/jobs/{{job.job_id}}/reports/report_apktool.pdf">⬇ Apktool PDF</a>
 <a class="btn ghost" href="/jobs/{{job.job_id}}/reports/report_androguard.pdf">⬇ Androguard PDF</a>
 </div>
-</main></div></body></html>
+</main></div>{% include "_scan_banner.html" %}</body></html>

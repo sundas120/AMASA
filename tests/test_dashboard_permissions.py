@@ -36,9 +36,10 @@ def _big_permission_list():
 def test_permission_rows_dedupe_and_sort_by_severity():
     rows = _permission_rows(_big_permission_list())
     names = [r["name"] for r in rows]
-    assert len(names) == len(set(names)), "duplicate short names remain"
-    assert names.count("READ") == 1
-    assert names.count("READ_SETTINGS") == 1
+    full=[r.get("full_name") or r["name"] for r in rows]
+    assert len(full) == len(set(full)), "duplicate full names remain"
+    assert names.count("READ") == 2  # distinct packages kept
+    assert names.count("READ_SETTINGS") == 3
     assert names.count("CAMERA") == 1
     risks = [r["risk"] for r in rows]
     order = {"CRITICAL": 0, "HIGH": 1, "LOW": 2, "INFO": 3}

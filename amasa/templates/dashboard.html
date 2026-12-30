@@ -48,6 +48,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 .synth{color:#363f72;background:#eef4ff;border:1px solid #d1e0ff;border-radius:10px;padding:10px 14px;font-size:13px}
 @media(max-width:1450px){.r-mid{grid-template-columns:1fr 1fr}.r-top{grid-template-columns:1fr 1.7fr .85fr}}
 @media(max-width:1100px){.layout{grid-template-columns:minmax(0,1fr)}.side{display:none}.r-top,.r-mid,.r-low{grid-template-columns:minmax(0,1fr)}.search{display:none}.engine-cards,.agree{grid-template-columns:1fr}}
+@media(max-width:700px){.perm-grid{grid-template-columns:minmax(0,1fr)!important}.top{flex-wrap:wrap;height:auto}.search{min-width:0;flex:1 1 160px}.masvs{grid-template-columns:1fr}.sev{grid-template-columns:1fr 1fr}}
 
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slide{from{margin-left:0}to{margin-left:65%}}
@@ -66,14 +67,15 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 .dropzone input[type=file]{display:none!important;position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
-<input class="search" id="finding-search" type="search" placeholder="Search findings, rule IDs, CWEs…" aria-label="Search findings"><div class="live">● Live Analyzer: Active</div></header>
+<input class="search" id="finding-search" type="search" placeholder="Search findings, rule IDs, CWEs…" aria-label="Search findings"><div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 <div class="layout">
+<nav class="mobile-nav" data-mobile-nav aria-label="Main"><a href="/">Dashboard</a><a href="/history">History</a><a href="/catalog">Catalog</a><a href="/compare">Compare</a><a href="/cloud">Cloud Scan</a></nav>
 <aside class="side" data-sticky-sidebar>
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
   <nav class="nav">
     <a class="active" href="/">▦ Dashboard</a>
     <a href="/history">◷ Scan History</a>
-    <a href="/jobs/{{job.job_id}}/engines">⌕ Static Analysis (SAST) <span class="badge">Active</span></a>
+    <a href="/jobs/{{job.job_id}}/engines">⌕ Static Analysis (SAST) <span class="badge">{% if pipeline_status == 'complete' %}Complete{% elif pipeline_status == 'partial' %}Partial{% else %}Not evaluated{% endif %}</span></a>
     <a href="/jobs/{{job.job_id}}/correlation">⬡ Engine Correlation</a>
     <a href="#findings">⚠ Vulnerability Triage {% if severity_counts.CRITICAL %}<span class="badge red">{{severity_counts.CRITICAL}} Critical</span>{% endif %}</a>
     <a href="#reports">▤ Reports &amp; Exports</a>
@@ -81,7 +83,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
     <a href="/compare">⇄ Compare Builds</a>
     <a href="/cloud">☁ Cloud Scan (GitHub RAM)</a>
   </nav>
-  <div class="vip">🛡 AMASA STATIC<small>SYSTEM: ACTIVE • JADX + APKTOOL + ANDROGUARD</small></div>
+  {% if system_tools and not system_tools.all_present %}<div class="vip">⚠ AMASA STATIC — PARTIAL<small>MISSING: {{ system_tools.missing|join(', ')|upper }} • THOSE ENGINES NOT EVALUATED</small></div>{% else %}<div class="vip">🛡 AMASA STATIC<small>SYSTEM: READY • JADX + APKTOOL + ANDROGUARD</small></div>{% endif %}
   <div class="user">● Analyst<br><span>Static Analyzer Module</span></div>
 </aside>
 
@@ -92,7 +94,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
       <div class="mut">{{job.package}} · {{job.apk_size_mb}} MB · {{job.android_api}}</div>
       <div class="mono">SHA-256: {{job.apk_sha256[:24]}}…{{job.apk_sha256[-6:]}}</div>
       <div class="mut">Job: {{job.job_id}} · Status: {{job.status}}</div>
-      <div class="status-box"><div class="tick">✓</div><div class="mut">ANALYSIS STATUS</div>
+      <div class="status-box"><div class="tick">{% if pipeline_status == 'complete' %}✓{% else %}⚠{% endif %}</div><div class="mut">ANALYSIS STATUS</div>
         <b style="font-size:20px">{{job.status|upper}}</b>
         <div class="mut">{{catalog_total}} shared rules · 3 analysis engines</div></div>
       <div class="mut" style="margin-bottom:7px">SCAN SNAPSHOT</div>
@@ -134,7 +136,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
           <button class="dz-browse" type="button">⬆ Browse</button>
           <div class="dz-file" aria-live="polite">No file selected</div>
         </div>
-        <div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div><button class="btn scan-btn" type="button" hidden>▶ Scan APK</button><button class="btn cloud-btn" type="button" hidden>☁ Cloud Scan (GitHub RAM)</button><div class="cloud-note" hidden>☁ Cloud: scan GitHub ke 4 processors / 16 GB RAM par hoga, PC free rahega. Repo public hai — APK ki temporary copy scan ke doran nazar aa sakti hai, sirf test APK bhejo.</div><div class="scan-status" hidden aria-live="polite"></div>
+        <div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div><button class="btn scan-btn" type="button" hidden>▶ Scan APK</button><button class="btn cloud-btn" type="button" hidden{% if not cloud_configured %} disabled data-cloud-unconfigured="1"{% endif %}>{% if cloud_configured %}☁ Cloud Scan (GitHub RAM){% else %}☁ Cloud Scan (setup baqi hai){% endif %}</button><div class="cloud-note" hidden>☁ Cloud: scan GitHub ke 4 processors / 16 GB RAM par hoga, PC free rahega. Repo public hai — APK ki temporary copy scan ke doran nazar aa sakti hai, sirf test APK bhejo.</div><div class="scan-status" hidden aria-live="polite"></div>
       </div>
       <p><a class="btn ghost" href="/jobs/{{job.job_id}}/reports/report_correlation.pdf">⬇ EXPORT CORRELATION (PDF)</a></p>
       <div class="mut">
@@ -200,7 +202,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
   </section>
   <section class="row r-low">
     <div class="card"><h3>Mobile Component Attack Surface &amp; Permissions</h3>
-      <div style="display:grid;grid-template-columns:150px 1fr 1.4fr;gap:16px;align-items:center">
+      <div class="perm-grid" style="display:grid;grid-template-columns:150px 1fr 1.4fr;gap:16px;align-items:center">
         {% if components %}<div class="donut" style="background:conic-gradient({{donut_gradient}})"></div>
         <div class="legend">
           <span><i class="dot" style="background:#33566e"></i>Activities {{components.Activities}}</span>
@@ -213,13 +215,13 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
         <div><div class="mut" style="color:#ff8b96;font-weight:700">Declared Permissions Risk</div>
           {% if permission_summary.total %}
           <div class="mut" data-permission-summary>{{permission_summary.total}} unique permissions · {{permission_summary.critical}} Critical · {{permission_summary.high}} High · {{permission_summary.low}} Low · {{permission_summary.info}} Info{% if permission_summary.duplicates_removed %} · {{permission_summary.duplicates_removed}} duplicate(s) removed{% endif %}{% if permissions_rest %} · showing top {{permission_summary.showing}}{% endif %}</div>
-          {% for p in permissions_top %}<div style="margin:9px 0" data-permission-row><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all" title="{{p.full_name}}">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
+          {% for p in permissions_top %}<div style="margin:9px 0" data-permission-row><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all" title="{{p.full_name}}" data-full-name="{{p.full_name}}">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
           <div class="bar"><i style="width:{{p.level}}%"></i></div></div>
           {% endfor %}
           {% if permissions_rest %}<details data-permissions-all>
             <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--grn2)">Show all {{permission_summary.total}} permissions</summary>
             <div style="max-height:320px;overflow-y:auto;padding-right:4px">
-            {% for p in permissions_rest %}<div style="margin:9px 0" data-permission-row><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all" title="{{p.full_name}}">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
+            {% for p in permissions_rest %}<div style="margin:9px 0" data-permission-row><div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="word-break:break-all" title="{{p.full_name}}" data-full-name="{{p.full_name}}">{{p.name}}</span><span class="tag {{p.risk}}">{{p.risk}}</span></div>
             <div class="bar"><i style="width:{{p.level}}%"></i></div></div>
             {% endfor %}
             </div>
@@ -245,18 +247,18 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap">
       <h3>Top Vulnerability Findings &amp; Risk Triage</h3>
       <div class="filters"><button type="button" class="active" data-sev="">All ({{total_findings}})</button><button type="button" data-sev="CRITICAL">Critical ({{severity_counts.CRITICAL}})</button>
-      <button type="button" data-sev="HIGH">High ({{severity_counts.HIGH}})</button><button type="button" data-sev="MEDIUM">Medium ({{severity_counts.MEDIUM}})</button><a href="/catalog">Catalog ({{catalog_total}})</a></div>
+      <button type="button" data-sev="HIGH">High ({{severity_counts.HIGH}})</button><button type="button" data-sev="MEDIUM">Medium ({{severity_counts.MEDIUM}})</button><button type="button" data-sev="LOW">Low ({{severity_counts.LOW}})</button><button type="button" data-sev="INFO">Info ({{severity_counts.INFO}})</button><a href="/catalog">Catalog ({{catalog_total}})</a></div>
     </div>
-    <p class="mut">Showing top {{findings|length}} of {{total_findings}} findings, highest severity first.</p>
+    <p class="mut">Showing top {{findings|length}} of {{total_findings}} findings, highest severity first. Search and severity filters only search these top {{findings|length}} shown findings{% if total_findings > findings|length %} — the full list is in the <a href="/jobs/{{job.job_id}}/correlation">correlation matrix</a> and PDFs{% endif %}.</p>
     <div class="table-wrap"><table id="findings-table"><tr><th>ID</th><th>Finding</th><th>Engine</th><th>Severity</th><th>Location</th><th>OWASP</th><th>Agreement</th></tr>
     {% for f in findings %}
-      <tr data-sev="{{f.severity}}" data-text="{{(f.rule_id ~ ' ' ~ f.title ~ ' ' ~ f.masvs ~ ' ' ~ f.location)|lower}}"><td class="mono">{{f.rule_id}}</td><td>{{f.title}}</td><td>{{f.engines}}</td>
+      <tr data-sev="{{f.severity}}" data-text="{{(f.rule_id ~ ' ' ~ f.title ~ ' ' ~ (f.cwe or '') ~ ' ' ~ f.severity ~ ' ' ~ f.masvs ~ ' ' ~ f.location)|lower}}" data-cwe="{{f.cwe}}"><td class="mono">{{f.rule_id}}</td><td>{{f.title}}</td><td>{{f.engines}}</td>
       <td><span class="tag {{f.severity}}">{{f.severity}}</span></td><td class="mono">{{f.location}}</td>
       <td>{{f.masvs}}</td><td>{{f.status}}</td></tr>
     {% else %}<tr><td colspan="7">No findings reported for this job.</td></tr>{% endfor %}
     </table></div><p class="mut" id="findings-empty" hidden>No findings match this search/filter.</p>
   </section>
-  <footer class="foot"><span>● Pipeline: Complete ({{catalog_total}} shared rules)</span>
+  <footer class="foot"><span>{% if pipeline_status == 'complete' %}● Pipeline: Complete{% elif pipeline_status == 'partial' %}⚠ Pipeline: Partial — some rules NOT_EVALUATED{% else %}⚠ Pipeline: Not evaluated{% endif %} ({{catalog_total}} shared rules)</span>
     <span>Export: 3 engine PDFs + correlation PDF</span><span>Catalog v1.1.0 · provenance: manual</span>
     <span>No ML model required at runtime</span></footer>
 </main></div>
@@ -285,4 +287,4 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
 })();
 </script>
 {% include "_staged_upload.html" %}
-</body></html>
+{% include "_scan_banner.html" %}</body></html>

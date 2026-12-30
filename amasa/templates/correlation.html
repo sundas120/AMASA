@@ -29,7 +29,7 @@ td{padding:9px 7px;border-bottom:1px solid #edf1f6;vertical-align:top}
 select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--txt);margin-bottom:12px}
 @media(max-width:700px){.top .ver{display:none}}
 </style></head><body>
-<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 {% set sidebar_active = "dashboard" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/jobs/{{job.job_id}}">This scan</a> · <a href="/jobs/{{job.job_id}}/engines">Engines</a> · <a href="/catalog">Rule Catalog</a> · <a href="/compare">⇄ Compare Builds</a> · <a href="/cloud">☁ Cloud Scan</a></div>
 <h1>Engine Correlation</h1>
@@ -78,4 +78,4 @@ document.getElementById('filter').addEventListener('change',function(){
   });
 });
 </script>
-</body></html>
+{% include "_scan_banner.html" %}</body></html>

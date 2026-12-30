@@ -44,8 +44,9 @@ a{color:#4a7263;text-decoration:none}
 .dropzone input[type=file]{display:none!important;position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
-<div class="live">● Live Analyzer: Active</div></header>
+<div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 <div class="layout">
+<nav class="mobile-nav" data-mobile-nav aria-label="Main"><a href="/">Dashboard</a><a href="/history">History</a><a href="/catalog">Catalog</a><a href="/compare">Compare</a><a href="/cloud">Cloud Scan</a></nav>
 <aside class="side" data-sticky-sidebar>
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
   <nav class="nav">
@@ -72,7 +73,7 @@ a{color:#4a7263;text-decoration:none}
           <button class="dz-browse" type="button">⬆ Browse</button>
           <div class="dz-file" aria-live="polite">No file selected</div>
         </div>
-        <div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div><button class="btn scan-btn" type="button" hidden>▶ Scan APK</button><button class="btn cloud-btn" type="button" hidden>☁ Cloud Scan (GitHub RAM)</button><div class="cloud-note" hidden>☁ Cloud: scan GitHub ke 4 processors / 16 GB RAM par hoga, PC free rahega. Repo public hai — APK ki temporary copy scan ke doran nazar aa sakti hai, sirf test APK bhejo.</div><div class="scan-status" hidden aria-live="polite"></div>
+        <div class="upload-progress" hidden><div class="up-track"><div class="up-fill"></div></div><div class="up-meta"><b class="up-pct">Uploading… 0%</b><span class="up-speed">— MB/s</span><span class="up-amounts"></span></div></div><div class="upload-success" hidden aria-live="polite"></div><div class="upload-error" hidden aria-live="polite"></div><button class="btn scan-btn" type="button" hidden>▶ Scan APK</button><button class="btn cloud-btn" type="button" hidden{% if not cloud_configured %} disabled data-cloud-unconfigured="1"{% endif %}>{% if cloud_configured %}☁ Cloud Scan (GitHub RAM){% else %}☁ Cloud Scan (setup baqi hai){% endif %}</button><div class="cloud-note" hidden>☁ Cloud: scan GitHub ke 4 processors / 16 GB RAM par hoga, PC free rahega. Repo public hai — APK ki temporary copy scan ke doran nazar aa sakti hai, sirf test APK bhejo.</div><div class="scan-status" hidden aria-live="polite"></div>
       </div></div>
   </section>
   <section class="row r-mid">
@@ -89,4 +90,4 @@ a{color:#4a7263;text-decoration:none}
   </section>
 </main></div>
 {% include "_staged_upload.html" %}
-</body></html>
+{% include "_scan_banner.html" %}</body></html>

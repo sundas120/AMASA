@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 from .compare import Comparison, comparison_pdf_bytes, validate_compare_id
 from .models import Job, validate_job_id
-from .reports import REPORT_FILES, generate_all_reports
+from .reports import REPORT_FILES, atomic_write_bytes, generate_all_reports
 from .redaction import redact, redact_obj
 from .risk import compute_risk
 
@@ -35,15 +34,20 @@ class JobStore:
                 ev.excerpt = redact(ev.excerpt)
                 ev.reference = redact(ev.reference)
                 ev.location = redact(ev.location)
-        job.raw_outputs = redact_obj(job.raw_outputs)
+        job.raw_outputs = redact_obj(
+            job.raw_outputs if isinstance(job.raw_outputs, dict) else {})
+        if isinstance(job.artifact_coverage, dict):
+            job.artifact_coverage = redact_obj(job.artifact_coverage)
         # Risk Engine runs before correlation and report generation.
         job.raw_outputs["risk_engine"] = compute_risk(job)
         job_dir = self._job_dir(job.job_id)
         job_dir.mkdir(parents=True, exist_ok=True)
-        tmp = job_dir / "job.json.tmp"
-        tmp.write_text(json.dumps(job.to_dict(), indent=2, sort_keys=True),
-                       encoding="utf-8")
-        os.replace(tmp, job_dir / "job.json")
+        # Unique temp file + atomic rename (audit 2026-12-30): a fixed
+        # "job.json.tmp" name races under concurrent saves of the same
+        # job (interleaved writes / a rename stealing the other's tmp).
+        atomic_write_bytes(
+            job_dir / "job.json",
+            json.dumps(job.to_dict(), indent=2, sort_keys=True).encode("utf-8"))
         if generate_reports:
             generate_all_reports(job, job_dir / "reports")
         return job_dir
@@ -98,12 +102,11 @@ class ComparisonStore:
         comparison = Comparison.from_dict(data)
         compare_dir = self._compare_dir(comparison.compare_id)
         compare_dir.mkdir(parents=True, exist_ok=True)
-        tmp = compare_dir / "compare.json.tmp"
-        tmp.write_text(json.dumps(data, indent=2, sort_keys=True),
-                       encoding="utf-8")
-        os.replace(tmp, compare_dir / "compare.json")
-        (compare_dir / "report_compare.pdf").write_bytes(
-            comparison_pdf_bytes(comparison))
+        atomic_write_bytes(
+            compare_dir / "compare.json",
+            json.dumps(data, indent=2, sort_keys=True).encode("utf-8"))
+        atomic_write_bytes(compare_dir / "report_compare.pdf",
+                           comparison_pdf_bytes(comparison))
         return compare_dir
 
     def load(self, compare_id: str) -> Comparison:
@@ -123,5 +126,5 @@ class ComparisonStore:
         path = self._compare_dir(compare_id) / "report_compare.pdf"
         if not path.exists():
             comparison = self.load(compare_id)  # regenerate on demand
-            path.write_bytes(comparison_pdf_bytes(comparison))
+            atomic_write_bytes(path, comparison_pdf_bytes(comparison))
         return path

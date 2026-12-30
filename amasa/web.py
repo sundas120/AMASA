@@ -7,12 +7,14 @@ AMASA_API_TOKEN protects writes/downloads when deployed.
 """
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
 import re
 import secrets
 import tempfile
+import threading
 import time
 from collections import Counter
 from pathlib import Path
@@ -43,6 +45,10 @@ _DANGEROUS_PERMISSIONS = {
     "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CALL_LOG",
     "WRITE_CALL_LOG", "PROCESS_OUTGOING_CALLS", "BIND_ACCESSIBILITY_SERVICE",
     "REQUEST_INSTALL_PACKAGES", "SYSTEM_ALERT_WINDOW",
+    # Continuous background location, all-files storage access and
+    # notification-listener access are escalation-grade, not LOW.
+    "ACCESS_BACKGROUND_LOCATION", "MANAGE_EXTERNAL_STORAGE",
+    "BIND_NOTIFICATION_LISTENER", "BIND_NOTIFICATION_LISTENER_SERVICE",
 }
 _HIGH_PERMISSIONS = {
     "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "CAMERA", "READ_CONTACTS",
@@ -84,35 +90,145 @@ def _permission_risk(permission: str) -> dict:
 def _permission_rows(raw_permissions) -> list[dict]:
     """Deduped, severity-sorted permission rows for the dashboard.
 
-    A large app (GB WhatsApp, 2026-12-29) declares 100+ permissions and
-    the same short name arrives from several packages (READ,
-    READ_SETTINGS, ...), which made the card pages long with apparent
-    duplicates. Dedupe by the displayed short name, keeping the highest
-    risk row, then sort CRITICAL first so the top-N slice is the part
-    an analyst actually needs.
+    Dedupe by the FULL permission name: com.a.permission.READ and
+    com.b.permission.READ are different permissions granted to
+    different packages, so collapsing them by short name hid real
+    declared permissions. Exact duplicates still collapse. Malformed
+    entries (non-string/non-dict, bad risk/level) are skipped/coerced
+    so a poisoned stored job cannot 500 the dashboard.
     """
-    by_name: dict[str, dict] = {}
-    for item in raw_permissions or []:
+    if isinstance(raw_permissions, (str, bytes)) or \
+            not isinstance(raw_permissions, (list, tuple)):
+        raw_permissions = [raw_permissions] if isinstance(
+            raw_permissions, str) and raw_permissions.strip() else []
+    by_full_name: dict[str, dict] = {}
+    for item in raw_permissions:
         if isinstance(item, dict):  # demo rows are already shaped
             name = str(item.get("name") or "").strip()
-            if not name:
+            full_name = str(item.get("full_name") or name).strip()
+            if not name or not full_name:
                 continue
-            row = {"name": name,
-                   "full_name": str(item.get("full_name") or name),
-                   "risk": item.get("risk") or "INFO",
-                   "level": item.get("level") or 10}
+            risk = str(item.get("risk") or "INFO").upper()
+            if risk not in _PERMISSION_RISK_ORDER:
+                risk = "INFO"
+            try:
+                level = int(item.get("level") or 10)
+            except (TypeError, ValueError):
+                level = 10
+            row = {"name": name, "full_name": full_name, "risk": risk,
+                   "level": max(0, min(100, level))}
         else:
-            if not str(item).strip():
+            if not isinstance(item, str) or not item.strip():
                 continue
-            row = _permission_risk(str(item))
-        existing = by_name.get(row["name"])
+            row = _permission_risk(item)
+        existing = by_full_name.get(row["full_name"])
         if existing is None or (
                 _PERMISSION_RISK_ORDER.get(row["risk"], 9)
                 < _PERMISSION_RISK_ORDER.get(existing["risk"], 9)):
-            by_name[row["name"]] = row
-    return sorted(by_name.values(),
+            by_full_name[row["full_name"]] = row
+    return sorted(by_full_name.values(),
                   key=lambda r: (_PERMISSION_RISK_ORDER.get(r["risk"], 9),
-                                 r["name"]))
+                                 r["name"], r["full_name"]))
+
+
+def _as_dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_number(value, default=None):
+    if isinstance(value, bool):
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _sanitize_components(raw) -> dict | None:
+    """Component counts from a stored job: numbers only, known keys."""
+    if not isinstance(raw, dict) or not raw:
+        return None
+    cleaned = {}
+    for key in ("Activities", "Services", "Receivers", "Providers"):
+        value = _as_number(raw.get(key), 0)
+        cleaned[key] = max(0, int(value)) if value is not None else 0
+    # Keep any extra numeric component kinds for the donut.
+    for key, value in raw.items():
+        if key not in cleaned and isinstance(key, str):
+            number = _as_number(value)
+            if number is not None:
+                cleaned[key] = max(0, int(number))
+    return cleaned if any(cleaned.values()) else cleaned
+
+
+def _sanitize_extraction(raw) -> dict:
+    """Extraction plan dict with template-safe types (no 500s)."""
+    if not isinstance(raw, dict) or not raw:
+        try:
+            raw = extraction_plan()
+        except Exception:
+            raw = {}
+    cleaned: dict = {
+        "mode": str(raw.get("mode") or "unknown"),
+        "reason": str(raw.get("reason") or ""),
+    }
+    for key in ("total_ram_mb", "available_ram_mb", "jadx_threads",
+                "external_wall_seconds", "engine_timeout_seconds"):
+        value = _as_number(raw.get(key))
+        if value is not None:
+            cleaned[key] = int(value)
+    for key in ("heap_mb", "memory_budget_mb"):
+        budgets = _as_dict(raw.get(key))
+        cleaned_budgets = {}
+        for name, value in budgets.items():
+            number = _as_number(value)
+            if isinstance(name, str) and number is not None:
+                cleaned_budgets[name] = int(number)
+        if cleaned_budgets:
+            cleaned[key] = cleaned_budgets
+    if isinstance(raw.get("ram_warning"), str) and raw["ram_warning"]:
+        cleaned["ram_warning"] = raw["ram_warning"]
+    statuses = _as_dict(raw.get("engine_status"))
+    cleaned["engine_status"] = {
+        str(k): str(v) for k, v in statuses.items()
+        if isinstance(k, str)}
+    return cleaned
+
+
+def _sanitize_risk(raw, job) -> dict:
+    """Risk dict with template-safe types; recompute if malformed."""
+    if not isinstance(raw, dict) or not raw:
+        try:
+            raw = compute_risk(job)
+        except Exception:
+            raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    risk = dict(raw)
+    findings = []
+    for item in raw.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        finding = dict(item)
+        finding["dread"] = _as_dict(item.get("dread"))
+        finding["ssvc"] = _as_dict(item.get("ssvc"))
+        findings.append(finding)
+    risk["findings"] = findings
+    actions = _as_dict(raw.get("ssvc_actions"))
+    risk["ssvc_actions"] = {
+        name: int(_as_number(actions.get(name), 0) or 0)
+        for name in ("Act", "Attend", "Track")}
+    for key in ("job_risk_score", "adjusted_risk_score",
+                "raw_pattern_risk", "findings_scored", "max_cvss",
+                "max_epss_estimate", "adjusted_health"):
+        value = _as_number(raw.get(key))
+        if value is not None:
+            risk[key] = value
+    risk.setdefault("job_risk_score", 0)
+    risk.setdefault("findings_scored", len(findings))
+    risk.setdefault("max_cvss", 0)
+    risk.setdefault("max_epss_estimate", 0)
+    return risk
 
 
 def _engine_notices(job: Job, stats: dict) -> list[dict]:
@@ -123,16 +239,22 @@ def _engine_notices(job: Job, stats: dict) -> list[dict]:
     NOT_EVALUATED means "could not check" (never "safe"), and why --
     timeout vs partial artifacts -- when the scan recorded it.
     """
-    extraction = job.raw_outputs.get("extraction") or {}
-    statuses = extraction.get("engine_status") or {}
-    timeout_s = extraction.get("engine_timeout_seconds")
+    raw_outputs = _as_dict(getattr(job, "raw_outputs", None))
+    extraction = _as_dict(raw_outputs.get("extraction"))
+    statuses = _as_dict(extraction.get("engine_status"))
+    timeout_s = _as_number(extraction.get("engine_timeout_seconds"))
     notices = []
+    per_engine = _as_dict(_as_dict(stats).get("per_engine"))
+    coverage_all = _as_dict(getattr(job, "artifact_coverage", None))
     for engine in ENGINES:
-        v = stats["per_engine"][engine]
+        v = _as_dict(per_engine.get(engine))
+        v = {key: int(_as_number(v.get(key), 0) or 0) for key in
+             ("evaluated_completed", "applicable_rules", "not_evaluated",
+              "engine_error", "found")}
         status = str(statuses.get(engine) or "")
-        cov = (job.artifact_coverage or {}).get(engine) or {}
+        cov = _as_dict(coverage_all.get(engine))
         detail = ""
-        raw = job.raw_outputs.get(engine)
+        raw = raw_outputs.get(engine)
         if isinstance(raw, dict):
             detail = str(raw.get("detail") or "")
         if cov.get("truncation_warning"):
@@ -183,6 +305,7 @@ _SEVERITY_ORDER = {s: i for i, s in enumerate(SEVERITIES)}
 
 
 def dashboard_context(job: Job) -> dict:
+    raw_outputs = _as_dict(getattr(job, 'raw_outputs', None))
     catalog = {r.rule_id: r for r in get_catalog()}
     rows = correlate(job)
     stats = correlation_statistics(job, rows)
@@ -215,9 +338,11 @@ def dashboard_context(job: Job) -> dict:
                                                   r.rule.rule_id))[:12]:
         engines_found = [ENGINE_LABELS[e] for e in ENGINES
                          if row.statuses[e] == ResultStatus.FOUND]
-        location = next((refs[0] for refs in row.evidence_refs.values() if refs), "-")
+        location = next((refs[0] for refs in row.evidence_refs.values()
+                         if isinstance(refs, (list, tuple)) and refs), "-")
         findings.append({
             "rule_id": row.rule.rule_id, "title": row.rule.title,
+            "cwe": getattr(row.rule, "cwe", None) or "-",
             "engines": "+".join(engines_found), "severity": row.rule.severity,
             "location": location, "masvs": row.rule.masvs or "-",
             "status": row.classification.value.replace("_", " "),
@@ -237,13 +362,17 @@ def dashboard_context(job: Job) -> dict:
     # not have. Real values come from the parsed binary manifest stored
     # at scan time; older jobs without them show an honest empty state.
     if job.synthetic:
-        components: dict | None = DEMO_COMPONENTS
+        components: dict | None = _sanitize_components(DEMO_COMPONENTS)
         raw_permissions = DEMO_PERMISSIONS
     else:
-        raw_components = job.raw_outputs.get("components")
-        components = raw_components if isinstance(raw_components, dict) \
-            and raw_components else None
-        raw_permissions = job.raw_outputs.get("permissions") or []
+        components = _sanitize_components(raw_outputs.get("components"))
+        if components is not None and not any(components.values()):
+            components = None
+        raw_permissions = raw_outputs.get("permissions") or []
+        if isinstance(raw_permissions, str):
+            raw_permissions = [raw_permissions]
+        elif not isinstance(raw_permissions, (list, tuple)):
+            raw_permissions = []
     permissions = _permission_rows(raw_permissions)
     permission_counts = Counter(p["risk"] for p in permissions)
     permission_summary = {
@@ -258,25 +387,30 @@ def dashboard_context(job: Job) -> dict:
         "showing": min(PERMISSIONS_TOP_N, len(permissions)),
     }
     donut_source = components or {}
-    total_components = sum(donut_source.values()) or 1
+    total_components = sum(
+        v for v in donut_source.values()
+        if isinstance(v, (int, float)) and not isinstance(v, bool)) or 1
     donut_parts, acc, colors = [], 0.0, ["#33566e", "#7fa3a1", "#b7c3cf", "#4a5a6a"]
     for (name, count), color in zip(donut_source.items(), colors):
         pct = 100 * count / total_components
         donut_parts.append(f"{color} {acc:.1f}% {acc + pct:.1f}%")
         acc += pct
 
-    risk = job.raw_outputs.get("risk_engine") or compute_risk(job)
+    risk = _sanitize_risk(raw_outputs.get("risk_engine"), job)
     # Headline health is the adjusted (triage) number; raw pattern health
     # stays visible so nothing is hidden. Older stored jobs without the
     # adjusted fields fall back to the raw number.
-    adjusted_health = risk.get("adjusted_health", health)
+    adjusted_health = _as_number(risk.get("adjusted_health"), health)
+    if adjusted_health is None:
+        adjusted_health = health
+    adjusted_health = max(0, min(100, round(adjusted_health)))
     adjusted_grade = ("A" if adjusted_health >= 90 else
                       "B+" if adjusted_health >= 80 else
                       "B" if adjusted_health >= 70 else
                       "C" if adjusted_health >= 55 else "D")
     return {
         "job": job, "stats": stats, "health": adjusted_health,
-        "extraction": job.raw_outputs.get("extraction") or extraction_plan(),
+        "extraction": _sanitize_extraction(raw_outputs.get("extraction")),
         "grade": adjusted_grade, "raw_pattern_health": health,
         "severity_counts": {s: severity_counts.get(s, 0) for s in SEVERITIES},
         "total_findings": len(found_rows),
@@ -284,7 +418,8 @@ def dashboard_context(job: Job) -> dict:
         "compliance": evaluation_coverage,  # legacy alias, label is coverage
         "truncation_warnings": [
             f"{ENGINE_LABELS.get(e, e)}: {c['truncation_warning']}"
-            for e, c in (job.artifact_coverage or {}).items()
+            for e, c in _as_dict(
+                getattr(job, "artifact_coverage", None)).items()
             if isinstance(c, dict) and c.get("truncation_warning")],
         "masvs": masvs, "findings": findings, "trend": trend,
         "trend_points": trend_points, "components": components,
@@ -297,6 +432,12 @@ def dashboard_context(job: Job) -> dict:
         "catalog_total": len(catalog),
         "report_files": REPORT_FILES,
         "risk": risk,
+        "cloud_configured": cloud_configured(),
+        "pipeline_status": (
+            "not_evaluated" if completed == 0 else
+            "partial" if completed < applicable else "complete"),
+        "findings_shown": len(findings),
+        "findings_total": len(found_rows),
     }
 
 
@@ -321,13 +462,38 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         # of leaving the user to guess what NOT EVALUATED means.
         return {"system_tools": check_system_tools()}
 
+    def _token_matches(candidate) -> bool:
+        token = os.environ.get("AMASA_API_TOKEN") or ""
+        if not token:
+            return True
+        if not isinstance(candidate, str) or not candidate:
+            return False
+        return secrets.compare_digest(candidate, token)
+
     def require_token() -> None:
-        """When AMASA_API_TOKEN is set, writes/downloads/history need it
-        (header X-AMASA-Token, or ?token= for browser history)."""
-        token = os.environ.get("AMASA_API_TOKEN")
-        if token and token not in (request.headers.get("X-AMASA-Token"),
-                                   request.args.get("token")):
-            abort(401, description="Missing or invalid X-AMASA-Token")
+        """When AMASA_API_TOKEN is set, job data (HTML + API),
+        writes/downloads/history need it (header X-AMASA-Token, or
+        ?token= which the UI stores in sessionStorage and then
+        propagates as a header / on links). Constant-time compare."""
+        if os.environ.get("AMASA_API_TOKEN") and not (
+                _token_matches(request.headers.get("X-AMASA-Token"))
+                or _token_matches(request.args.get("token"))
+                or _token_matches(request.form.get("token"))):
+            abort(401, description=(
+                "Missing or invalid token. Open this page with "
+                "?token=<AMASA_API_TOKEN> once; the UI then keeps it "
+                "in sessionStorage for this tab."))
+
+    def _redirect_with_token(url: str):
+        """Propagate a ?token=/form token across server redirects so
+        the browser lands authorized (header-only API clients keep
+        using their header; nothing is embedded for them)."""
+        candidate = request.args.get("token") or request.form.get("token")
+        if candidate and _token_matches(candidate):
+            sep = "&" if "?" in url else "?"
+            from urllib.parse import quote
+            url = f"{url}{sep}token={quote(candidate, safe='')}"
+        return redirect(url)
 
     def require_token_strict() -> None:
         """Import/demo routes are DISABLED unless a token is configured
@@ -339,7 +505,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
                 "Job import is disabled on this deployment "
                 "(set AMASA_API_TOKEN to enable it). "
                 "Upload a real APK instead."))
-        if request.headers.get("X-AMASA-Token") != token:
+        if not _token_matches(request.headers.get("X-AMASA-Token")):
             abort(401, description="Missing or invalid X-AMASA-Token")
 
     @app.after_request
@@ -381,13 +547,27 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     def dashboard():
         requested = request.args.get("job")
         if requested:
+            require_token()
+        elif os.environ.get("AMASA_API_TOKEN") and not (
+                _token_matches(request.headers.get("X-AMASA-Token"))
+                or _token_matches(request.args.get("token"))):
+            # Home would render the newest job: without a token show
+            # only the empty landing page, never job data. Adding
+            # ?token= once unlocks it (UI stores it in sessionStorage).
+            return render_template(
+                "empty.html", cloud_configured=cloud_configured())
+        if requested:
             job = load_or_404(requested)
             return render_template("dashboard.html", **dashboard_context(job))
         real = [j for j in store.list_jobs() if j != DEMO_JOB_ID]
         # A corrupt/poisoned stored job must never 500 the home page
         # (issue 2): try newest first, skip anything unloadable.
-        real.sort(key=lambda j: (store.root / j / "job.json").stat().st_mtime,
-                  reverse=True)
+        def _mtime(job_id):
+            try:
+                return (store.root / job_id / "job.json").stat().st_mtime
+            except OSError:
+                return 0
+        real.sort(key=_mtime, reverse=True)
         for job_id in real:
             try:
                 return render_template(
@@ -395,10 +575,12 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
                     **dashboard_context(store.load(job_id)))
             except Exception:
                 continue
-        return render_template("empty.html")
+        return render_template("empty.html",
+                               cloud_configured=cloud_configured())
 
     @app.get("/jobs/<job_id>")
     def job_status(job_id: str):
+        require_token()
         job = load_or_404(job_id)
         return render_template("dashboard.html", **dashboard_context(job))
 
@@ -419,8 +601,9 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     def api_job_risk(job_id: str):
         require_token()
         job = load_or_404(job_id)
-        return jsonify(redact_obj(
-            job.raw_outputs.get("risk_engine") or compute_risk(job)))
+        return jsonify(redact_obj(_sanitize_risk(
+            _as_dict(getattr(job, "raw_outputs", None)).get("risk_engine"),
+            job)))
 
     @app.post("/api/jobs/demo")
     def api_create_demo():
@@ -436,7 +619,16 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     # after an hour and are cleaned up opportunistically.
     _STAGED_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
     _STAGED_TTL_SECONDS = 3600
+    try:
+        _MAX_STAGED_UPLOADS = max(1, int(os.environ.get(
+            "AMASA_MAX_STAGED_UPLOADS", "20")))
+    except ValueError:
+        _MAX_STAGED_UPLOADS = 20
     staged_dir = root / "_staged_uploads"
+    # Double-consume guard: one staged upload may be claimed by exactly
+    # one scan/compare/cloud start, even under concurrent requests.
+    _staged_lock = threading.RLock()
+    _staged_claimed: set[str] = set()
 
     def _cleanup_staged() -> None:
         try:
@@ -559,9 +751,15 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         try:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
+            _delete_staged(upload_id)  # prune malformed entry
             abort(404, description="Upload not found or expired. "
                                    "Please upload the APK again.")
-        if time.time() - float(meta.get("created_at", 0)) > _STAGED_TTL_SECONDS:
+        if not isinstance(meta, dict):
+            _delete_staged(upload_id)
+            abort(404, description="Upload not found or expired. "
+                                   "Please upload the APK again.")
+        created = _as_number(meta.get("created_at"), 0) or 0
+        if time.time() - created > _STAGED_TTL_SECONDS:
             _delete_staged(upload_id)
             abort(404, description="Upload expired. "
                                    "Please upload the APK again.")
@@ -571,15 +769,202 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         for path in _staged_paths(upload_id):
             _unlink_quietly(path)
 
+    def _claim_staged(upload_id: str) -> tuple[Path, dict]:
+        """Atomically claim a staged upload for one consumer."""
+        with _staged_lock:
+            if upload_id in _staged_claimed:
+                abort(409, description=(
+                    "This upload is already being scanned. "
+                    "Wait for that scan, or upload the APK again."))
+            apk_path, meta = _load_staged(upload_id)
+            _staged_claimed.add(upload_id)
+            return apk_path, meta
+
+    def _release_staged(upload_id: str) -> None:
+        with _staged_lock:
+            _staged_claimed.discard(upload_id)
+
+    def _claim_staged_pair(old_id: str, new_id: str):
+        with _staged_lock:
+            if old_id in _staged_claimed or new_id in _staged_claimed:
+                abort(409, description=(
+                    "One of these uploads is already being scanned. "
+                    "Wait for that scan, or upload the APKs again."))
+            old = _load_staged(old_id)
+            new = _load_staged(new_id)
+            _staged_claimed.update((old_id, new_id))
+            return old, new
+
     def _scan_staged(upload_id: str):
         apk_path, meta = _load_staged(upload_id)
         return _scan_apk_path(apk_path, meta.get("filename") or "app.apk")
+
+    # --- Background scan jobs -------------------------------------------
+    # Scanning runs in a server-side thread, NOT inside the browser
+    # request: navigating to another page (or closing the tab) must
+    # never cancel a scan (owner report 2026-12-30). The browser only
+    # starts the job and polls /api/scans/<id>; every page shows a
+    # banner with elapsed seconds and the result link when done.
+    _scan_jobs_path = root / "_scan_jobs.json"
+    _scan_jobs_lock = threading.RLock()
+    _SCAN_JOB_TTL = 3600
+    try:
+        _MAX_CONCURRENT_SCANS = max(1, int(os.environ.get(
+            "AMASA_MAX_CONCURRENT_SCANS", "2")))
+    except ValueError:
+        _MAX_CONCURRENT_SCANS = 2
+    # Local background scans are RAM-heavy: cap concurrency, queue rest.
+    _scan_semaphore = threading.BoundedSemaphore(_MAX_CONCURRENT_SCANS)
+    app.config["AMASA_MAX_CONCURRENT_SCANS"] = _MAX_CONCURRENT_SCANS
+    app.config["AMASA_MAX_STAGED_UPLOADS"] = _MAX_STAGED_UPLOADS
+
+    def _scan_jobs_load() -> dict:
+        """Load registry, pruning malformed entries (never 500)."""
+        with _scan_jobs_lock:
+            try:
+                data = json.loads(
+                    _scan_jobs_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return {}
+            if not isinstance(data, dict):
+                return {}
+            cleaned = {}
+            for key, entry in data.items():
+                if not isinstance(key, str) or not isinstance(entry, dict):
+                    continue
+                if entry.get("status") not in (
+                        "queued", "running", "completed", "failed"):
+                    continue
+                entry = dict(entry)
+                entry["scan_id"] = str(entry.get("scan_id") or key)
+                for stamp in ("started_at", "finished_at"):
+                    value = _as_number(entry.get(stamp))
+                    entry[stamp] = value
+                cleaned[key] = entry
+            return cleaned
+
+    def _scan_jobs_save(jobs: dict) -> None:
+        with _scan_jobs_lock:
+            try:
+                _scan_jobs_path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = _scan_jobs_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(jobs), encoding="utf-8")
+                tmp.replace(_scan_jobs_path)
+            except OSError:
+                logging.exception("scan job registry save failed")
+
+    # A restart kills worker threads; never leave a job "running"
+    # forever after one.
+    _boot_jobs = _scan_jobs_load()
+    _boot_changed = False
+    for _entry in _boot_jobs.values():
+        if isinstance(_entry, dict) and _entry.get("status") in (
+                "running", "queued"):
+            _entry["status"] = "failed"
+            _entry["error"] = ("Server restart ho gaya, scan ruk gaya. "
+                               "APK dobara scan karo.")
+            _entry["finished_at"] = time.time()
+            _boot_changed = True
+    if _boot_changed:
+        _scan_jobs_save(_boot_jobs)
+
+    def _scan_job_update(scan_id: str, **fields) -> dict:
+        with _scan_jobs_lock:
+            jobs = _scan_jobs_load()
+            entry = jobs.get(scan_id) or {"scan_id": scan_id}
+            entry.update(fields)
+            jobs[scan_id] = entry
+            cutoff = time.time() - _SCAN_JOB_TTL
+            jobs = {k: v for k, v in jobs.items()
+                    if isinstance(v, dict) and (
+                        v.get("status") in ("running", "queued")
+                        or (_as_number(v.get("finished_at"))
+                            or _as_number(v.get("started_at")) or 0)
+                        >= cutoff)}
+            _scan_jobs_save(jobs)
+            return dict(entry)
+
+    def _scan_job_view(entry: dict) -> dict:
+        view = dict(entry) if isinstance(entry, dict) else {}
+        started = _as_number(view.get("started_at")) or time.time()
+        end = _as_number(view.get("finished_at")) or time.time()
+        view["elapsed_seconds"] = max(0, int(end - started))
+        return view
+
+    def _start_background_scan(kind: str, label: str, work) -> dict:
+        scan_id = "scanbg-" + secrets.token_urlsafe(12)
+        entry = _scan_job_update(
+            scan_id, kind=kind, label=label, status="running",
+            started_at=time.time(), finished_at=None, error=None,
+            dashboard=None, compare_url=None, job_id=None)
+        def _run():
+            # Cloud scans run on GitHub RAM; only local/compare work
+            # consumes a local concurrency slot (default cap 2).
+            acquired = True
+            if kind != "cloud":
+                acquired = _scan_semaphore.acquire(blocking=False)
+                if not acquired:
+                    _scan_job_update(scan_id, status="queued")
+                    _scan_semaphore.acquire()
+                    acquired = True
+                    _scan_job_update(scan_id, status="running")
+            try:
+                result = work() or {}
+                _scan_job_update(scan_id, status="completed",
+                                 finished_at=time.time(), **result)
+            except HTTPException as exc:
+                _scan_job_update(scan_id, status="failed",
+                                 finished_at=time.time(),
+                                 error=exc.description or exc.name)
+            except Exception as exc:  # never die silently in a thread
+                logging.exception("background scan failed")
+                _scan_job_update(
+                    scan_id, status="failed", finished_at=time.time(),
+                    error=str(exc) or type(exc).__name__)
+            finally:
+                if kind != "cloud" and acquired:
+                    try:
+                        _scan_semaphore.release()
+                    except ValueError:
+                        pass
+        threading.Thread(target=_run, daemon=True,
+                         name=f"amasa-{scan_id}").start()
+        return _scan_job_view(entry)
+
+    @app.get("/api/scans/active")
+    def api_scans_active():
+        require_token()
+        jobs = [v for v in _scan_jobs_load().values()
+                if isinstance(v, dict)]
+        jobs.sort(key=lambda v: _as_number(v.get("started_at")) or 0,
+                  reverse=True)
+        return jsonify(scans=[_scan_job_view(v) for v in jobs[:5]])
+
+    @app.get("/api/scans/<scan_id>")
+    def api_scan_status(scan_id: str):
+        require_token()
+        entry = _scan_jobs_load().get(scan_id)
+        if not isinstance(entry, dict) or not entry:
+            abort(404, description="Scan job not found")
+        return jsonify(_scan_job_view(entry))
 
     @app.post("/api/uploads/stage")
     def api_stage_upload():
         """Stage an uploaded APK without scanning it yet."""
         require_token()
         _cleanup_staged()
+        with _staged_lock:
+            try:
+                staged_count = sum(
+                    1 for entry in staged_dir.iterdir()
+                    if entry.is_file() and entry.suffix == ".apk")
+            except OSError:
+                staged_count = 0
+        if staged_count >= _MAX_STAGED_UPLOADS:
+            abort(429, description=(
+                f"Too many staged uploads ({staged_count}/"
+                f"{_MAX_STAGED_UPLOADS}). Scan one of them or wait for "
+                "old uploads to expire (1 hour), then upload again."))
         upload_id = secrets.token_urlsafe(24)
         apk_path, total, filename = _receive_upload(
             "apk", staged_dir, dest_name=f"{upload_id}.apk")
@@ -597,10 +982,36 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.post("/api/uploads/<upload_id>/scan")
     def api_scan_staged(upload_id: str):
-        """Scan a previously staged upload (user clicked Scan)."""
+        """Scan a previously staged upload (user clicked Scan).
+
+        ?background=1 (the browser UI) starts a server-side job and
+        returns immediately, so page navigation cannot cancel it."""
         require_token()
-        job = _scan_staged(upload_id)
+        _apk_path, meta = _claim_staged(upload_id)
+        if request.args.get("background") == "1":
+            label = meta.get("filename") or "app.apk"
+            def _work():
+                try:
+                    job = _scan_staged(upload_id)
+                    return {"job_id": job.job_id,
+                            "dashboard": f"/jobs/{job.job_id}",
+                            "apk_name": job.apk_name}
+                finally:
+                    _delete_staged(upload_id)
+                    _release_staged(upload_id)
+            try:
+                return jsonify(_start_background_scan(
+                    "local", label, _work)), 202
+            except BaseException:
+                _release_staged(upload_id)
+                raise
+        try:
+            job = _scan_staged(upload_id)
+        except BaseException:
+            _release_staged(upload_id)
+            raise
         _delete_staged(upload_id)
+        _release_staged(upload_id)
         found = sum(1 for r in job.results
                     if r.status == ResultStatus.FOUND)
         return jsonify(job_id=job.job_id, apk_name=job.apk_name,
@@ -621,16 +1032,45 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             abort(400, description="Upload both APKs before comparing")
         if old_id == new_id:
             abort(400, description="Upload the two builds separately")
-        # Validate both before scanning either, so an expired second
-        # upload does not waste a scan of the first.
-        _load_staged(old_id)
-        _load_staged(new_id)
-        old_job = _scan_staged(old_id)
-        new_job = _scan_staged(new_id)
-        comparison = compare_jobs(old_job, new_job)
-        compare_store.save(comparison)
+        # Claim both atomically before scanning either, so an expired
+        # second upload does not waste a scan of the first and neither
+        # upload can be double-consumed by a concurrent request.
+        _claim_staged_pair(old_id, new_id)
+        if payload.get("background"):
+            def _work():
+                try:
+                    old_job = _scan_staged(old_id)
+                    new_job = _scan_staged(new_id)
+                    comparison = compare_jobs(old_job, new_job)
+                    compare_store.save(comparison)
+                    return {"compare_id": comparison.compare_id,
+                            "compare_url": f"/compare/{comparison.compare_id}",
+                            "verdict": comparison.data.get("verdict")}
+                finally:
+                    _delete_staged(old_id)
+                    _delete_staged(new_id)
+                    _release_staged(old_id)
+                    _release_staged(new_id)
+            try:
+                return jsonify(_start_background_scan(
+                    "compare", "Compare Builds", _work)), 202
+            except BaseException:
+                _release_staged(old_id)
+                _release_staged(new_id)
+                raise
+        try:
+            old_job = _scan_staged(old_id)
+            new_job = _scan_staged(new_id)
+            comparison = compare_jobs(old_job, new_job)
+            compare_store.save(comparison)
+        except BaseException:
+            _release_staged(old_id)
+            _release_staged(new_id)
+            raise
         _delete_staged(old_id)
         _delete_staged(new_id)
+        _release_staged(old_id)
+        _release_staged(new_id)
         return jsonify(compare_id=comparison.compare_id,
                        compare_url=f"/compare/{comparison.compare_id}",
                        verdict=comparison.data.get("verdict")), 201
@@ -639,7 +1079,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     def upload_apk():
         """Browser upload: scan a real APK, then open its dashboard."""
         job = _scan_uploaded_apk()
-        return redirect(url_for("job_status", job_id=job.job_id))
+        return _redirect_with_token(url_for("job_status", job_id=job.job_id))
 
     @app.post("/api/jobs/upload")
     def api_upload_apk():
@@ -670,6 +1110,12 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         return jsonify(job_id=job.job_id,
                        reports=list(REPORT_FILES.values())), 201
 
+    def _safe_mtime(job_id: str) -> float:
+        try:
+            return (store.root / job_id / "job.json").stat().st_mtime
+        except OSError:
+            return 0
+
     @app.get("/history")
     def scan_history():
         require_token()  # issue 13: gated when a token is configured
@@ -677,21 +1123,22 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         for job_id in store.list_jobs():
             try:
                 job = store.load(job_id)
-            except (FileNotFoundError, ValueError):
-                continue
+            except Exception:
+                continue  # malformed stored job: skip, never 500
             jobs.append({
                 "job_id": job.job_id, "apk_name": job.apk_name,
                 "package": job.package, "created_at": job.created_at,
                 "status": job.status, "synthetic": job.synthetic,
                 "findings": len({r.rule_id for r in job.results
                                   if r.status == ResultStatus.FOUND}),
-                "_mtime": (store.root / job_id / "job.json").stat().st_mtime,
+                "_mtime": _safe_mtime(job_id),
             })
         jobs.sort(key=lambda j: j.pop("_mtime"), reverse=True)
         return render_template("history.html", jobs=jobs)
 
     @app.get("/jobs/<job_id>/engines")
     def engine_summaries(job_id: str):
+        require_token()
         job = load_or_404(job_id)
         stats = correlation_statistics(job)
         engines = []
@@ -700,7 +1147,9 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             applicable = v["applicable_rules"]
             v["name"] = name
             v["label"] = ENGINE_LABELS[name]
-            v["version"] = job.engine_versions.get(name, "version not recorded")
+            versions = _as_dict(getattr(job, "engine_versions", None))
+            v["version"] = str(versions.get(name)
+                               or "version not recorded")
             v["coverage"] = (round(100 * v["evaluated_completed"] / applicable)
                              if applicable else 0)
             engines.append(v)
@@ -714,6 +1163,7 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/jobs/<job_id>/correlation")
     def correlation_page(job_id: str):
+        require_token()
         job = load_or_404(job_id)
         rows = [r.to_dict() for r in correlate(job)]
         return render_template("correlation.html", job=job, rows=rows,
@@ -721,8 +1171,8 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/api/jobs/<job_id>/correlation")
     def api_correlation(job_id: str):
+        require_token()  # auth BEFORE loading (no existence oracle)
         job = load_or_404(job_id)
-        require_token()
         return jsonify(redact_obj(dict(
             rows=[r.to_dict() for r in correlate(job)],
             statistics=correlation_statistics(job))))
@@ -743,13 +1193,13 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         for job_id in store.list_jobs():
             try:
                 job = store.load(job_id)
-            except (FileNotFoundError, ValueError):
-                continue
+            except Exception:
+                continue  # malformed stored job: skip, never 500
             choices.append({
                 "job_id": job.job_id, "apk_name": job.apk_name,
                 "package": job.package, "created_at": job.created_at,
                 "synthetic": job.synthetic,
-                "_mtime": (store.root / job_id / "job.json").stat().st_mtime,
+                "_mtime": _safe_mtime(job_id),
             })
         choices.sort(key=lambda j: j.pop("_mtime"), reverse=True)
         return choices
@@ -781,8 +1231,8 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
             # job twice in the dropdowns is still a 400.)
             comparison = compare_jobs(old_job, new_job)
             compare_store.save(comparison)
-            return redirect(url_for("compare_result",
-                                    compare_id=comparison.compare_id))
+            return _redirect_with_token(url_for(
+                "compare_result", compare_id=comparison.compare_id))
         require_token()
         selected = request.form.getlist("selected")
         if len(selected) == 2:
@@ -800,8 +1250,8 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
                 abort(400, description=(
                     "Select exactly two scans, or an old and a new build"))
         comparison = _run_compare(old_id, new_id)
-        return redirect(url_for("compare_result",
-                                compare_id=comparison.compare_id))
+        return _redirect_with_token(url_for(
+            "compare_result", compare_id=comparison.compare_id))
 
     @app.get("/compare/<compare_id>")
     def compare_result(compare_id: str):
@@ -850,39 +1300,75 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
     # imported back, and the temporary asset is deleted. Pending
     # run->release mapping lives on disk so cleanup survives restarts.
     _cloud_pending_path = root / "_cloud_pending.json"
+    _cloud_pending_lock = threading.RLock()
 
     def _cloud_pending() -> dict:
-        try:
-            return json.loads(
-                _cloud_pending_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
+        """Load pending registry, pruning malformed entries."""
+        with _cloud_pending_lock:
+            try:
+                data = json.loads(
+                    _cloud_pending_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return {}
+            if not isinstance(data, dict):
+                return {}
+            cleaned = {}
+            for key, entry in data.items():
+                if not isinstance(key, str) or not isinstance(entry, dict):
+                    continue
+                release_id = entry.get("release_id")
+                if release_id is not None and (
+                        isinstance(release_id, bool)
+                        or _as_number(release_id) is None):
+                    release_id = None
+                tag = entry.get("tag")
+                cleaned[key] = {
+                    "release_id": (int(release_id)
+                                   if release_id is not None else None),
+                    "tag": tag if isinstance(tag, str) else None,
+                    "created_at": _as_number(entry.get("created_at"), 0) or 0,
+                }
+            return cleaned
 
     def _cloud_pending_save(pending: dict) -> None:
-        try:
-            _cloud_pending_path.parent.mkdir(parents=True, exist_ok=True)
-            _cloud_pending_path.write_text(json.dumps(pending),
-                                           encoding="utf-8")
-        except OSError:
-            logging.exception("cloud pending registry save failed")
+        with _cloud_pending_lock:
+            try:
+                _cloud_pending_path.parent.mkdir(
+                    parents=True, exist_ok=True)
+                tmp = _cloud_pending_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(pending), encoding="utf-8")
+                tmp.replace(_cloud_pending_path)
+            except OSError:
+                logging.exception("cloud pending registry save failed")
+
+    def _cloud_pending_add(run_id, release_id, tag) -> None:
+        with _cloud_pending_lock:
+            pending = _cloud_pending()
+            pending[str(run_id)] = {
+                "release_id": release_id, "tag": tag,
+                "created_at": time.time()}
+            _cloud_pending_save(pending)
 
     def _cloud_cleanup(run_id: int) -> None:
-        pending = _cloud_pending()
-        entry = pending.pop(str(run_id), None)
+        with _cloud_pending_lock:
+            pending = _cloud_pending()
+            entry = pending.pop(str(run_id), None)
+            if entry:
+                _cloud_pending_save(pending)
         if entry:
-            _cloud_pending_save(pending)
             delete_temp_apk(entry.get("release_id"), entry.get("tag"))
 
     def _cloud_cleanup_stale() -> None:
-        pending = _cloud_pending()
-        cutoff = time.time() - 2 * 3600
-        stale = [rid for rid, e in pending.items()
-                 if float(e.get("created_at", 0)) < cutoff]
-        for rid in stale:
-            entry = pending.pop(rid)
+        with _cloud_pending_lock:
+            pending = _cloud_pending()
+            cutoff = time.time() - 2 * 3600
+            stale = [rid for rid, e in pending.items()
+                     if (_as_number(e.get("created_at"), 0) or 0) < cutoff]
+            entries = [pending.pop(rid) for rid in stale]
+            if stale:
+                _cloud_pending_save(pending)
+        for entry in entries:
             delete_temp_apk(entry.get("release_id"), entry.get("tag"))
-        if stale:
-            _cloud_pending_save(pending)
 
     @app.get("/cloud")
     def cloud_page():
@@ -900,18 +1386,63 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         upload_id = str(payload.get("upload_id") or "")
         if not upload_id:
             abort(400, description="Pehle APK drop karke upload karo")
-        apk_path, meta = _load_staged(upload_id)
+        apk_path, meta = _claim_staged(upload_id)
+        label = meta.get("filename") or "cloud.apk"
+        if payload.get("background"):
+            # Whole cloud flow server-side: GitHub upload, dispatch,
+            # poll, import, cleanup. Page navigation cannot cancel it.
+            def _work():
+                try:
+                    run = start_cloud_scan_upload(apk_path, label)
+                except CloudScanError as exc:
+                    raise ValueError(str(exc)) from exc
+                finally:
+                    _delete_staged(upload_id)
+                    _release_staged(upload_id)
+                run_id = run["run_id"]
+                _cloud_pending_add(run_id, run.get("release_id"),
+                                   run.get("tag"))
+                deadline = time.time() + 35 * 60
+                try:
+                    while time.time() < deadline:
+                        status = cloud_scan_status(run_id)
+                        if status.get("status") == "completed":
+                            if status.get("conclusion") != "success":
+                                raise ValueError(
+                                    "Cloud scan fail ho gaya ("
+                                    f"{status.get('conclusion')}). "
+                                    "GitHub run log dekho.")
+                            job = import_cloud_result(run_id, store)
+                            return {"job_id": job.job_id,
+                                    "dashboard": f"/jobs/{job.job_id}",
+                                    "apk_name": job.apk_name,
+                                    "run_id": run_id,
+                                    "html_url": run.get("html_url")}
+                        time.sleep(5)
+                    raise ValueError("Cloud scan timeout ho gaya "
+                                     "(35 minute). GitHub run dekho.")
+                except CloudScanError as exc:
+                    raise ValueError(str(exc)) from exc
+                finally:
+                    _cloud_cleanup(run_id)
+            try:
+                return jsonify(_start_background_scan(
+                    "cloud", label, _work)), 202
+            except BaseException:
+                _release_staged(upload_id)
+                raise
         try:
-            run = start_cloud_scan_upload(
-                apk_path, meta.get("filename") or "cloud.apk")
+            run = start_cloud_scan_upload(apk_path, label)
         except CloudScanError as exc:
+            _release_staged(upload_id)
             return jsonify(error=str(exc)), 400
+        except BaseException:
+            _release_staged(upload_id)
+            raise
         _delete_staged(upload_id)
-        pending = _cloud_pending()
-        pending[str(run["run_id"])] = {
-            "release_id": run.get("release_id"), "tag": run.get("tag"),
-            "created_at": time.time()}
-        _cloud_pending_save(pending)
+        _release_staged(upload_id)
+        _cloud_pending_add(run["run_id"], run.get("release_id"),
+                           run.get("tag"))
         return jsonify(run), 201
 
     @app.post("/api/cloud/start")
@@ -965,10 +1496,11 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
 
     @app.get("/jobs/<job_id>/evaluation")
     def evaluation_page(job_id: str):
+        require_token()
         # Research-gap UI removed at the owner's request (2026-12-28);
         # the JSON API below stays for programmatic use.
         load_or_404(job_id)
-        return redirect(url_for("job_status", job_id=job_id))
+        return _redirect_with_token(url_for("job_status", job_id=job_id))
 
     @app.get("/api/jobs/<job_id>/evaluation")
     def api_evaluation(job_id: str):
@@ -976,28 +1508,52 @@ def create_app(store_root: str | Path | None = None, seed_demo: bool = True) -> 
         job = load_or_404(job_id)
         return jsonify(redact_obj(research_gap_summary(job)))
 
+    def _error_page(err):
+        code = getattr(err, "code", 500) or 500
+        message = html.escape(str(
+            getattr(err, "description", None)
+            or getattr(err, "name", "Error")))
+        title = html.escape(str(getattr(err, "name", "Error")))
+        if request.path.startswith("/api/"):
+            return jsonify(error=str(
+                getattr(err, "description", None)
+                or getattr(err, "name", "Error"))), code
+        body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{code} {title} - AMASA</title><style>
+body{{margin:0;background:#f3f6fa;color:#10233b;font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif}}
+.top{{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 20px;background:#fff;border-bottom:1px solid #dbe4ee}}
+.top nav{{display:flex;flex-wrap:wrap;gap:12px}}a{{color:#4a7263;text-decoration:none;font-weight:700}}
+main{{max-width:760px;margin:40px auto;padding:0 18px}}.card{{background:#fff;border:1px solid #dbe4ee;border-radius:12px;padding:24px}}
+</style></head><body>
+<header class="top"><b>AMASA MOBILE</b><nav data-error-nav>
+<a href="/">Dashboard</a><a href="/history">Scan History</a>
+<a href="/catalog">Rule Catalog</a><a href="/compare">Compare Builds</a>
+<a href="/cloud">Cloud Scan</a></nav></header>
+<main><section class="card"><h1>{code} — {title}</h1><p>{message}</p>
+<p><a href="/">← Back to AMASA dashboard</a></p></section></main>
+<script>
+(function(){{try{{var t=new URLSearchParams(location.search).get('token');
+if(t)sessionStorage.setItem('amasa-token',t);
+var tok=sessionStorage.getItem('amasa-token');
+if(tok)document.querySelectorAll('a[href^="/"]').forEach(function(a){{
+var u=new URL(a.getAttribute('href'),location.origin);
+u.searchParams.set('token',tok);a.href=u.pathname+u.search;}});}}catch(e){{}}}})();
+</script></body></html>"""
+        return body, code
+
     @app.errorhandler(413)
     def too_large(err):
-        message = getattr(err, "description", None) or (
-            "Upload is larger than the 200 MB limit. "
-            "Upload an APK of 200 MB or smaller.")
+        if not getattr(err, "description", None):
+            err.description = ("Upload is larger than the 200 MB limit. "
+                               "Upload an APK of 200 MB or smaller.")
         if request.path.startswith("/api/"):
-            return jsonify(error=message, max_upload_mb=200), 413
-        return (f"<!doctype html><title>APK too large</title>"
-                f"<h1>APK too large</h1><p>{message}</p>"
-                f'<p><a href="/">Back to AMASA</a></p>'), 413
+            return jsonify(error=err.description, max_upload_mb=200), 413
+        return _error_page(err)
 
     @app.errorhandler(HTTPException)
     def http_error(err):
-        if request.path.startswith("/api/"):
-            return jsonify(error=err.description or err.name), err.code
-        return err
-
-    @app.errorhandler(404)
-    def not_found(err):
-        if request.path.startswith("/api/"):
-            return jsonify(error=str(err)), 404
-        return err
+        return _error_page(err)
 
     app.jinja_env.filters["redact"] = redact
     return app

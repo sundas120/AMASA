@@ -11,7 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_jadx_runs_with_limited_threads(tmp_path):
     apk = tmp_path / "x.apk"; apk.write_bytes(b"PK")
     fake = mock.Mock(returncode=0)
-    fake.communicate.return_value = ("", "")
+    def _comm(*a, **k):
+        out = tmp_path / "out"; out.mkdir(parents=True, exist_ok=True)
+        (out / "Main.java").write_text("class Main {}")
+        return ("", "")
+    fake.communicate.side_effect = _comm
     with mock.patch.object(engines, "find_tool", return_value="/usr/bin/jadx"), \
          mock.patch.object(engines.subprocess, "Popen", return_value=fake) as run:
         out = engines.run_external_engine("jadx", apk, tmp_path / "out")

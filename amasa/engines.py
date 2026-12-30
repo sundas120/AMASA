@@ -149,9 +149,12 @@ PRESENCE_DETECTORS: dict[str, tuple[str, str]] = {
     # PLATFORM
     # Exported activity, but NOT the launcher activity: a launcher must be
     # exported for Android to start it, so flagging it HIGH is a false
-    # positive on every normal app. The tempered lookahead rejects an
-    # <activity> block containing the LAUNCHER category.
-    "AMASA-PLATFORM-001": (r'(?s)<activity\b(?!(?:(?!</activity>).)*?android\.intent\.category\.LAUNCHER)(?:(?!</activity>).)*?android:exported\s*=\s*"true"',
+    # positive on every normal app. The pattern itself only matches the
+    # opening tag (bounded, linear); scan_artifact_tree applies the
+    # LAUNCHER-block guard via _platform_001_match(). The old tempered
+    # lookahead regex was quadratic on large manifests with many
+    # <activity> elements and no exported="true".
+    "AMASA-PLATFORM-001": (r'<activity\s[^>]{0,4000}?android:exported\s*=\s*"true"',
                            '<activity android:name=".SettingsActivity" android:exported="true"></activity>'),
     "AMASA-PLATFORM-002": (r"<service[^>]*android:exported\s*=\s*\"true\"",
                            '<service android:name=".SyncService" android:exported="true">'),
@@ -365,6 +368,55 @@ def _is_library_path(rel: str, app_package: str) -> bool:
     return False
 
 
+_EXPORTED_TRUE = re.compile(r'android:exported\s*=\s*"true"')
+_MAX_ACTIVITY_TAGS = 10_000
+_MAX_ACTIVITY_TAG_CHARS = 4_000
+_MAX_ACTIVITY_BLOCK_CHARS = 20_000
+
+
+def _platform_001_match(text: str) -> tuple[int, str] | None:
+    """First exported non-launcher <activity>, as (offset, excerpt).
+
+    Linear bounded scan (str.find, capped tag/block sizes and tag
+    count) replacing the old quadratic tempered-lookahead regex.
+    <activity-alias> is not an <activity> and is not flagged here.
+    """
+    pos = 0
+    examined = 0
+    while examined < _MAX_ACTIVITY_TAGS:
+        start = text.find("<activity", pos)
+        if start < 0:
+            return None
+        after = start + len("<activity")
+        if after < len(text) and text[after] not in " \t\r\n/>":
+            pos = after  # e.g. <activity-alias ...>
+            continue
+        examined += 1
+        end = text.find(">", start, start + _MAX_ACTIVITY_TAG_CHARS + 1)
+        if end < 0:
+            pos = after  # malformed/huge tag: skip, never scan unbounded
+            continue
+        tag = text[start:end + 1]
+        pos = end + 1
+        if not _EXPORTED_TRUE.search(tag):
+            continue
+        if tag.rstrip().endswith("/>"):
+            return start, tag  # self-closing: no LAUNCHER child possible
+        close = text.find("</activity>", end,
+                          end + _MAX_ACTIVITY_BLOCK_CHARS)
+        next_activity = text.find("<activity", end,
+                                  end + _MAX_ACTIVITY_BLOCK_CHARS)
+        block_end = end + _MAX_ACTIVITY_BLOCK_CHARS
+        if close >= 0:
+            block_end = min(block_end, close)
+        elif next_activity >= 0:
+            block_end = min(block_end, next_activity)
+        if "android.intent.category.LAUNCHER" in text[start:block_end]:
+            continue  # launcher must be exported; not a finding
+        return start, tag
+    return None
+
+
 def detector_coverage() -> dict:
     """Prove every catalog rule has an active detector."""
     catalog_ids = {r.rule_id for r in get_catalog()}
@@ -399,7 +451,8 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                        apk_sha256: str, engine_version: str = "unknown",
                        raw_output_ref: str = "",
                        app_package: str = "",
-                       deadline_seconds: float | None = None
+                       deadline_seconds: float | None = None,
+                       incomplete_reason: str = ""
                        ) -> tuple[list[EngineResult], dict]:
     """Normalize one engine's artifact tree into catalog result records.
 
@@ -424,6 +477,18 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
     coverage["timed_out"] = False
     coverage["scan_incomplete"] = False
     coverage["deadline_seconds"] = deadline_seconds
+    coverage["files_byte_capped"] = 0
+    coverage["byte_capped_files"] = []
+    coverage["files_read_errors"] = 0
+    coverage["incomplete_reason"] = incomplete_reason or ""
+    if incomplete_reason:
+        # Caller knows artifacts are partial before scanning starts
+        # (e.g. Androguard strings capped, a >64 MB dex skipped):
+        # absence rules must be NOT_EVALUATED, never FOUND/NOT_FOUND
+        # judged on a tree known to be incomplete.
+        coverage["truncated"] = True
+        coverage["scan_incomplete"] = True
+        coverage["truncation_warning"] = incomplete_reason
     if root.exists():
         # Library exclusion BEFORE the file limit (issue 1, 2026-12-28):
         # previously the first 4000 files were taken and libraries were
@@ -467,13 +532,19 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
         files = eligible[:_MAX_FILES]
         if len(eligible) > _MAX_FILES:
             coverage["truncated"] = True
+            # A truncated tree cannot judge missing-control rules:
+            # the control may be in an unscanned file.
+            coverage["scan_incomplete"] = True
             coverage["files_truncated"] = len(eligible) - _MAX_FILES
-            coverage["truncation_warning"] = (
+            warning = (
                 f"TRUNCATED: {coverage['files_truncated']} eligible file(s) "
                 f"were not scanned ({engine} limit {_MAX_FILES} files after "
                 f"excluding {coverage['library_files_skipped']} library "
                 "files; app-package files were scanned first). "
-                "NOT_FOUND results may miss patterns in unscanned files.")
+                "Missing-control rules are NOT_EVALUATED; NOT_FOUND "
+                "results may miss patterns in unscanned files.")
+            coverage["truncation_warning"] = (
+                f"{coverage['truncation_warning']} {warning}".strip())
         # Deadline counts rule-scanning time, not directory listing
         # (listing a 90k-file apktool tree alone can eat the budget
         # and leave zero files scanned -> everything NOT_EVALUATED).
@@ -491,17 +562,36 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 coverage["files_truncated"] = max(
                     coverage["files_truncated"],
                     len(files) - coverage["files_scanned"])
-                coverage["truncation_warning"] = (
+                warning = (
                     f"TIMEOUT: {engine} rule scanning stopped after "
                     f"{deadline_seconds:.0f}s "
                     f"({coverage['files_scanned']}/{len(files)} files). "
-                    "Unscanned rules are NOT_EVALUATED, not NOT_FOUND.")
+                    "Missing-control rules are NOT_EVALUATED, not "
+                    "NOT_FOUND.")
+                if warning not in coverage["truncation_warning"]:
+                    coverage["truncation_warning"] = (
+                        f"{coverage['truncation_warning']} {warning}".strip())
                 break
-            try:
-                text = path.read_bytes()[:_MAX_BYTES].decode("utf-8", "ignore")
-            except OSError:
-                continue
             rel = str(path.relative_to(root))
+            try:
+                # Read at most cap+1 bytes: never load a huge artifact
+                # file whole just to slice it, and detect byte-capping
+                # so absence rules are not judged on a partial file.
+                with path.open("rb") as fh:
+                    raw = fh.read(_MAX_BYTES + 1)
+            except OSError:
+                coverage["files_read_errors"] += 1
+                coverage["scan_incomplete"] = True
+                coverage["truncated"] = True
+                continue
+            if len(raw) > _MAX_BYTES:
+                coverage["files_byte_capped"] += 1
+                if len(coverage["byte_capped_files"]) < 20:
+                    coverage["byte_capped_files"].append(rel)
+                coverage["scan_incomplete"] = True
+                coverage["truncated"] = True
+                raw = raw[:_MAX_BYTES]
+            text = raw.decode("utf-8", "ignore")
             coverage["files_scanned"] += 1
             for rule_id, pattern in _FEATURE_COMPILED.items():
                 if rule_id not in feature_seen and pattern.search(text):
@@ -512,16 +602,42 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
                 guard = _NEGATIVE_COMPILED.get(rule_id)
                 if guard is not None and guard.search(text):
                     continue
-                for m in pattern.finditer(text):
-                    line_no = text.count("\n", 0, m.start()) + 1
-                    excerpt = text[m.start():m.start() + 120].split("\n")[0]
+                if rule_id == "AMASA-PLATFORM-001":
+                    # Bounded linear matcher + LAUNCHER guard; the
+                    # generic regex must not run on large manifests.
+                    found = _platform_001_match(text)
+                    matches = [found] if found else []
+                else:
+                    matches = [(m.start(),
+                                text[m.start():m.start() + 120]
+                                .split("\n")[0])
+                               for m in pattern.finditer(text)]
+                for start, excerpt in matches:
+                    line_no = text.count("\n", 0, start) + 1
                     hits.setdefault(rule_id, []).append(Evidence(
                         reference=f"{rel}:{line_no}", location=rel,
-                        excerpt=excerpt, kind="observed"))
+                        excerpt=excerpt[:120], kind="observed"))
                     break  # one evidence item per rule per file is enough
             for rule_id, pattern in _ABSENCE_COMPILED.items():
                 if rule_id not in control_seen and pattern.search(text):
                     control_seen.add(rule_id)
+    extra_warnings = []
+    if coverage["files_byte_capped"]:
+        extra_warnings.append(
+            f"BYTE-CAPPED: {coverage['files_byte_capped']} file(s) "
+            f"exceeded the {_MAX_BYTES}-byte per-file scan cap "
+            f"({', '.join(coverage['byte_capped_files'][:5])}); only "
+            "the first part was scanned. Missing-control rules are "
+            "NOT_EVALUATED.")
+    if coverage["files_read_errors"]:
+        extra_warnings.append(
+            f"READ ERRORS: {coverage['files_read_errors']} artifact "
+            "file(s) could not be read. Missing-control rules are "
+            "NOT_EVALUATED.")
+    for warning in extra_warnings:
+        if warning not in coverage["truncation_warning"]:
+            coverage["truncation_warning"] = (
+                f"{coverage['truncation_warning']} {warning}".strip())
     duration = round(time.monotonic() - started, 3)
 
     results: list[EngineResult] = []
@@ -549,8 +665,14 @@ def scan_artifact_tree(engine: str, root: str | Path, *, job_id: str,
         elif (coverage["scan_incomplete"]
               and rule.rule_id in ABSENCE_DETECTORS
               and rule.rule_id not in control_seen):
-            # Partial tree: a missing-control rule cannot be judged --
-            # the control may live in unscanned files. Presence rules
+            # Partial tree (timeout, file-limit truncation, a
+            # byte-capped file, read errors, or caller-flagged
+            # incomplete artifacts): a missing-control rule cannot
+            # be judged -- the control may live in unscanned files
+            # or beyond a byte cap. This branch precedes the feature
+            # gate, so a truncated tree also cannot claim
+            # NOT_APPLICABLE from a feature it never got to see.
+            # Presence rules
             # below ARE evaluated on the artifacts actually scanned
             # (pattern searched, not seen -> NOT_FOUND with the
             # truncation warning on the job), instead of the old
@@ -630,8 +752,45 @@ def _engine_cmd(binary: str, args: list[str]) -> list[str]:
     return [binary, *args]
 
 
+def _build_engine_env(binary: str, heap_mb: int | None = None,
+                      base_env: dict | None = None,
+                      os_name: str | None = None) -> dict:
+    """Environment for an engine subprocess.
+
+    PATH is joined with the platform separator and the POSIX
+    fallback dirs are appended ONLY on POSIX: on Windows the old
+    ``+ ":/usr/local/bin:..."`` corrupted PATH (colon is the drive
+    separator there, entries are ';'-separated).
+    """
+    env = dict(os.environ if base_env is None else base_env)
+    name = os.name if os_name is None else os_name
+    try:
+        heap = int(heap_mb) if heap_mb else 0
+    except (TypeError, ValueError):
+        heap = 0
+    env["JAVA_TOOL_OPTIONS"] = env.get("AMASA_JAVA_HEAP") or (
+        f"-Xmx{heap}m" if heap > 0 else "-Xmx512m")
+    sep = ";" if name == "nt" else os.pathsep
+    parts = [str(Path(binary).parent)]
+    if env.get("PATH"):
+        parts.append(env["PATH"])
+    if name != "nt":
+        for extra in ("/usr/local/bin", "/usr/bin", "/bin"):
+            if extra not in sep.join(parts).split(sep):
+                parts.append(extra)
+    env["PATH"] = sep.join(p for p in parts if p)
+    return env
+
+
 def _run_engine_cmd(cmd: list[str], env: dict, timeout: float) -> dict:
     """Run one engine command bounded; kill the whole tree on timeout."""
+    try:
+        timeout = float(timeout)
+    except (TypeError, ValueError):
+        timeout = 600.0
+    if timeout != timeout or timeout in (float("inf"), float("-inf")) \
+            or timeout <= 0:
+        timeout = 600.0
     started = time.monotonic()
     popen_kwargs: dict = {}
     if os.name == "nt":
@@ -643,7 +802,9 @@ def _run_engine_cmd(cmd: list[str], env: dict, timeout: float) -> dict:
                             stderr=subprocess.PIPE, text=True,
                             env=env, **popen_kwargs)
     try:
-        stdout, stderr = proc.communicate(timeout=max(5, timeout))
+        # Respect the caller's remaining budget exactly (the old
+        # max(5, timeout) silently overran a nearly-spent budget).
+        stdout, stderr = proc.communicate(timeout=max(0.1, timeout))
         return {"returncode": proc.returncode, "timed_out": False,
                 "stdout": stdout or "", "stderr": stderr or "",
                 "duration": round(time.monotonic() - started, 3)}
@@ -668,14 +829,23 @@ def _run_with_arg_fallback(binary: str, args: list[str],
     if state.get("fallback"):
         return _run_engine_cmd(_engine_cmd(binary, fallback_args),
                                env, timeout)
+    started = time.monotonic()
     run = _run_engine_cmd(_engine_cmd(binary, args), env, timeout)
     blob = (run["stderr"] + run["stdout"]).lower()
     if (run["returncode"] not in (0, None)
             and ("unrecognized" in blob or "unknown option" in blob
                  or "no such option" in blob)):
         state["fallback"] = True
+        # Retry only with the time REMAINING in this budget: giving
+        # the fallback a fresh full timeout doubled the engine's
+        # wall-clock allowance and broke the total scan budget.
+        remaining = timeout - (time.monotonic() - started)
+        if remaining < 0.5:
+            run = dict(run)
+            run["fallback_skipped_no_time"] = True
+            return run
         return _run_engine_cmd(_engine_cmd(binary, fallback_args),
-                               env, timeout)
+                               env, remaining)
     return run
 
 
@@ -756,16 +926,25 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                           "or on PATH; rules must be reported "
                           "NOT_EVALUATED, not NOT_FOUND."}
     started = time.monotonic()
-    env = dict(os.environ)
-    env["JAVA_TOOL_OPTIONS"] = os.environ.get("AMASA_JAVA_HEAP") or (
-        f"-Xmx{heap_mb}m" if heap_mb else "-Xmx512m")
-    env["PATH"] = (str(Path(binary).parent) + os.pathsep
-                   + env.get("PATH", "")
-                   + ":/usr/local/bin:/usr/bin:/bin")
+    try:
+        timeout = float(timeout)
+    except (TypeError, ValueError):
+        timeout = 600.0
+    if timeout != timeout or timeout in (float("inf"), float("-inf")) \
+            or timeout <= 0:
+        timeout = 600.0
+    env = _build_engine_env(binary, heap_mb)
 
     def _has_artifacts() -> bool:
-        return any(p.is_file() for p in out_dir.rglob("*"))
+        try:
+            return any(p.is_file() for p in out_dir.rglob("*"))
+        except OSError:
+            return False
 
+    failed_dex: list[str] = []
+    skipped_dex: list[str] = []
+    dex_done = 0
+    dex_total = 0
     try:
         if engine == "apktool":
             run = _run_with_arg_fallback(
@@ -775,8 +954,12 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
             runs = [run]
             detail_extra = ""
         else:
-            jadx_threads = int(threads or os.environ.get(
-                "AMASA_JADX_THREADS", "4"))
+            try:
+                jadx_threads = int(
+                    threads or os.environ.get("AMASA_JADX_THREADS", "4"))
+            except (TypeError, ValueError):
+                jadx_threads = 4
+            jadx_threads = max(1, min(64, jadx_threads))
             dex = _dex_entries(apk_path)
             dex_total_mb = sum(s for _n, s in dex) / 1048576
             apk_mb = (apk_path.stat().st_size / 1048576
@@ -788,21 +971,22 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
             if len(dex) > 1 and (apk_mb > 60 or dex_total_mb > 40):
                 # Per-dex mode: extract dex inputs beside the artifact
                 # tree (never inside it, so they are not scanned).
+                dex_total = len(dex)
                 dex_dir = out_dir.parent / f"{out_dir.name}_dex_inputs"
                 dex_dir.mkdir(parents=True, exist_ok=True)
                 with zipfile.ZipFile(apk_path) as zf:
                     for name, _size in dex:
                         target = dex_dir / name
                         if not target.exists():
-                            target.write_bytes(zf.read(name))
-                done = 0
-                for name, _size in dex:
+                            # Stream to disk; a dex can be tens of MB.
+                            with zf.open(name) as src, \
+                                    target.open("wb") as dst:
+                                shutil.copyfileobj(src, dst, 1024 * 1024)
+                timed_out_dex = ""
+                for index, (name, _size) in enumerate(dex):
                     remaining = timeout - (time.monotonic() - started)
                     if remaining < 15:
-                        detail_extra = (
-                            f"JADX per-dex: {done}/{len(dex)} dex files "
-                            "decompiled before the time limit; partial "
-                            "sources scanned.")
+                        skipped_dex = [n for n, _s in dex[index:]]
                         break
                     stem = Path(name).stem
                     run = _run_with_arg_fallback(
@@ -815,15 +999,33 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                         env, remaining, out_dir / stem, arg_state)
                     runs.append(run)
                     if run["timed_out"]:
-                        detail_extra = (
-                            f"JADX per-dex: timed out on {name} after "
-                            f"{done}/{len(dex)} dex files; partial "
-                            "sources scanned.")
+                        timed_out_dex = name
+                        skipped_dex = [n for n, _s in dex[index + 1:]]
                         break
-                    done += 1
-                else:
-                    detail_extra = (f"JADX per-dex: all {len(dex)} dex "
+                    if run["returncode"] != 0:
+                        # A failed dex is partial coverage, never
+                        # silently counted as decompiled just because
+                        # a later dex exited 0.
+                        failed_dex.append(name)
+                        continue
+                    dex_done += 1
+                if dex_done == dex_total and not failed_dex \
+                        and not skipped_dex and not timed_out_dex:
+                    detail_extra = (f"JADX per-dex: all {dex_total} dex "
                                     "files decompiled.")
+                else:
+                    parts = [f"JADX per-dex: {dex_done}/{dex_total} dex "
+                             "files decompiled"]
+                    if failed_dex:
+                        parts.append("failed dex: "
+                                     + ", ".join(failed_dex))
+                    if timed_out_dex:
+                        parts.append(f"timed out on {timed_out_dex}")
+                    if skipped_dex:
+                        parts.append("not attempted before the time "
+                                     "limit: " + ", ".join(skipped_dex))
+                    detail_extra = ("; ".join(parts)
+                                    + "; partial sources scanned.")
                 shutil.rmtree(dex_dir, ignore_errors=True)
             else:
                 runs = [_run_with_arg_fallback(
@@ -839,32 +1041,53 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
         oom = "OutOfMemoryError" in stderr
         rc = runs[-1]["returncode"] if runs else None
         has = _has_artifacts()
-        if timed_out:
-            status = "timeout_partial" if has else "engine_error"
-            detail = (detail_extra or
-                      f"Timed out after {timeout}s; "
-                      + ("partial artifacts were scanned."
-                         if has else
-                         "no artifacts produced, rules are "
-                         "NOT_EVALUATED."))
+        oom_note = (" (Java OutOfMemoryError: heap too small for "
+                    "this APK)" if oom else "")
+        if not has:
+            # Zero artifacts is never "completed", even on exit 0:
+            # there is nothing to evaluate, so rules are
+            # NOT_EVALUATED, not NOT_FOUND.
+            status = "engine_error"
+            if timed_out:
+                detail = (f"Timed out after {timeout:g}s; "
+                          "no artifacts produced, rules are "
+                          "NOT_EVALUATED.")
+                if detail_extra:
+                    detail = f"{detail_extra} {detail}"
+            else:
+                detail = (f"{engine} exited {rc} but produced no "
+                          f"artifacts{oom_note}; rules are "
+                          "NOT_EVALUATED.")
+                if detail_extra:
+                    detail = f"{detail_extra} {detail}"
+        elif timed_out:
+            status = "timeout_partial"
+            detail = detail_extra or (
+                f"Timed out after {timeout:g}s; partial artifacts "
+                "were scanned.")
+            if oom and "OutOfMemoryError" not in detail:
+                detail += oom_note
+        elif failed_dex or skipped_dex:
+            status = "completed_partial"
+            detail = detail_extra
+            if oom and "OutOfMemoryError" not in detail:
+                detail += oom_note
         elif rc == 0:
             status, detail = "completed", detail_extra
-        elif has:
+        else:
             status = "completed_partial"
             detail = detail_extra or (
                 f"{engine} exited {rc}"
                 + (" (Java OutOfMemoryError: heap too small for this "
                    "APK; partial artifacts scanned)" if oom else
                    "; partial artifacts scanned"))
-        else:
-            status = "engine_error"
-            detail = detail_extra or (
-                f"{engine} exited {rc} with no artifacts"
-                + (" (Java OutOfMemoryError: heap too small for this "
-                   "APK)" if oom else "")
-                + "; rules are NOT_EVALUATED.")
+            if detail_extra and oom \
+                    and "OutOfMemoryError" not in detail:
+                detail += oom_note
         return {"engine": engine, "binary": binary, "status": status,
                 "detail": detail, "returncode": rc,
+                "failed_dex": failed_dex, "skipped_dex": skipped_dex,
+                "dex_decompiled": dex_done, "dex_total": dex_total,
                 "duration_seconds": round(time.monotonic() - started, 3),
                 "stdout_tail": stdout[-2000:],
                 "stderr_tail": stderr[-2000:],

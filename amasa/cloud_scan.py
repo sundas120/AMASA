@@ -38,6 +38,16 @@ from .models import Job
 DEFAULT_REPO = "sundas120/AMASA"
 WORKFLOW_FILE = "cloud-scan.yml"
 ARTIFACT_NAME = "amasa-cloud-result"
+# Import limits: a result artifact is job.json + 4 PDFs, nothing else.
+# Caps stop zip bombs / oversized artifacts exhausting local RAM/disk.
+MAX_RESULT_ZIP_BYTES = 100 * 1024 * 1024
+MAX_RESULT_ENTRIES = 20
+MAX_RESULT_ENTRY_BYTES = 50 * 1024 * 1024
+MAX_RESULT_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_JOB_JSON_BYTES = 20 * 1024 * 1024
+ALLOWED_REPORT_PDFS = frozenset({
+    "report_jadx.pdf", "report_apktool.pdf",
+    "report_androguard.pdf", "report_correlation.pdf"})
 
 
 class CloudScanError(RuntimeError):
@@ -198,9 +208,16 @@ def import_cloud_result(run_id: int, store) -> Job:
     """Download the result artifact and import job + PDFs locally."""
     repo = github_repo()
     _, raw = _api("GET", f"/repos/{repo}/actions/runs/{int(run_id)}/artifacts")
-    artifacts = json.loads(raw).get("artifacts", [])
-    match = [a for a in artifacts if a["name"] == ARTIFACT_NAME
-             and not a.get("expired")]
+    try:
+        artifacts = json.loads(raw).get("artifacts", [])
+    except (ValueError, AttributeError) as exc:
+        raise CloudScanError("GitHub artifact list samajh nahi aayi.") from exc
+    if not isinstance(artifacts, list):
+        artifacts = []
+    match = [a for a in artifacts if isinstance(a, dict)
+             and a.get("name") == ARTIFACT_NAME
+             and not a.get("expired")
+             and isinstance(a.get("archive_download_url"), str)]
     if not match:
         raise CloudScanError(
             "Result artifact nahi mila — run fail hua hoga ya artifact "
@@ -230,32 +247,86 @@ def _download_artifact(url: str) -> tuple[int, bytes]:
     opener = urllib.request.build_opener(_StripAuthRedirect)
     try:
         with opener.open(req, timeout=300) as resp:
-            return resp.status, resp.read()
+            blob = resp.read(MAX_RESULT_ZIP_BYTES + 1)
+            if len(blob) > MAX_RESULT_ZIP_BYTES:
+                raise CloudScanError(
+                    "Result artifact bohat bara hai "
+                    f"(>{MAX_RESULT_ZIP_BYTES // (1024 * 1024)} MB) — "
+                    "import rok diya gaya.")
+            return resp.status, blob
     except urllib.error.HTTPError as exc:
         raise CloudScanError(
             f"Artifact download fail: HTTP {exc.code}") from exc
 
 
+def _read_zip_entry(archive, info, limit: int) -> bytes:
+    """Read one entry with a hard size cap (declared + actual)."""
+    if info.file_size > limit:
+        raise CloudScanError(
+            f"Result artifact entry bohat bari hai: {info.filename}")
+    with archive.open(info) as handle:
+        data = handle.read(limit + 1)
+    if len(data) > limit:
+        raise CloudScanError(
+            f"Result artifact entry bohat bari hai: {info.filename}")
+    return data
+
+
 def import_result_zip(blob: bytes, store) -> Job:
-    """Import a cloud-result zip (job.json + reports/*.pdf) into store."""
+    """Import a cloud-result zip (job.json + whitelisted PDFs).
+
+    Size/entry limits + PDF whitelist: only the four generated report
+    PDFs are copied (by basename), everything else is ignored, and
+    oversized/zip-bomb artifacts are rejected before extraction.
+    """
+    if not isinstance(blob, (bytes, bytearray)) or \
+            len(blob) > MAX_RESULT_ZIP_BYTES:
+        raise CloudScanError(
+            "Result artifact bohat bara hai "
+            f"(>{MAX_RESULT_ZIP_BYTES // (1024 * 1024)} MB) — "
+            "import rok diya gaya.")
     try:
-        archive = zipfile.ZipFile(io.BytesIO(blob))
+        archive = zipfile.ZipFile(io.BytesIO(bytes(blob)))
     except zipfile.BadZipFile as exc:
         raise CloudScanError("Result artifact corrupt hai.") from exc
-    names = archive.namelist()
-    job_name = next((n for n in names if Path(n).name == "job.json"), None)
-    if job_name is None:
+    infos = [i for i in archive.infolist() if not i.is_dir()]
+    if len(infos) > MAX_RESULT_ENTRIES:
+        raise CloudScanError(
+            f"Result artifact mein bohat zyada files hain "
+            f"({len(infos)} > {MAX_RESULT_ENTRIES}) — import rok diya.")
+    total = sum(i.file_size for i in infos)
+    if total > MAX_RESULT_TOTAL_BYTES or any(
+            i.file_size > MAX_RESULT_ENTRY_BYTES for i in infos):
+        raise CloudScanError(
+            "Result artifact uncompressed size limit se bara hai — "
+            "import rok diya gaya (zip bomb protection).")
+    job_info = next((i for i in infos
+                     if Path(i.filename).name == "job.json"), None)
+    if job_info is None:
         raise CloudScanError("Artifact mein job.json nahi mila.")
-    job = Job.from_dict(json.loads(archive.read(job_name).decode("utf-8")))
+    try:
+        payload = json.loads(
+            _read_zip_entry(archive, job_info,
+                            MAX_JOB_JSON_BYTES).decode("utf-8"))
+        job = Job.from_dict(payload)
+    except CloudScanError:
+        raise
+    except Exception as exc:
+        raise CloudScanError(
+            f"Artifact ka job.json valid nahi hai: {exc}") from exc
     job_dir = store.save(job, generate_reports=False)
     reports_dir = job_dir / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     copied = 0
-    for name in names:
-        if Path(name).suffix.lower() == ".pdf":
-            target = reports_dir / Path(name).name  # basename only: no traversal
-            target.write_bytes(archive.read(name))
-            copied += 1
+    seen: set[str] = set()
+    for info in infos:
+        name = Path(info.filename).name  # basename only: no traversal
+        if name not in ALLOWED_REPORT_PDFS or name in seen:
+            continue
+        seen.add(name)
+        (reports_dir / name).write_bytes(
+            _read_zip_entry(archive, info, MAX_RESULT_ENTRY_BYTES))
+        copied += 1
     if copied == 0:
         store.save(job)  # regenerate PDFs locally from the job record
     return job
@@ -338,12 +409,16 @@ def _upload_release_asset(repo: str, release_id: int, apk_path: Path,
 def delete_temp_apk(release_id: int | None, tag: str | None) -> None:
     """Best-effort delete of the temporary release + its tag."""
     repo = github_repo()
+    try:
+        release_id = int(release_id) if release_id else None
+    except (TypeError, ValueError):
+        release_id = None
     if release_id:
         try:
-            _api("DELETE", f"/repos/{repo}/releases/{int(release_id)}")
+            _api("DELETE", f"/repos/{repo}/releases/{release_id}")
         except CloudScanError:
             pass
-    if tag:
+    if tag and isinstance(tag, str):
         try:
             _api("DELETE",
                  f"/repos/{repo}/git/refs/tags/"

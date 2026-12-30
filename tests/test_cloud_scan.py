@@ -43,7 +43,7 @@ def test_import_result_zip_roundtrip(tmp_path):
     assert store.load(job.job_id).apk_name == job.apk_name
     reports = tmp_path / "jobs" / job.job_id / "reports"
     assert (reports / "report_jadx.pdf").exists()
-    assert (reports / "evil.pdf").exists()          # basename only
+    assert not (reports / "evil.pdf").exists()      # whitelist: unknown PDF rejected
     assert not (tmp_path / "evil.pdf").exists()     # no traversal
 
 

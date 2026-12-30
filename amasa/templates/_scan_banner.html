@@ -1,0 +1,104 @@
+<style>
+#amasa-scan-banner{position:fixed;right:16px;bottom:16px;z-index:9999;max-width:min(360px,calc(100vw - 32px));box-sizing:border-box;background:#10233b;color:#eaf2fa;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;display:none}
+#amasa-scan-banner a{color:#c4b5fd;font-weight:700}
+#amasa-scan-banner .spin{display:inline-block;width:13px;height:13px;border:2px solid #5b7a99;border-top-color:#c4b5fd;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:amasa-banner-spin .8s linear infinite}
+@keyframes amasa-banner-spin{to{transform:rotate(360deg)}}
+#amasa-scan-banner button{margin-left:10px;background:transparent;border:1px solid #5b7a99;color:#eaf2fa;border-radius:6px;cursor:pointer}
+/* Mobile top nav: shown only when the sidebar is hidden (<=1100px). */
+.mobile-nav{display:none}
+@media(max-width:1100px){
+  .mobile-nav{display:flex;flex-wrap:wrap;gap:6px;position:fixed;top:53px;left:0;right:0;z-index:19;background:#0d1d33;padding:8px 12px;box-sizing:border-box}
+  .mobile-nav a{color:#dbe7f5;font-size:13px;font-weight:700;padding:6px 10px;border-radius:7px;background:#142a3f;text-decoration:none}
+  .layout{padding-top:46px}
+}
+@media(max-width:700px){
+  .top{flex-wrap:wrap;height:auto!important;min-height:53px}
+  .top .search{min-width:0;flex:1 1 160px}
+  .top .live{margin-left:0}
+  #amasa-scan-banner{left:16px;right:16px}
+}
+</style>
+<script>
+/* Token handling: ?token= once -> sessionStorage (this tab only),
+   then propagate on same-origin links/forms; API calls send it as
+   X-AMASA-Token header (see _staged_upload.html). Token is removed
+   from the visible URL after storing. */
+(function(){
+  "use strict";
+  try{
+    var params=new URLSearchParams(window.location.search);
+    var fromUrl=params.get('token');
+    if(fromUrl){
+      sessionStorage.setItem('amasa-token',fromUrl);
+      params.delete('token');
+      var clean=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;
+      window.history.replaceState(null,'',clean);
+    }
+    var tok=sessionStorage.getItem('amasa-token');
+    window.amasaToken=function(){try{return sessionStorage.getItem('amasa-token')||'';}catch(e){return '';}};
+    window.amasaAuthHeaders=function(extra){
+      var h=extra||{};var t=window.amasaToken();
+      if(t)h['X-AMASA-Token']=t;return h;};
+    window.amasaWithToken=function(url){
+      var t=window.amasaToken();if(!t||!url)return url;
+      try{var u=new URL(url,window.location.origin);
+        if(u.origin!==window.location.origin)return url;
+        u.searchParams.set('token',t);return u.pathname+u.search+u.hash;
+      }catch(e){return url;}};
+    if(tok){
+      document.querySelectorAll('a[href^="/"]').forEach(function(a){
+        a.href=window.amasaWithToken(a.getAttribute('href'));});
+      document.querySelectorAll('form[action^="/"]').forEach(function(f){
+        f.action=window.amasaWithToken(f.getAttribute('action'));
+        if(!f.querySelector('input[name="token"]')){
+          var i=document.createElement('input');
+          i.type='hidden';i.name='token';i.value=tok;f.appendChild(i);}});
+    }
+  }catch(e){}
+})();
+</script>
+<div id="amasa-scan-banner" role="status"></div>
+<script>
+(function(){
+  "use strict";
+  var box=document.getElementById('amasa-scan-banner');
+  if(!box)return;
+  function dismissed(id){try{return localStorage.getItem('amasa-scan-dismissed-'+id)==='1';}catch(e){return false;}}
+  function dismiss(id){try{localStorage.setItem('amasa-scan-dismissed-'+id,'1');}catch(e){}box.style.display='none';}
+  function esc(t){var d=document.createElement('div');d.textContent=t||'';return d.innerHTML;}
+  function render(scans){
+    var scan=null;
+    for(var i=0;i<scans.length;i++){
+      if(scans[i].status==='running'){scan=scans[i];break;}
+      if(!scan&&!dismissed(scans[i].scan_id))scan=scans[i];
+    }
+    if(!scan){box.style.display='none';return;}
+    var label=esc(scan.label||'APK');
+    var kind=scan.kind==='cloud'?'☁ Cloud Scanning':(scan.kind==='compare'?'⇄ Compare Scanning':'Scanning');
+    if(scan.status==='running'||scan.status==='queued'){
+      var q=scan.status==='queued'?' (queue mein hai — pehle wali scans khatam honay par chalegi)':'';
+      box.innerHTML='<span class="spin"></span><b>'+kind+'... '+scan.elapsed_seconds+'s</b>'+q+'<br>'+label+' — dusray page par ja sakte ho, scan background mein chalti rahegi.';
+    }else if(scan.status==='completed'){
+      var url=(window.amasaWithToken?window.amasaWithToken(scan.dashboard||scan.compare_url||'/history'):(scan.dashboard||scan.compare_url||'/history'));
+      if(window.location.pathname===url){box.style.display='none';return;}
+      box.innerHTML='✓ <b>Scan complete</b> — '+label+'<br><a href="'+url+'">Result kholo →</a><button type="button">Band karo</button>';
+    }else{
+      box.innerHTML='⚠ <b>Scan fail</b> — '+label+'<br>'+esc(scan.error||'')+'<button type="button">Band karo</button>';
+    }
+    box.style.display='block';
+    var btn=box.querySelector('button');
+    if(btn)btn.addEventListener('click',function(){dismiss(scan.scan_id);});
+  }
+  var timer=null;
+  function poll(){
+    fetch('/api/scans/active',{headers:(window.amasaAuthHeaders?window.amasaAuthHeaders({}):{})})
+      .then(function(r){
+        if(r.status===401||r.status===404){if(timer)clearInterval(timer);return null;}
+        return r.text().then(function(t){
+          try{return JSON.parse(t);}catch(e){if(timer)clearInterval(timer);return null;}});
+      })
+      .then(function(d){if(d)render(d.scans||[]);}).catch(function(){});
+  }
+  poll();timer=setInterval(poll,3000);
+})();
+</script>

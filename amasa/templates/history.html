@@ -14,15 +14,16 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}th{colo
 td{padding:12px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mut)}
 .pill{display:inline-block;border-radius:12px;padding:2px 10px;font-size:11px;font-weight:800;background:#f2f7f4;color:var(--grn)}
 .pill.syn{background:#eef4ff;color:#363f72}.empty{padding:28px;text-align:center;color:var(--mut)}
-.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:8px;padding:9px 15px;margin-top:16px}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:8px;padding:9px 15px;margin-top:16px;border:0;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:700px){.top .ver{display:none}}
 </style></head><body>
-<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 {% set sidebar_active = "history" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/catalog">Rule Catalog</a> · <a href="/compare">⇄ Compare Builds</a> · <a href="/cloud">☁ Cloud Scan</a></div>
 <h1>Scan History</h1>
 <p class="sub">Scans stored on this server. Note: redeploying the live server clears stored scans.</p>
-<form method="post" action="/compare"><div class="card">
+<form method="post" action="/compare" id="history-compare-form"><div class="card">
 {% if jobs %}
 <table><tr><th>Compare</th><th>APK</th><th>Package</th><th>Scanned</th><th>Findings</th><th>Status</th><th></th></tr>
 {% for j in jobs %}<tr>
@@ -32,8 +33,25 @@ td{padding:12px 8px;border-bottom:1px solid #edf1f6;vertical-align:top}.mono{fon
 <td><span class="pill">{{j.status}}</span></td>
 <td><a href="/jobs/{{j.job_id}}">Open dashboard →</a><br><a href="/jobs/{{j.job_id}}/engines">Engines</a> · <a href="/jobs/{{j.job_id}}/correlation">Correlation</a></td>
 </tr>{% endfor %}</table>
-{% else %}<div class="empty">No scans yet. Upload an APK from the dashboard to start.</div>{% endif %}
+{% else %}<div class="empty" data-history-empty>No scans yet. Upload an APK from the dashboard to start.</div>{% endif %}
+{% if jobs|length == 1 %}<div class="empty" data-history-need-two>Compare ke liye do scans chahiye — abhi sirf aik hai. Dusra build scan karo.</div>{% endif %}
 </div>
-<button class="btn" type="submit">⇄ Compare selected</button></form>
+<div id="history-compare-error" role="alert" hidden style="color:#b42318;font-weight:700;margin-top:12px"></div>
+<button class="btn" type="submit" id="history-compare-btn"{% if jobs|length < 2 %} disabled{% endif %}>⇄ Compare selected</button></form>
+<script>
+(function(){
+  var form=document.getElementById('history-compare-form');
+  if(!form)return;
+  form.addEventListener('submit',function(e){
+    var checked=form.querySelectorAll('input[name="selected"]:checked');
+    var err=document.getElementById('history-compare-error');
+    if(checked.length!==2){
+      e.preventDefault();
+      err.textContent='Compare ke liye exactly do scans select karo (abhi '+checked.length+' selected hain).';
+      err.hidden=false;
+    }
+  });
+})();
+</script>
 <a class="btn" href="/">⬆ Scan a new APK</a>
-</main></div></body></html>
+</main></div>{% include "_scan_banner.html" %}</body></html>

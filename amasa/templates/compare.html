@@ -28,26 +28,45 @@ label{display:block;font-weight:700;margin:12px 0 6px}select{width:100%;padding:
 .dropzone input[type=file]{display:none!important;position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .dropzone{margin-top:6px}
 </style></head><body>
-<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">● Live Analyzer: Active</div></header>
+<header class="top"><b>AMASA MOBILE <span class="ver">// STATIC ANALYZER</span></b><div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 {% set sidebar_active = "compare" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <div><a href="/">← Dashboard</a> · <a href="/history">Scan History</a> · <a href="/catalog">Rule Catalog</a></div>
 <h1>⇄ Compare Builds</h1>
 <p class="sub">Compare two scans of the same app (old build v1, new build v2): per-engine and correlation diff, new / fixed / persistent findings, risk and health delta. Rules that could not be evaluated on either side are shown as not comparable, never as fixed.</p>
 <section class="card">
 <h2>Compare existing scans</h2>
-<form method="post" action="/compare">
+{% if jobs|length < 2 %}
+<div class="sub" data-compare-empty>{% if jobs|length == 0 %}No scans yet — pehle dashboard se APK scan karo, phir yahan do builds compare hongay.{% else %}Sirf aik scan hai — compare ke liye do scans chahiye. Dusra build scan karo ya neeche do APKs upload karo.{% endif %}</div>
+{% endif %}
+<form method="post" action="/compare" id="compare-existing-form">
 <div class="grid">
 <div><label for="old_job">Old build (v1)</label>
-<select id="old_job" name="old_job" required>
+<select id="old_job" name="old_job" required{% if jobs|length < 2 %} disabled{% endif %}>
 {% for j in jobs %}<option value="{{j.job_id}}">{{j.apk_name}} · {{j.package or 'unknown package'}} · {{j.created_at}}{% if j.synthetic %} · synthetic{% endif %}</option>{% endfor %}
 </select></div>
 <div><label for="new_job">New build (v2)</label>
-<select id="new_job" name="new_job" required>
+<select id="new_job" name="new_job" required{% if jobs|length < 2 %} disabled{% endif %}>
 {% for j in jobs %}<option value="{{j.job_id}}">{{j.apk_name}} · {{j.package or 'unknown package'}} · {{j.created_at}}{% if j.synthetic %} · synthetic{% endif %}</option>{% endfor %}
 </select></div>
 </div>
-<button class="btn" type="submit">⇄ Compare selected scans</button>
+<div class="sub" id="compare-existing-error" role="alert" hidden style="color:#b42318;font-weight:700"></div>
+<button class="btn" type="submit" id="compare-existing-btn"{% if jobs|length < 2 %} disabled{% endif %}>⇄ Compare selected scans</button>
 </form>
+<script>
+(function(){
+  var form=document.getElementById('compare-existing-form');
+  if(!form)return;
+  form.addEventListener('submit',function(e){
+    var oldSel=document.getElementById('old_job');
+    var newSel=document.getElementById('new_job');
+    var err=document.getElementById('compare-existing-error');
+    var msg='';
+    if(!oldSel.value||!newSel.value)msg='Old aur new dono builds select karo.';
+    else if(oldSel.value===newSel.value)msg='Do alag scans select karo — aik hi scan dono taraf compare nahi hota.';
+    if(msg){e.preventDefault();err.textContent=msg;err.hidden=false;}
+  });
+})();
+</script>
 </section>
 <section class="card">
 <h2>Upload two APKs</h2>
@@ -74,4 +93,4 @@ label{display:block;font-weight:700;margin:12px 0 6px}select{width:100%;padding:
 </section>
 </main></div>
 {% include "_staged_upload.html" %}
-</body></html>
+{% include "_scan_banner.html" %}</body></html>

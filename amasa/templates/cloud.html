@@ -32,7 +32,7 @@ code{background:#eef3f8;border-radius:5px;padding:1px 6px;font-size:12.5px}
 #status{margin-top:14px;font-weight:700}
 </style></head><body>
 <header class="top"><b>AMASA MOBILE <span class="ver">// AUTOMATED MOBILE APPLICATION SECURITY ANALYZER&nbsp; v1.2.0</span></b>
-<div class="live">● Live Analyzer: Active</div></header>
+<div class="live">{% if system_tools and not system_tools.all_present %}⚠ Analyzer: Partial — missing {{ system_tools.missing|join(', ') }}{% else %}● Analyzer: Ready{% endif %}</div></header>
 {% set sidebar_active = "cloud" %}<div class="layout">{% include "_sidebar.html" %}<main class="wrap">
 <section class="card">
   <h2>☁ Cloud Scan — GitHub ki RAM, tumhara PC free</h2>
@@ -52,7 +52,7 @@ code{background:#eef3f8;border-radius:5px;padding:1px 6px;font-size:12.5px}
   <br><code>$env:AMASA_GITHUB_TOKEN="github_pat_..."</code> set karke <code>python app.py</code> chalao.
   Token kabhi code ya chat mein mat likho.</div>
   {% endif %}
-  <div class="staged-upload" data-staged-upload data-mode="cloud">
+  <div class="staged-upload" data-staged-upload data-mode="cloud" data-cloud-configured="{{ '1' if configured else '0' }}">
     <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Drop, upload or paste APK">
       <input id="cloud-apk-file" type="file" name="apk" accept=".apk">
       <div class="dz-title">Drop, Upload or Paste APK</div>
@@ -65,4 +65,4 @@ code{background:#eef3f8;border-radius:5px;padding:1px 6px;font-size:12.5px}
 </section>
 </main></div>
 {% include "_staged_upload.html" %}
-</body></html>
+{% include "_scan_banner.html" %}</body></html>

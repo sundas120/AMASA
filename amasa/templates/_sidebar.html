@@ -11,6 +11,9 @@
 .wrap{min-width:0;width:100%}
 @media(max-width:1100px){.layout{grid-template-columns:minmax(0,1fr)}.side{display:none}}
 </style>
+<nav class="mobile-nav" data-mobile-nav aria-label="Main">
+  <a href="/">Dashboard</a><a href="/history">History</a><a href="/catalog">Catalog</a><a href="/compare">Compare</a><a href="/cloud">Cloud Scan</a>
+</nav>
 <aside class="side" data-sticky-sidebar>
   <div class="logo">🛡 AMA<span>SA</span><small>MOBILE SECURITY • STATIC ANALYZER</small></div>
   <nav class="nav">
@@ -20,5 +23,5 @@
     <a{% if sidebar_active == 'compare' %} class="active"{% endif %} href="/compare">⇄ Compare Builds</a>
     <a{% if sidebar_active == 'cloud' %} class="active"{% endif %} href="/cloud">☁ Cloud Scan (GitHub RAM)</a>
   </nav>
-  <div class="vip">🛡 AMASA STATIC<small>SYSTEM: ACTIVE • JADX + APKTOOL + ANDROGUARD</small></div>
+  {% if system_tools and not system_tools.all_present %}<div class="vip">⚠ AMASA STATIC — PARTIAL<small>MISSING: {{ system_tools.missing|join(', ')|upper }} • THOSE ENGINES NOT EVALUATED</small></div>{% else %}<div class="vip">🛡 AMASA STATIC<small>SYSTEM: READY • JADX + APKTOOL + ANDROGUARD</small></div>{% endif %}
 </aside>

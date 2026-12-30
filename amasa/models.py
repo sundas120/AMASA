@@ -120,6 +120,11 @@ class Evidence:
     def __post_init__(self):
         if self.kind not in ("observed", "inferred", "manually_verified"):
             raise ValueError(f"Bad evidence kind {self.kind!r}")
+        # Coerce text fields so a malformed import (ints, nulls) can
+        # never crash redaction/report rendering later.
+        for name in ("reference", "location", "excerpt", "evidence_id"):
+            value = getattr(self, name)
+            setattr(self, name, "" if value is None else str(value))
         if not self.evidence_id:
             seed = f"{self.reference}|{self.location}"
             self.evidence_id = "ev-" + hashlib.sha256(seed.encode()).hexdigest()[:12]
@@ -152,8 +157,28 @@ class EngineResult:
             raise ValueError(f"Unknown engine {self.engine!r}")
         if not isinstance(self.status, ResultStatus):
             self.status = ResultStatus(self.status)
-        if self.confidence is not None and not (0.0 <= float(self.confidence) <= 1.0):
+        # Coerce numeric fields (and reject bools/NaN): a stored
+        # confidence of "0.8" must not crash f"{confidence:.2f}" in
+        # reports, and True is not a confidence of 1.0.
+        for name in ("confidence", "duration_seconds"):
+            value = getattr(self, name)
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                raise ValueError(f"{name} must be a number")
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"{name} must be a number") from None
+            if value != value or value in (float("inf"), float("-inf")):
+                raise ValueError(f"{name} must be finite")
+            setattr(self, name, value)
+        if self.confidence is not None and not (0.0 <= self.confidence <= 1.0):
             raise ValueError("confidence must be within [0, 1]")
+        for name in ("error", "explanation", "raw_output_ref",
+                     "artifact_location", "engine_version", "timestamp"):
+            value = getattr(self, name)
+            setattr(self, name, "" if value is None else str(value))
         if self.status == ResultStatus.FOUND and not self.evidence:
             # A finding without any evidence reference is not explainable.
             raise ValueError(f"{self.rule_id}/{self.engine}: FOUND requires evidence")
@@ -208,6 +233,19 @@ class Job:
     def __post_init__(self):
         validate_job_id(self.job_id)
         self.apk_sha256 = validate_sha256(self.apk_sha256)
+        if self.apk_size_mb is not None:
+            if isinstance(self.apk_size_mb, bool):
+                raise ValueError("apk_size_mb must be a number")
+            try:
+                self.apk_size_mb = float(self.apk_size_mb)
+            except (TypeError, ValueError):
+                raise ValueError("apk_size_mb must be a number") from None
+        for name in ("engine_versions", "engine_durations",
+                     "artifact_coverage", "raw_outputs"):
+            if not isinstance(getattr(self, name), dict):
+                raise ValueError(f"{name} must be a JSON object")
+        if not isinstance(self.results, list):
+            raise ValueError("results must be a list")
 
     def results_for(self, engine: str) -> list[EngineResult]:
         return [r for r in self.results if r.engine == engine]
@@ -234,6 +272,23 @@ class Job:
         if not isinstance(results, list) or len(results) > 2000:
             raise ValueError("results must be a list of at most 2000 items")
         d["results"] = [EngineResult.from_dict(r) for r in results]
+        # Duplicate (engine, rule_id) records are rejected outright
+        # (audit 2026-12-30): correlation/compare index results by
+        # that key, so a duplicate NOT_FOUND appended after a FOUND
+        # could silently hide a finding depending on record order.
+        # One record per engine per rule is the schema invariant.
+        seen: set[tuple[str, str]] = set()
+        duplicates: list[str] = []
+        for r in d["results"]:
+            key = (r.engine, r.rule_id)
+            if key in seen:
+                duplicates.append(f"{r.engine}/{r.rule_id}")
+            seen.add(key)
+        if duplicates:
+            raise ValueError(
+                "duplicate engine result record(s) for "
+                + ", ".join(sorted(set(duplicates)))
+                + ": exactly one record per engine per rule is allowed")
         for key in ("engine_versions", "engine_durations",
                     "artifact_coverage", "raw_outputs"):
             if key in d and not isinstance(d[key], dict):

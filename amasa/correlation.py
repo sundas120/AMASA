@@ -9,6 +9,9 @@ Honesty rules:
   same finding.
 - Pairwise statistics include only rules with comparable, completed
   evaluations in BOTH engines. Denominators/exclusions are documented.
+- NO_FINDING requires a completed NOT_FOUND from every applicable
+  engine; any NOT_EVALUATED / ENGINE_ERROR / INCONCLUSIVE / missing
+  record makes the rule INSUFFICIENT_DATA, not clean.
 - Undefined metrics return None (rendered "undefined"), never zero.
 - No accuracy/precision/recall/false-positive rate is reported here:
   that requires independently labelled ground truth (see evaluation.py).
@@ -18,7 +21,7 @@ from __future__ import annotations
 import itertools
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .catalog import get_catalog
@@ -26,12 +29,148 @@ from .models import ENGINES, AgreementClass, EngineResult, Job, ResultStatus, Ru
 
 _COMPLETED = (ResultStatus.FOUND, ResultStatus.NOT_FOUND)
 
+# Canonical evidence key for absence (missing-control) findings.  Each
+# engine reports these against its own artifact root
+# ("jadx_artifacts:control-not-observed", a temp path, ...), so without
+# canonicalisation the same absence finding could never evidence-match
+# across engines and always looked "ambiguous".
+_ABSENCE_LOCATION = "absence:control-not-observed"
+
+# Engine artifact-tree prefixes that are not part of the app path:
+# JADX writes sources/com/foo/Bar.java, Apktool smali/com/foo/Bar.smali
+# (smali_classes2/... for multidex), the DEX-string tree writes flat
+# classes.dex.strings.txt files.  Stripping only these known prefixes
+# lets the same class match across engines while keeping the rest of
+# the path, so com/a/Utils and org/b/Utils do NOT collide on basename.
+_LOCATION_PREFIXES = (
+    "sources/", "resources/", "smali/", "jadx_artifacts/",
+    "apktool_artifacts/", "androguard_artifacts/", "synthetic/",
+)
+_LOCATION_EXTENSIONS = (
+    ".strings.txt", ".dex", ".arsc", ".java", ".kt", ".kts", ".smali",
+    ".xml", ".txt", ".json", ".properties",
+)
+
 
 def _normalise_location(loc: str) -> str:
-    loc = (loc or "").strip().lower().replace("\\", "/")
+    """Normalise an evidence location for cross-engine comparison.
+
+    - ``classes.dex.strings.txt`` / ``classes2.dex`` -> ``classes`` /
+      ``classes2`` (DEX-string tree vs raw dex name the same artifact);
+      likewise ``AndroidManifest.xml.strings.txt`` -> ``androidmanifest``
+      matching Apktool's ``AndroidManifest.xml``.
+    - Absence markers canonicalise to one token (see above).
+    - Known engine prefixes are stripped but the remaining path is
+      kept whole (basename-collision guard): only the same package
+      path matches, a shared class/file basename alone does not.
+    """
+    loc = str(loc or "").strip().lower().replace("\\", "/")
+    if "control-not-observed" in loc:
+        return _ABSENCE_LOCATION
     loc = re.sub(r":\d+$", "", loc)                 # drop line number
-    loc = re.sub(r"\.(java|kt|smali|xml)$", "", loc)
-    return loc.split("/")[-1]                        # basename / class name
+    loc = loc.strip("/")
+    # DEX-string tree flattens paths with "__" (assets__config.json.txt).
+    loc = loc.replace("__", "/")
+    # Dotted class name (com.foo.Bar) -> path form (com/foo/bar).
+    if "/" not in loc and re.fullmatch(r"[a-z_$][\w$]*(\.[a-z_$][\w$]*)+", loc) \
+            and not loc.endswith(_LOCATION_EXTENSIONS):
+        loc = loc.replace(".", "/")
+    changed = True
+    while changed:
+        changed = False
+        for prefix in _LOCATION_PREFIXES:
+            if loc.startswith(prefix):
+                loc = loc[len(prefix):]
+                changed = True
+        # smali_classes2/com/foo/Bar, jadx/... style roots.
+        stripped = re.sub(r"^(smali_classes\d+|jadx|apktool|androguard)/",
+                          "", loc)
+        if stripped != loc:
+            loc, changed = stripped, True
+        # Absolute/temp artifact roots: .../<engine>_artifacts/<path>
+        stripped = re.sub(r"^.*/(?:jadx|apktool|androguard)_artifacts/",
+                          "", loc)
+        if stripped != loc:
+            loc, changed = stripped, True
+    for ext in _LOCATION_EXTENSIONS:
+        if loc.endswith(ext):
+            loc = loc[: -len(ext)]
+            break
+    # A second extension can remain (classes.dex.strings.txt is handled
+    # above as one suffix; resources.arsc.txt -> resources).
+    for ext in _LOCATION_EXTENSIONS:
+        if loc.endswith(ext):
+            loc = loc[: -len(ext)]
+            break
+    return loc.strip("/")
+
+
+def _evidence_location_key(evidence) -> str:
+    """Comparison key for one evidence item (absence-aware)."""
+    reference = str(getattr(evidence, "reference", "") or "")
+    location = str(getattr(evidence, "location", "") or "")
+    if "control-not-observed" in reference or \
+            "control-not-observed" in location:
+        return _ABSENCE_LOCATION
+    if getattr(evidence, "kind", "") == "inferred" and not location:
+        return _ABSENCE_LOCATION
+    return _normalise_location(location or reference)
+
+
+# Duplicate (engine, rule) records must never silently last-win: an
+# imported duplicate NOT_FOUND could otherwise hide a FOUND depending
+# on record order.  Job.from_dict rejects duplicates at the import
+# boundary; internally-constructed jobs are merged deterministically
+# and conservatively here (FOUND evidence is never hidden, an
+# incomplete record prevents a clean NOT_FOUND claim).
+_STATUS_PRIORITY = {
+    ResultStatus.FOUND: 5,
+    ResultStatus.ENGINE_ERROR: 4,
+    ResultStatus.INCONCLUSIVE: 3,
+    ResultStatus.NOT_EVALUATED: 2,
+    ResultStatus.NOT_FOUND: 1,
+    ResultStatus.NOT_APPLICABLE: 0,
+}
+
+
+def _merge_duplicates(records: list[EngineResult]) -> EngineResult:
+    if len(records) == 1:
+        return records[0]
+    ordered = sorted(
+        records,
+        key=lambda r: (-_STATUS_PRIORITY[r.status], r.status.value,
+                       r.timestamp,
+                       tuple(sorted(e.reference for e in r.evidence))))
+    status = ordered[0].status
+    evidence_by_key = {}
+    for rec in records:
+        for ev in rec.evidence:
+            evidence_by_key[(ev.reference, ev.location, ev.kind)] = ev
+    evidence = [evidence_by_key[k] for k in sorted(evidence_by_key)][:50]
+    confidences = [r.confidence for r in records
+                   if isinstance(r.confidence, (int, float))
+                   and not isinstance(r.confidence, bool)]
+    errors = sorted({r.error for r in records if r.error})
+    explanations = sorted({r.explanation for r in records if r.explanation})
+    return replace(
+        ordered[0], status=status, evidence=evidence,
+        confidence=max(confidences) if confidences else None,
+        error="; ".join(errors), explanation="; ".join(explanations))
+
+
+def _index_results(results) -> tuple[dict[tuple[str, str], EngineResult],
+                                      set[tuple[str, str]]]:
+    """(engine, rule_id) -> record, merging duplicates deterministically.
+
+    Returns the index plus the set of keys that had duplicates, so
+    callers can surface the anomaly instead of hiding it.
+    """
+    grouped: dict[tuple[str, str], list[EngineResult]] = defaultdict(list)
+    for rec in results:
+        grouped[(rec.engine, rec.rule_id)].append(rec)
+    index = {key: _merge_duplicates(recs) for key, recs in grouped.items()}
+    duplicates = {key for key, recs in grouped.items() if len(recs) > 1}
+    return index, duplicates
 
 
 @dataclass
@@ -60,9 +199,7 @@ class CorrelationRow:
 
 def correlate(job: Job, catalog: list[Rule] | None = None) -> list[CorrelationRow]:
     catalog = catalog or get_catalog()
-    by_key: dict[tuple[str, str], EngineResult] = {}
-    for r in job.results:
-        by_key[(r.engine, r.rule_id)] = r
+    by_key, duplicate_keys = _index_results(job.results)
 
     rows: list[CorrelationRow] = []
     for rule in catalog:
@@ -80,10 +217,16 @@ def correlate(job: Job, catalog: list[Rule] | None = None) -> list[CorrelationRo
                 limitations.append(f"{engine}: no result record (missing != NOT_FOUND)")
                 continue
             statuses[engine] = rec.status
+            if (engine, rule.rule_id) in duplicate_keys:
+                limitations.append(
+                    f"{engine}: duplicate result records for this rule "
+                    "were merged deterministically (FOUND/incomplete "
+                    "records are never hidden by a later duplicate)")
             if rec.evidence:
                 evidence_refs[engine] = [e.reference for e in rec.evidence]
                 found_locations[engine] = {
-                    _normalise_location(e.location or e.reference) for e in rec.evidence}
+                    key for key in (_evidence_location_key(e)
+                                    for e in rec.evidence) if key}
             if rec.error and rec.status not in _COMPLETED:
                 limitations.append(f"{engine}: {rec.error}")
 
@@ -97,7 +240,12 @@ def correlate(job: Job, catalog: list[Rule] | None = None) -> list[CorrelationRo
             cls = AgreementClass.AGREEMENT_2
         elif len(found) == 1:
             cls = AgreementClass.SINGLE_ENGINE
-        elif completed:
+        elif applicable and len(completed) == len(applicable):
+            # NO_FINDING is a clean bill for the rule: it requires a
+            # completed NOT_FOUND from EVERY applicable engine.  One
+            # completed engine plus NOT_EVALUATED / ENGINE_ERROR /
+            # missing records elsewhere is insufficient data, never
+            # "no finding" (audit 2026-12-30).
             cls = AgreementClass.NO_FINDING
         else:
             cls = AgreementClass.INSUFFICIENT_DATA

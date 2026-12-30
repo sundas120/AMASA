@@ -94,8 +94,9 @@ def triage_weight(confidence: float, engines_found: int, noise_floor: bool,
                   detector_quality: str = "strong") -> float:
     """Confidence/agreement/noise weight in (0, 1.1] for adjusted risk.
 
-    Absence/inferred findings (confidence 0.55) count less than presence
-    findings (0.8); a single-engine pattern counts less than one two or
+    Lower-confidence findings (absence detectors emit 0.55/0.45/0.3 by
+    quality; weak presence detectors 0.5/0.3) count less than strong
+    presence findings (0.8); a single-engine pattern counts less than one two or
     three engines agree on; a known noise-floor rule counts much less
     unless corroborated by >=2 engines.
     """
@@ -257,6 +258,37 @@ def _finding_risk(rule, confidence: float, business_criticality=None,
     }
 
 
+def _is_absence_record(result) -> bool:
+    """True if a FOUND record is a missing-control (absence) finding.
+
+    Derived from the evidence itself -- ``kind="inferred"`` and/or the
+    ``control-not-observed`` marker the engines emit -- never from
+    confidence alone: weak/useless *presence* detectors also carry
+    confidence 0.5/0.3, and labelling those "inferred absence" was
+    wrong (audit 2026-12-30).
+    """
+    evidence = list(getattr(result, "evidence", None) or [])
+    if not evidence:
+        return False
+    return all(
+        getattr(ev, "kind", "") == "inferred"
+        or "control-not-observed" in str(getattr(ev, "reference", "") or "")
+        or "control-not-observed" in str(getattr(ev, "location", "") or "")
+        for ev in evidence)
+
+
+def _safe_confidence(value) -> float:
+    if value is None or isinstance(value, bool):
+        return 0.6
+    try:
+        conf = float(value)
+    except (TypeError, ValueError):
+        return 0.6
+    if conf != conf or conf in (float("inf"), float("-inf")):
+        return 0.6
+    return max(0.0, min(1.0, conf))
+
+
 def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
     """Risk for every unique FOUND rule; deterministic for a given job.
 
@@ -273,11 +305,16 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
     catalog = {rule.rule_id: rule for rule in get_catalog()}
     best: dict[str, tuple] = {}
     engines_by_rule: dict[str, set] = {}
+    # A rule is an inferred absence only if every FOUND record for it
+    # is absence evidence; one observed record makes it observed.
+    absence_by_rule: dict[str, bool] = {}
     for r in job.results:
         if r.status is not ResultStatus.FOUND or r.rule_id not in catalog:
             continue
-        conf = r.confidence if r.confidence is not None else 0.6
+        conf = _safe_confidence(r.confidence)
         engines_by_rule.setdefault(r.rule_id, set()).add(r.engine)
+        absence_by_rule[r.rule_id] = (
+            absence_by_rule.get(r.rule_id, True) and _is_absence_record(r))
         if r.rule_id not in best or conf > best[r.rule_id][1]:
             best[r.rule_id] = (catalog[r.rule_id], conf)
     findings = []
@@ -309,9 +346,10 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
                          "verified exploitation)"
                          if aligned != raw_action else
                          "triage weight supports the SSVC tree action")}
+        inferred_absence = bool(absence_by_rule.get(rule.rule_id, False))
         f.update({
             "confidence": conf,
-            "inferred_absence": conf <= 0.55,
+            "inferred_absence": inferred_absence,
             "engines_found": engines_found,
             "agreement": ("AGREEMENT_3" if engines_found >= 3 else
                           "AGREEMENT_2" if engines_found == 2 else
@@ -325,7 +363,7 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
                 if rule.detector_quality == "useless" else
                 "noise-floor pattern, verify before counting"
                 if noise and engines_found < 2 else
-                "inferred absence, verify" if conf <= 0.55 else
+                "inferred absence, verify" if inferred_absence else
                 "single-engine pattern, verify" if engines_found < 2 else
                 "corroborated by multiple engines"),
         })
@@ -367,8 +405,10 @@ def compute_risk(job: Job, business_criticality=None, cve_data=None) -> dict:
         "noise_floor_findings": sum(1 for f in findings if f["noise_floor_rule"]),
         "scoring_explanation": (
             "Raw pattern risk counts every pattern match at full weight. "
-            "Adjusted risk (analyst triage) downweights inferred-absence "
-            "findings (confidence 0.55), single-engine patterns, and known "
+            "Adjusted risk (analyst triage) downweights low-confidence "
+            "findings (inferred-absence evidence is identified by its "
+            "evidence kind, not by confidence alone), single-engine "
+            "patterns, and known "
             "noise-floor rules that fire on >90% of real apps, unless "
             "multiple engines corroborate them. Adjusted is the headline "
             "number; neither number proves a confirmed vulnerability. "

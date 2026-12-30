@@ -260,12 +260,12 @@ def test_correlation_classification_combos(combo):
                     if s in (ResultStatus.FOUND, ResultStatus.NOT_FOUND))
     expected_cls = {3: "AGREEMENT_3", 2: "AGREEMENT_2",
                     1: "SINGLE_ENGINE"}.get(
-                        found, "NO_FINDING" if completed
+                        found, "NO_FINDING" if completed == 3
                         else "INSUFFICIENT_DATA")
     assert row.classification.value == expected_cls
     # All FOUND evidence shares one location in this fixture.
     expected_ev = ("matched" if found >= 2 else "single" if found == 1
-                   else "none" if completed else "insufficient")
+                   else "none" if completed == 3 else "insufficient")
     assert row.evidence_agreement == expected_ev
     # Missing/error records surface as limitations, never silently dropped.
     expected_limits = sum(1 for s in combo if s is None or s in (

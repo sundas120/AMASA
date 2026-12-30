@@ -12,13 +12,14 @@ Pure functions, no Flask. Honesty rules mirror the rest of AMASA:
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from .catalog import CATALOG_VERSION, get_catalog
-from .correlation import _normalise_location, correlate
+from .correlation import _evidence_location_key, _index_results, correlate
 from .models import ENGINES, SEVERITIES, AgreementClass, Job, ResultStatus
 from .pdf import PdfDocument
 from .redaction import redact, redact_obj
@@ -77,14 +78,19 @@ class Comparison:
         return cls(data=d)
 
 
+def _raw(job: Job) -> dict:
+    return job.raw_outputs if isinstance(job.raw_outputs, dict) else {}
+
+
 def _catalog_version(job: Job) -> Optional[str]:
-    v = job.raw_outputs.get("catalog_version")
+    v = _raw(job).get("catalog_version")
     return str(v) if v else None
 
 
 def _version_name(job: Job) -> Optional[str]:
-    meta = job.raw_outputs.get("androguard_metadata") or {}
-    v = job.raw_outputs.get("version_name") or meta.get("version_name")
+    meta = _raw(job).get("androguard_metadata")
+    meta = meta if isinstance(meta, dict) else {}
+    v = _raw(job).get("version_name") or meta.get("version_name")
     return str(v) if v else None
 
 
@@ -99,7 +105,9 @@ def _header(job: Job) -> dict[str, Any]:
         "catalog_version": _catalog_version(job) or CATALOG_VERSION,
         "catalog_version_known": _catalog_version(job) is not None,
         "synthetic": job.synthetic,
-        "engine_versions": dict(sorted((job.engine_versions or {}).items())),
+        "engine_versions": dict(sorted(
+            (job.engine_versions if isinstance(job.engine_versions, dict)
+             else {}).items(), key=lambda kv: str(kv[0]))),
     }
 
 
@@ -116,12 +124,16 @@ def _sort_key(entry: dict) -> tuple:
 def _evidence_locations(result) -> set[str]:
     if result is None:
         return set()
-    return {_normalise_location(e.location or e.reference)
-            for e in result.evidence if (e.location or e.reference)}
+    # Absence-aware keys: control-not-observed evidence canonicalises,
+    # .strings.txt/.dex artifacts normalise, and the full package path
+    # is kept so a shared basename alone never looks like a move/no-move.
+    return {key for key in (_evidence_location_key(e)
+                            for e in result.evidence) if key}
 
 
 def _engine_status(job: Job, engine: str) -> dict[str, Any]:
-    results = [r for r in job.results if r.engine == engine]
+    index, _dup = _index_results(job.results)
+    results = [rec for (eng, _rule), rec in index.items() if eng == engine]
     counts = Counter(r.status.value for r in results)
     completed = counts.get("FOUND", 0) + counts.get("NOT_FOUND", 0)
     if not results or completed == 0:
@@ -133,43 +145,54 @@ def _engine_status(job: Job, engine: str) -> dict[str, Any]:
         status = "completed"
     reasons = sorted({redact(r.error) for r in results
                       if r.status in _NOT_COMPARABLE and r.error})
-    return {"status": status, "version": (job.engine_versions or {}).get(engine),
+    versions = job.engine_versions if isinstance(job.engine_versions, dict) else {}
+    return {"status": status, "version": versions.get(engine),
             "counts": {k: counts.get(k, 0) for k in
                        ("FOUND", "NOT_FOUND", "NOT_APPLICABLE",
                         "NOT_EVALUATED", "ENGINE_ERROR", "INCONCLUSIVE")},
             "reasons": reasons[:5]}
 
 
+def _number_or_none(value):
+    """Stored risk values are untrusted: non-numbers/bools/NaN -> None
+    (missing), never a crash and never silently zero."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(float(value)) else None
+
+
 def _risk_values(job: Job) -> dict[str, Any]:
-    risk = job.raw_outputs.get("risk_engine") or {}
-    health = risk.get("adjusted_health")
+    risk = _raw(job).get("risk_engine")
+    risk = risk if isinstance(risk, dict) else {}
+    health = _number_or_none(risk.get("adjusted_health"))
     grade = None
-    if isinstance(health, (int, float)):
+    if health is not None:
         grade = ("A" if health >= 90 else "B+" if health >= 80 else
                  "B" if health >= 70 else "C" if health >= 55 else "D")
     return {
-        "adjusted_risk": risk.get("adjusted_risk_score"),
+        "adjusted_risk": _number_or_none(risk.get("adjusted_risk_score")),
         "health": health,
         "grade": grade,
-        "amasa_index_top": risk.get("max_amasa_index"),
+        "amasa_index_top": _number_or_none(risk.get("max_amasa_index")),
     }
 
 
 def _delta(old_v, new_v):
-    if isinstance(old_v, (int, float)) and isinstance(new_v, (int, float)):
+    old_v, new_v = _number_or_none(old_v), _number_or_none(new_v)
+    if old_v is not None and new_v is not None:
         return round(new_v - old_v, 1)
     return None
 
 
 def _permissions(job: Job) -> Optional[list[str]]:
-    perms = job.raw_outputs.get("permissions")
+    perms = _raw(job).get("permissions")
     if isinstance(perms, list):
         return sorted({str(p) for p in perms})
     return None
 
 
 def _components(job: Job):
-    comps = job.raw_outputs.get("components")
+    comps = _raw(job).get("components")
     return comps if isinstance(comps, (dict, list)) and comps else None
 
 
@@ -196,8 +219,9 @@ def compare_jobs(old: Job, new: Job) -> Comparison:
     else:
         rule_ids = sorted(set(catalog))
 
-    old_by = {(r.engine, r.rule_id): r for r in old.results}
-    new_by = {(r.engine, r.rule_id): r for r in new.results}
+    # Deterministic duplicate merge, never order-dependent last-win.
+    old_by, _old_dup = _index_results(old.results)
+    new_by, _new_dup = _index_results(new.results)
 
     # ---- per-engine diff -------------------------------------------------
     engines: dict[str, Any] = {}
@@ -285,24 +309,62 @@ def compare_jobs(old: Job, new: Job) -> Comparison:
                                       if s == ResultStatus.FOUND),
                  "engines_v2": sorted(e for e, s in n_row.statuses.items()
                                       if s == ResultStatus.FOUND)}
-        o_insufficient = o_row.classification == AgreementClass.INSUFFICIENT_DATA
-        n_insufficient = n_row.classification == AgreementClass.INSUFFICIENT_DATA
-        if o_insufficient or n_insufficient:
-            if o_found or n_found or o_insufficient != n_insufficient:
-                entry["reason"] = (
-                    "INSUFFICIENT_DATA in "
-                    + ("v1" if o_insufficient else "v2")
-                    + " - not counted as new or fixed")
-                corr_buckets["not_comparable"].append(entry)
-            continue
+        # Incomplete = an applicable engine without a completed
+        # FOUND/NOT_FOUND (NOT_EVALUATED / ENGINE_ERROR / INCONCLUSIVE
+        # / NO_RECORD).  Checked from the statuses directly, not just
+        # the classification, so a NOT_EVALUATED side can never be
+        # counted as fixed or new even if classifications change
+        # (audit 2026-12-30): "new" requires v1 fully evaluated with
+        # no finding, "fixed" requires v2 fully evaluated with none.
+        def _incomplete(row):
+            return [f"{e}={row.statuses[e].value if row.statuses[e] else 'NO_RECORD'}"
+                    for e in rule.applicable_engines
+                    if row.statuses[e] not in (ResultStatus.FOUND,
+                                               ResultStatus.NOT_FOUND)]
+        o_incomplete, n_incomplete = _incomplete(o_row), _incomplete(n_row)
         if n_found and not o_found:
-            corr_buckets["new_findings"].append(entry)
+            if o_incomplete or \
+                    o_row.classification != AgreementClass.NO_FINDING:
+                entry["reason"] = (
+                    "not counted as new: v1 was not fully evaluated ("
+                    + (", ".join(o_incomplete) or o_row.classification.value)
+                    + ") - the finding may already have existed in v1")
+                corr_buckets["not_comparable"].append(entry)
+            else:
+                corr_buckets["new_findings"].append(entry)
         elif o_found and not n_found:
-            corr_buckets["fixed_findings"].append(entry)
+            if n_incomplete or \
+                    n_row.classification != AgreementClass.NO_FINDING:
+                entry["reason"] = (
+                    "not counted as fixed: v2 was not fully evaluated ("
+                    + (", ".join(n_incomplete) or n_row.classification.value)
+                    + ") - absence in v2 is not established")
+                corr_buckets["not_comparable"].append(entry)
+            else:
+                corr_buckets["fixed_findings"].append(entry)
         elif o_found and n_found:
             corr_buckets["persistent_findings"].append(entry)
             if o_row.classification != n_row.classification:
-                corr_buckets["agreement_changed"].append(entry)
+                if o_incomplete or n_incomplete:
+                    changed = dict(entry)
+                    changed["reason"] = (
+                        "agreement change not comparable: incomplete "
+                        "evaluation (v1: "
+                        + (", ".join(o_incomplete) or "complete")
+                        + "; v2: "
+                        + (", ".join(n_incomplete) or "complete")
+                        + ") may explain the agreement difference")
+                    corr_buckets["not_comparable"].append(changed)
+                else:
+                    corr_buckets["agreement_changed"].append(dict(entry))
+        elif bool(o_incomplete) != bool(n_incomplete):
+            entry["reason"] = (
+                "INSUFFICIENT_DATA in "
+                + ("v1 (" + ", ".join(o_incomplete) + ")"
+                   if o_incomplete else
+                   "v2 (" + ", ".join(n_incomplete) + ")")
+                + " - not counted as new or fixed")
+            corr_buckets["not_comparable"].append(entry)
     for bucket in corr_buckets.values():
         bucket.sort(key=_sort_key)
 

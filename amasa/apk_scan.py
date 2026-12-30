@@ -272,13 +272,22 @@ def extraction_plan(requested: str | None = None,
     # (2176+1088 MB) exceeded it, both JVMs paged, and both timed out
     # at 240s. Parallel still runs for every APK; the heaps and JADX
     # threads shrink to fit what is actually free right now.
-    cpus = cpu_count or os.cpu_count() or 1
-    avail_mb = round(available / 1048576) if available else None
-    total_mb_known = round(total / 1048576) if total else None
+    cpus = max(1, cpu_count or os.cpu_count() or 1)
+    # available=0 is KNOWN-critical, not unknown: the old truthiness
+    # check turned 0 into None, sized heaps from total/2 and emitted
+    # no low-RAM warning at all.
+    if available is not None:
+        available = max(0, available)
+    if total is not None:
+        total = max(0, total)
+    avail_mb = (round(available / 1048576)
+                if available is not None else None)
+    total_mb_known = (round(total / 1048576)
+                      if total is not None else None)
     # If available is unknown, assume half of total is free; if both
     # are unknown assume a modest 4 GB machine half free.
-    sizing_mb = avail_mb or (total_mb_known // 2 if total_mb_known
-                             else 2048)
+    sizing_mb = (avail_mb if avail_mb is not None
+                 else (total_mb_known // 2 if total_mb_known else 2048))
     on_railway = any(k.startswith("RAILWAY_") for k in env)
     if req == "parallel":
         mode, reason = "parallel", "AMASA_EXTRACTION=parallel"
@@ -290,7 +299,7 @@ def extraction_plan(requested: str | None = None,
     else:
         mode = "parallel"
         reason = (f"default parallel, {avail_mb} MB RAM available, "
-                  f"{cpus} CPUs" if avail_mb else
+                  f"{cpus} CPUs" if avail_mb is not None else
                   "default parallel (local PC)")
     def _round64(mb: float) -> int:
         return max(256, int(mb // 64) * 64)
@@ -377,8 +386,16 @@ def extraction_plan(requested: str | None = None,
     # Low available RAM warning (shown before scan + on dashboard):
     # exact numbers, close-apps suggestion, but parallel still runs
     # with the reduced heap -- owner insisted parallel for every APK.
+    # Heap floors (JADX 1024 / Apktool 512) are kept even when they
+    # overshoot the available RAM -- below-floor heaps OOM to zero
+    # files -- but that overshoot must be stated, not hidden behind
+    # "reduced budgets": the engines will swap/OOM or go partial.
+    budget_total_mb = int(sum(memory_budget.values()))
+    floors_exceed_available = bool(
+        avail_mb is not None and budget_total_mb > avail_mb)
     ram_warning = None
-    if avail_mb is not None and avail_mb < 2560:
+    if avail_mb is not None and (avail_mb < 2560
+                                 or floors_exceed_available):
         total_txt = (f" of {total_mb_known} MB total"
                      if total_mb_known else "")
         ram_warning = (
@@ -391,8 +408,18 @@ def extraction_plan(requested: str | None = None,
             f"{memory_budget['apktool']} MB + Androguard "
             f"{memory_budget['androguard']} MB, "
             f"{jadx_threads} JADX thread(s)).")
+        if floors_exceed_available:
+            ram_warning += (
+                f" WARNING: minimum heap floors/budgets total "
+                f"{budget_total_mb} MB, which exceeds the "
+                f"{avail_mb} MB available — engines may swap, OOM "
+                "or produce partial results. Close other apps or "
+                "free RAM before scanning.")
     return {"mode": mode, "requested": req, "reason": reason,
             "available_ram_mb": avail_mb,
+            "available_ram_known": avail_mb is not None,
+            "memory_budget_total_mb": budget_total_mb,
+            "heap_floors_exceed_available": floors_exceed_available,
             "total_ram_mb": total_mb_known,
             "sizing_basis": "available_ram",
             "reserve_mb": reserve_mb,
@@ -406,17 +433,78 @@ def extraction_plan(requested: str | None = None,
 
 def scan_timeouts(apk_size_mb: float, environ: dict | None = None) -> dict:
     """Timeouts scale with APK size (164 MB GB WhatsApp cannot finish
-    in the 240s that suits a 7 MB AndroGoat). Env overrides win."""
+    in the 240s that suits a 7 MB AndroGoat). Env overrides win.
+
+    Invalid env values (non-numeric, NaN/inf, zero or negative) are
+    ignored in favour of the computed default instead of crashing
+    the scan or producing a negative timeout.
+    """
     env = os.environ if environ is None else environ
-    engine = 240 + max(0.0, apk_size_mb - 50) * 1.5
+    try:
+        size_mb = float(apk_size_mb)
+    except (TypeError, ValueError):
+        size_mb = 0.0
+    if size_mb != size_mb or size_mb in (float("inf"), float("-inf")):
+        size_mb = 0.0
+    engine = 240 + max(0.0, size_mb - 50) * 1.5
     engine = int(min(480, max(240, engine)))
     total = int(min(1200, max(600, engine + 360)))
-    if env.get("AMASA_ENGINE_TIMEOUT"):
-        engine = int(float(env["AMASA_ENGINE_TIMEOUT"]))
-    if env.get("AMASA_SCAN_TIMEOUT"):
-        total = int(float(env["AMASA_SCAN_TIMEOUT"]))
+
+    def _env_timeout(name: str, default: int, cap: int) -> int:
+        raw = env.get(name)
+        if raw is None or str(raw).strip() == "":
+            return default
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return default
+        if value != value or value in (float("inf"), float("-inf")) \
+                or value <= 0:
+            return default
+        return int(min(cap, max(1, value)))
+
+    engine = _env_timeout("AMASA_ENGINE_TIMEOUT", engine, 3600)
+    total = _env_timeout("AMASA_SCAN_TIMEOUT", total, 7200)
+    if total <= engine:
+        # The total must leave room for the engine plus rule
+        # scanning; a smaller total would silently strangle it.
+        total = engine + 360
     return {"engine_timeout_seconds": engine,
             "scan_timeout_seconds": total}
+
+
+def _extract_strings_with_cap(
+        data: bytes, max_strings: int = 250_000) -> tuple[list[str], bool]:
+    """extract_strings plus whether the cap actually cut strings off.
+
+    ``capped`` is True only when another unique string existed beyond
+    the cap, so callers can flag coverage honestly (absence rules
+    NOT_EVALUATED) instead of silently scanning a partial string
+    table as if it were complete.
+    """
+    if max_strings <= 0:
+        return [], bool(data)
+    seen: set[str] = set()
+    out: list[str] = []
+
+    def _offer(s: str) -> bool:
+        """True when the cap has cut off a further unique string."""
+        if s in seen:
+            return False
+        if len(out) >= max_strings:
+            return True
+        seen.add(s)
+        out.append(s)
+        return False
+
+    for m in _ASCII_STR.finditer(data):
+        if _offer(m.group().decode("ascii", "ignore")):
+            return out, True
+    for offset in (0, 1):  # UTF-16 strings may start at either alignment
+        for m in _UTF16_STR.finditer(data[offset:]):
+            if _offer(m.group().decode("utf-16-le", "ignore")):
+                return out, True
+    return out, False
 
 
 def extract_strings(data: bytes, max_strings: int = 250_000) -> list[str]:
@@ -425,34 +513,87 @@ def extract_strings(data: bytes, max_strings: int = 250_000) -> list[str]:
     Capped: a 156 MB APK's DEX string table is huge and writing /
     regex-scanning all of it was a major large-APK bottleneck.
     """
-    seen: set[str] = set()
-    out: list[str] = []
-    for m in _ASCII_STR.finditer(data):
-        s = m.group().decode("ascii", "ignore")
-        if s not in seen:
-            seen.add(s)
-            out.append(s)
-            if len(out) >= max_strings:
-                return out
-    for offset in (0, 1):  # UTF-16 strings may start at either alignment
-        for m in _UTF16_STR.finditer(data[offset:]):
-            s = m.group().decode("utf-16-le", "ignore")
-            if s not in seen:
-                seen.add(s)
-                out.append(s)
-                if len(out) >= max_strings:
-                    return out
-    return out
+    return _extract_strings_with_cap(data, max_strings)[0]
+
+
+def _strings_lines(strings: list[str]) -> list[str]:
+    lines = list(strings)
+    for i in range(0, len(strings), 25):
+        lines.append(" ".join(strings[i:i + 25]))
+    return lines
 
 
 def _strings_document(strings: list[str]) -> str:
     """One string per line, plus space-joined chunks so multi-token
     detector patterns (``Pattern.*token``) can still match across the
     string table of a DEX file."""
-    lines = list(strings)
-    for i in range(0, len(strings), 25):
-        lines.append(" ".join(strings[i:i + 25]))
-    return "\n".join(lines)
+    return "\n".join(_strings_lines(strings))
+
+
+# Artifact files must stay below scan_artifact_tree's 1,000,000-byte
+# per-file cap, otherwise everything past 1 MB was silently never
+# scanned. Chunk at 900 KB so every chunk is read in full.
+_ARTIFACT_CHUNK_BYTES = 900_000
+
+
+def _write_text_chunks(directory: Path, stem: str, text: str,
+                       suffix: str = ".txt") -> list[Path]:
+    """Write text as one or more <1 MB files with unique names.
+
+    First file is ``<stem><suffix>``, later chunks
+    ``<stem>.partN<suffix>`` (suffix preserved so e.g.
+    ``.strings.txt`` priority in the tree scanner still applies).
+    A single over-long line is hard-split so no file exceeds the cap.
+    """
+    pieces: list[str] = []
+    for line in text.split("\n"):
+        if len(line.encode("utf-8", "ignore")) <= _ARTIFACT_CHUNK_BYTES:
+            pieces.append(line)
+        else:
+            # 200k chars <= 800 KB even at 4 bytes/char in UTF-8.
+            pieces.extend(line[i:i + 200_000]
+                          for i in range(0, len(line), 200_000))
+    chunks: list[list[str]] = []
+    current: list[str] = []
+    current_bytes = 0
+    for piece in pieces:
+        piece_bytes = len(piece.encode("utf-8", "ignore")) + 1
+        if current and current_bytes + piece_bytes > _ARTIFACT_CHUNK_BYTES:
+            chunks.append(current)
+            current, current_bytes = [], 0
+        current.append(piece)
+        current_bytes += piece_bytes
+    chunks.append(current)
+    paths = []
+    for index, chunk in enumerate(chunks):
+        name = (f"{stem}{suffix}" if index == 0
+                else f"{stem}.part{index + 1}{suffix}")
+        path = directory / name
+        path.write_text("\n".join(chunk), encoding="utf-8")
+        paths.append(path)
+    return paths
+
+
+def _write_strings_chunks(directory: Path, stem: str,
+                          strings: list[str]) -> list[Path]:
+    """Chunked strings document: every chunk <1 MB, none truncated
+    by the tree scanner's per-file byte cap."""
+    return _write_text_chunks(directory, stem,
+                              _strings_document(strings),
+                              suffix=".strings.txt")
+
+
+def _unique_artifact_stem(index: int, entry_name: str) -> str:
+    """Collision-proof artifact stem for an APK entry.
+
+    The old ``name.replace('/', '__')`` collided (``assets/a/b.txt``
+    vs ``assets/a__b.txt`` overwrote each other); index + short hash
+    of the full entry name make every output name unique.
+    """
+    sanitized = re.sub(r"[^A-Za-z0-9._-]+", "_",
+                       entry_name.replace("/", "__")).strip("._")
+    digest = hashlib.sha1(entry_name.encode("utf-8", "ignore")).hexdigest()[:8]
+    return f"{index:04d}__{sanitized[:80]}__{digest}"
 
 
 def _safe_members(zf: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
@@ -591,19 +732,39 @@ def _androguard_metadata_inprocess(apk_path: Path) -> dict:
         return {}
 
 
-def _androguard_metadata(apk_path: Path, budget_mb: int = 512,
-                         timeout_seconds: int = 60) -> dict:
-    """Androguard metadata in a capped subprocess.
+def _androguard_installed() -> bool:
+    try:
+        import importlib.util
+        return importlib.util.find_spec("androguard") is not None
+    except Exception:
+        return False
+
+
+def _androguard_metadata_with_status(
+        apk_path: Path, budget_mb: int = 512,
+        timeout_seconds: int = 60) -> tuple[dict, dict]:
+    """Androguard metadata in a capped subprocess, with status.
 
     Androguard is the third engine and gets its own share of the
     available-RAM budget. Running it in a subprocess means its memory
     is fully freed before the JADX/Apktool JVMs start, a timeout
     bounds it, and on POSIX an RLIMIT_AS cap enforces the budget.
-    Failure returns {} -- the built-in manifest parser still runs,
-    so metadata loss never fakes a result.
+    Failure returns ({}, status) -- the built-in manifest parser
+    still runs, so metadata loss never fakes a result, and the
+    status distinguishes "not installed" from "installed but
+    metadata failed" so the engine label stays honest.
     """
+    installed = _androguard_installed()
+    status = {"installed": installed, "metadata_ok": False, "error": ""}
     if os.environ.get("AMASA_ANDROGUARD_INPROCESS") == "1":
-        return _androguard_metadata_inprocess(apk_path)
+        meta = _androguard_metadata_inprocess(apk_path)
+        status["metadata_ok"] = bool(meta)
+        if not meta:
+            status["error"] = (
+                "androguard installed but in-process metadata "
+                "returned no data (APK parse failed)"
+                if installed else "androguard package not installed")
+        return meta, status
     import json as _json
     import subprocess
     import sys
@@ -617,16 +778,65 @@ def _androguard_metadata(apk_path: Path, budget_mb: int = 512,
         "from amasa.apk_scan import _androguard_metadata_inprocess;"
         "print(json.dumps(_androguard_metadata_inprocess(Path(sys.argv[1]))))"
     )
+    # The child imports amasa.apk_scan: it must find the package
+    # even when the parent was launched from another directory
+    # (Windows user running app.py by full path, service cwd, ...)
+    # and the package is not pip-installed. Pin cwd + PYTHONPATH
+    # to the repo root (parent of the amasa/ package).
+    repo_root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ)
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = (str(repo_root)
+                         + (os.pathsep + existing if existing else ""))
+    try:
+        timeout = float(timeout_seconds)
+    except (TypeError, ValueError):
+        timeout = 60.0
+    if timeout != timeout or timeout <= 0:
+        timeout = 60.0
+    try:
+        budget = int(budget_mb)
+    except (TypeError, ValueError):
+        budget = 512
     try:
         proc = subprocess.run(
-            [sys.executable, "-c", code, str(apk_path), str(budget_mb)],
-            capture_output=True, text=True, timeout=timeout_seconds)
+            [sys.executable, "-c", code, str(apk_path), str(budget)],
+            capture_output=True, text=True, timeout=timeout,
+            cwd=str(repo_root), env=env)
         if proc.returncode != 0 or not proc.stdout.strip():
-            return {}
+            tail = (proc.stderr or "").strip().splitlines()
+            status["error"] = (
+                f"androguard metadata subprocess exited "
+                f"{proc.returncode}"
+                + (f": {tail[-1][:300]}" if tail else ""))
+            return {}, status
         meta = _json.loads(proc.stdout.strip().splitlines()[-1])
-        return meta if isinstance(meta, dict) else {}
-    except Exception:
-        return {}
+        if not isinstance(meta, dict):
+            status["error"] = "androguard metadata was not an object"
+            return {}, status
+        status["metadata_ok"] = bool(meta)
+        if not meta:
+            status["error"] = (
+                "androguard installed but metadata returned no data "
+                "(APK parse failed)" if installed
+                else "androguard package not installed")
+        return meta, status
+    except Exception as exc:
+        status["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        return {}, status
+
+
+def _androguard_metadata(apk_path: Path, budget_mb: int = 512,
+                         timeout_seconds: int = 60) -> dict:
+    """Metadata dict only (backwards-compatible wrapper)."""
+    return _androguard_metadata_with_status(
+        apk_path, budget_mb, timeout_seconds)[0]
+
+
+_WINDOWS_RESERVED = (
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)})
 
 
 def safe_apk_filename(apk_name: str) -> str:
@@ -634,12 +844,30 @@ def safe_apk_filename(apk_name: str) -> str:
 
     Upload names containing < > : " / \\ | ? * crash on Windows when
     used as a temp path. The scan always writes to its own safe name.
+    The ``.apk`` extension survives the 80-char truncation, and
+    Windows reserved device names (CON, NUL, COM1, ... -- reserved
+    with any extension) are prefixed so they can be created at all.
     """
     name = Path(apk_name or "uploaded.apk").name
-    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._")
-    if not name.lower().endswith(".apk"):
-        name = (name or "uploaded") + ".apk"
-    return name[:80] if len(name) > 80 else name
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
+    if re.fullmatch(r"\.*apk", name.lower()):
+        name = ""  # ".apk" alone has no stem
+    name = name.strip("._")
+    if name.lower().endswith(".apk"):
+        stem = name[:-4]
+    else:
+        stem = name
+    stem = stem.strip("._").rstrip(". ")
+    if not stem:
+        stem = "uploaded"
+    # Reserved check is on the part before the first dot:
+    # CON.apk and CON.txt.apk are both the CON device on Windows.
+    if stem.upper().split(".")[0] in _WINDOWS_RESERVED:
+        stem = "_" + stem
+    stem = stem[:76].rstrip("._") or "uploaded"
+    if stem.upper().split(".")[0] in _WINDOWS_RESERVED:
+        stem = ("_" + stem)[:76]
+    return f"{stem}.apk"
 
 
 def analyze_apk(apk_bytes: bytes, apk_name: str) -> Job:
@@ -709,60 +937,176 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
         strings_dir.mkdir()
         manifest_strings: list[str] = []
         manifest_bytes = b""
-        dex_count = 0
+        manifest_present = False
+        dex_count = 0            # root dex actually string-scanned
+        dex_total = 0            # root classes*.dex in the APK
+        skipped_large_entries: list[dict] = []
+        strings_capped_entries: list[str] = []
+        duplicate_core_entries: list[str] = []
+        text_skipped_entries: list[str] = []
+        text_skipped_count = 0
+        read_error_entries: list[str] = []
         with zipfile.ZipFile(apk_path) as zf:
             members = _safe_members(zf)
-            names = [m.filename for m in members]
+            names = [m.filename.replace("\\", "/") for m in members]
+            # Core entries count only at the APK root: a nested
+            # assets/AndroidManifest.xml or assets/classes.dex is
+            # payload, not the app manifest/code, and must never
+            # overwrite the root package/permissions/dex count.
             if "AndroidManifest.xml" not in names and not any(
-                    n.endswith(".dex") for n in names):
+                    re.fullmatch(r"classes\d*\.dex", n) for n in names):
                 raise ValueError(
-                    "ZIP is not an Android APK (no AndroidManifest.xml "
-                    "or classes.dex found)")
+                    "ZIP is not an Android APK (no root "
+                    "AndroidManifest.xml or classes.dex found)")
             text_files = 0
             text_bytes = 0
-            for info in members:
-                if info.file_size > MAX_ENTRY_BYTES or info.is_dir():
+            seen_core: set[str] = set()
+            for index, info in enumerate(members):
+                if info.is_dir():
                     continue
                 name = info.filename.replace("\\", "/")
                 base = Path(name).name
-                is_core = base.endswith(".dex") or base in (
-                    "AndroidManifest.xml", "resources.arsc")
-                is_text = (Path(name).suffix.lower() in _TEXT_SUFFIXES
-                           and name.startswith(
-                               ("assets/", "res/", "META-INF/"))
+                is_root = "/" not in name
+                is_root_core_name = is_root and (
+                    name in ("AndroidManifest.xml", "resources.arsc")
+                    or re.fullmatch(r"classes\d*\.dex", name) is not None)
+                if is_root_core_name and \
+                        re.fullmatch(r"classes\d*\.dex", name):
+                    dex_total += 1
+                if is_root_core_name and name == "AndroidManifest.xml":
+                    manifest_present = True
+                is_core = is_root_core_name and name not in seen_core
+                is_duplicate_core = is_root_core_name and not is_core
+                # Nested/duplicate core-like payloads still get their
+                # strings scanned, under a unique name, without
+                # touching root manifest/package/permissions/files.
+                is_nested_core_like = not is_core and (
+                    base in ("AndroidManifest.xml", "resources.arsc")
+                    or base.endswith(".dex"))
+                is_text_candidate = (
+                    Path(name).suffix.lower() in _TEXT_SUFFIXES
+                    and name.startswith(("assets/", "res/", "META-INF/")))
+                if info.file_size > MAX_ENTRY_BYTES:
+                    if is_core or is_nested_core_like \
+                            or is_text_candidate:
+                        # Never silently skip a >64 MB dex/manifest:
+                        # record it so coverage + absence rules are
+                        # honest about the unscanned entry.
+                        skipped_large_entries.append({
+                            "name": name,
+                            "size_mb": round(info.file_size / 1048576, 1),
+                            "core": bool(is_core)})
+                    continue
+                is_text = (is_text_candidate and not is_nested_core_like
                            and info.file_size <= 1024 * 1024
                            and text_files < 1000
                            and text_bytes < andro_caps["text_bytes_cap"])
-                if not (is_core or is_text):
+                if is_text_candidate and not is_nested_core_like \
+                        and not is_text:
+                    text_skipped_count += 1
+                    if len(text_skipped_entries) < 50:
+                        text_skipped_entries.append(name)
+                    continue
+                if not (is_core or is_nested_core_like or is_text):
                     continue  # never read images/native libs into RAM
                 try:
                     data = zf.read(info)
                 except Exception:
+                    read_error_entries.append(name)
                     continue
-                if is_core:
-                    strings = extract_strings(data, andro_caps["max_strings"])
-                    if base == "AndroidManifest.xml":
-                        manifest_strings = strings
-                        manifest_bytes = data
-                    if base.endswith(".dex"):
-                        dex_count += 1
-                    (strings_dir / f"{base}.strings.txt").write_text(
-                        _strings_document(strings), encoding="utf-8")
+                if is_core or is_nested_core_like:
+                    if is_duplicate_core:
+                        duplicate_core_entries.append(name)
+                    strings, capped = _extract_strings_with_cap(
+                        data, andro_caps["max_strings"])
+                    if capped:
+                        strings_capped_entries.append(name)
+                    if is_core:
+                        seen_core.add(name)
+                        if name == "AndroidManifest.xml":
+                            manifest_strings = strings
+                            manifest_bytes = data
+                        if re.fullmatch(r"classes\d*\.dex", name):
+                            dex_count += 1
+                        stem = base
+                    else:
+                        stem = _unique_artifact_stem(index, name)
+                    _write_strings_chunks(strings_dir, stem, strings)
                 elif is_text:
                     text_files += 1
                     text_bytes += len(data)
                     text = data.decode("utf-8", "ignore")
                     # Binary XML under res/ yields garbage as text; its
                     # strings are still useful, so keep extracted strings.
+                    stem = _unique_artifact_stem(index, name)
                     if "\x00" in text[:200]:
-                        text = _strings_document(extract_strings(data, andro_caps["max_strings"]))
-                    out = strings_dir / (name.replace("/", "__") + ".txt")
-                    out.write_text(text, encoding="utf-8")
+                        strings, capped = _extract_strings_with_cap(
+                            data, andro_caps["max_strings"])
+                        if capped:
+                            strings_capped_entries.append(name)
+                        _write_strings_chunks(strings_dir, stem, strings)
+                    else:
+                        _write_text_chunks(strings_dir, stem, text)
 
-        meta = _androguard_metadata(apk_path, plan["memory_budget_mb"]["androguard"], andro_caps["metadata_timeout_seconds"])
+        # Anything known-unscanned makes the Androguard tree partial:
+        # absence rules become NOT_EVALUATED via incomplete_reason.
+        andro_incomplete: list[str] = []
+        for entry in skipped_large_entries:
+            andro_incomplete.append(
+                f"SKIPPED LARGE ENTRY: {entry['name']} "
+                f"({entry['size_mb']} MB) exceeds the "
+                f"{MAX_ENTRY_BYTES // 1048576} MB per-entry limit and "
+                "was not string-scanned; missing-control rules are "
+                "NOT_EVALUATED.")
+        if strings_capped_entries:
+            andro_incomplete.append(
+                "STRINGS CAPPED: string extraction hit the "
+                f"{andro_caps['max_strings']}-string cap for "
+                + ", ".join(strings_capped_entries[:5])
+                + "; missing-control rules are NOT_EVALUATED.")
+        if text_skipped_entries:
+            andro_incomplete.append(
+                f"TEXT SKIPPED: {text_skipped_count} text "
+                "entr(ies) exceeded text size/count/byte caps ("
+                + ", ".join(text_skipped_entries[:5])
+                + "); missing-control rules are NOT_EVALUATED.")
+        if duplicate_core_entries:
+            andro_incomplete.append(
+                "DUPLICATE CORE ENTRIES ignored after the first: "
+                + ", ".join(duplicate_core_entries[:5]) + ".")
+        if read_error_entries:
+            andro_incomplete.append(
+                "READ ERRORS: could not read "
+                + ", ".join(read_error_entries[:5])
+                + "; missing-control rules are NOT_EVALUATED.")
+        andro_incomplete_reason = " ".join(andro_incomplete)
+
+        meta, meta_status = _androguard_metadata_with_status(
+            apk_path, plan["memory_budget_mb"]["androguard"],
+            andro_caps["metadata_timeout_seconds"])
         axml = parse_binary_manifest(manifest_bytes)
-        permissions = meta.get("permissions") or axml.get("permissions") \
-            or sorted(set(_PERMISSION.findall(" ".join(manifest_strings))))
+        # Permissions: a parsed empty list (app declares none) is
+        # different from parse failure (unknown). The old `or` chain
+        # collapsed both to [] and also let a parsed [] fall through
+        # to string-pool guessing. Unknown is None (compare.py
+        # already treats non-list permissions as unavailable).
+        if isinstance(meta.get("permissions"), list):
+            permissions: list[str] | None = sorted(
+                {str(p) for p in meta["permissions"]})
+            permissions_status = "androguard"
+        elif axml and isinstance(axml.get("permissions"), list):
+            permissions = sorted({str(p) for p in axml["permissions"]})
+            permissions_status = "binary_manifest"
+        else:
+            found_permissions = sorted(set(
+                _PERMISSION.findall(" ".join(manifest_strings))))
+            if found_permissions:
+                permissions = found_permissions
+                permissions_status = "manifest_strings_fallback"
+            else:
+                permissions = None
+                permissions_status = ("parse_failed" if manifest_present
+                                      else "no_manifest")
         # Package from the manifest element itself; the string-pool guess
         # is only a last resort and must skip library packages that appear
         # before the app package (androidx.startup etc.).
@@ -771,32 +1115,63 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
              if _PACKAGE.match(s) and not s.startswith(
                  ("android.", "androidx.", "com.google.", "kotlin.",
                   "kotlinx.", "org.jetbrains."))), "")
-        andro_version = (
-            f"Androguard {meta.get('androguard_version', '')} "
-            "(real library: package/permissions/components) + "
-            "built-in DEX string detectors"
-            if meta else
-            "Built-in DEX Analysis (androguard package not installed)")
+        if meta:
+            andro_version = (
+                f"Androguard {meta.get('androguard_version', '')} "
+                "(real library: package/permissions/components) + "
+                "built-in DEX string detectors")
+        elif meta_status.get("installed"):
+            # Installed but metadata failed is not "not installed".
+            andro_version = (
+                "Built-in DEX Analysis (androguard installed but "
+                "metadata unavailable; built-in manifest parser used)")
+        else:
+            andro_version = (
+                "Built-in DEX Analysis (androguard package not "
+                "installed)")
+        components = axml.get("components") or (
+            {"Activities": meta.get("activities", 0),
+             "Services": meta.get("services", 0),
+             "Receivers": meta.get("receivers", 0),
+             "Providers": meta.get("providers", 0)} if meta else None)
 
         results, coverage, versions, durations, raw = [], {}, {}, {}, {}
         # Parallel JADX+Apktool by default locally; Railway sequential.
         # Per-engine cap, further bounded by the total scan budget
         # minus a reserve for rule scanning, so the whole scan ends
         # with a partial result instead of hanging.
-        elapsed = time.monotonic() - scan_started
         reserve = 240.0
-        engine_timeout = int(max(30, min(
-            timeouts["engine_timeout_seconds"],
-            total_budget - elapsed - reserve)))
+        engine_cap = int(timeouts["engine_timeout_seconds"])
+
+        def _external_budget() -> float:
+            return total_budget - (time.monotonic() - scan_started) \
+                - reserve
+
+        # Parallel: both engines share the same wall-clock budget.
+        # Sequential: the budget is SPLIT -- the first engine gets
+        # half of what remains (capped), the second gets whatever
+        # is actually left (capped), so two sequential engines can
+        # no longer each spend a full engine timeout and blow the
+        # total scan budget. Time the first engine saves is reused
+        # by the second.
+        if plan["mode"] == "parallel":
+            engine_timeout = int(max(30, min(engine_cap,
+                                             _external_budget())))
+        else:
+            engine_timeout = int(max(30, min(
+                engine_cap, _external_budget() / 2)))
         plan["scan_timeout_seconds"] = total_budget
         plan["engine_timeout_seconds"] = engine_timeout
+        plan["engine_timeouts_seconds"] = {}
+        plan["external_budget_seconds"] = round(_external_budget(), 1)
         plan["engine_status"] = {}
 
-        def _run_external(engine: str) -> dict:
+        def _run_external(engine: str, timeout_value: int) -> dict:
+            plan["engine_timeouts_seconds"][engine] = timeout_value
             try:
                 return run_external_engine(
                     engine, apk_path, work / f"{engine}_artifacts",
-                    engine_timeout, heap_mb=plan["heap_mb"][engine],
+                    timeout_value, heap_mb=plan["heap_mb"][engine],
                     threads=plan["jadx_threads"] if engine == "jadx" else None)
             except Exception as exc:  # never fake success
                 return {"engine": engine, "status": "engine_error",
@@ -805,12 +1180,21 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
         external_started = time.monotonic()
         if plan["mode"] == "parallel":
             with ThreadPoolExecutor(max_workers=2) as pool:
-                futures = {e: pool.submit(_run_external, e)
+                futures = {e: pool.submit(_run_external, e, engine_timeout)
                            for e in ("jadx", "apktool")}
                 external_runs = {e: f.result() for e, f in futures.items()}
         else:
-            external_runs = {e: _run_external(e)
-                             for e in ("jadx", "apktool")}
+            external_runs = {}
+            for position, engine in enumerate(("jadx", "apktool")):
+                remaining_budget = _external_budget()
+                if position == 0:
+                    timeout_value = int(max(30, min(
+                        engine_cap, remaining_budget / 2)))
+                else:
+                    timeout_value = int(max(30, min(
+                        engine_cap, remaining_budget)))
+                external_runs[engine] = _run_external(engine,
+                                                      timeout_value)
         plan["external_wall_seconds"] = round(
             time.monotonic() - external_started, 3)
         # Rule-scan the three artifact trees in parallel: sequential
@@ -825,29 +1209,46 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
                     engine, strings_dir, job_id=job_id, apk_sha256=sha256,
                     engine_version=andro_version,
                     raw_output_ref="dex/manifest string extraction",
-                    app_package=package, deadline_seconds=tree_deadline)
-                return engine, res, cov, andro_version, (
-                    "timeout_partial" if cov.get("timed_out")
-                    else "completed"), None
+                    app_package=package, deadline_seconds=tree_deadline,
+                    incomplete_reason=andro_incomplete_reason)
+                cov["skipped_large_entries"] = skipped_large_entries
+                cov["strings_capped_entries"] = strings_capped_entries
+                cov["text_skipped_count"] = text_skipped_count
+                cov["text_skipped_entries"] = text_skipped_entries
+                cov["duplicate_core_entries"] = duplicate_core_entries
+                cov["dex_files_scanned"] = dex_count
+                cov["dex_files_total"] = dex_total
+                if cov.get("timed_out"):
+                    status = "timeout_partial"
+                elif andro_incomplete_reason or cov.get("truncated"):
+                    status = "completed_partial"
+                else:
+                    status = "completed"
+                return engine, res, cov, andro_version, status, None
             out_dir = work / f"{engine}_artifacts"
             run = external_runs[engine]
             if run["status"] in ("completed", "completed_partial",
                                  "timeout_partial"):
                 version = shutil.which(engine) or engine
+                partial = run["status"] in ("timeout_partial",
+                                            "completed_partial")
+                # Partial engine tree: absence rules are
+                # NOT_EVALUATED (control may be in the part the
+                # engine never produced), judged inside the scan.
                 res, cov = scan_artifact_tree(
                     engine, out_dir, job_id=job_id, apk_sha256=sha256,
                     engine_version=f"{engine} binary ({version})",
                     raw_output_ref=(run.get("detail")
                                     or run.get("stdout_tail", "")[-500:]),
                     app_package=package,
-                    deadline_seconds=tree_deadline)
-                if run["status"] in ("timeout_partial",
-                                     "completed_partial"):
+                    deadline_seconds=tree_deadline,
+                    incomplete_reason=(
+                        run.get("detail")
+                        or "Engine partial; partial artifacts scanned."
+                        if partial else ""))
+                if partial:
                     cov["engine_timed_out"] = (
                         run["status"] == "timeout_partial")
-                    cov["truncation_warning"] = (
-                        run.get("detail", "Engine partial; partial "
-                                           "artifacts scanned."))
                 return engine, res, cov, f"{engine} binary", \
                     run["status"], run
             empty = work / f"{engine}_unavailable"
@@ -889,9 +1290,18 @@ def analyze_apk_file(apk_path: Path, apk_name: str,
             results=results,
             raw_outputs={**raw, "extraction": plan,
                          "androguard_metadata": meta,
+                         "androguard_metadata_status": meta_status,
                          "permissions": permissions,
-                         "components": axml.get("components"),
+                         "permissions_status": permissions_status,
+                         "components": components,
                          "dex_files": dex_count,
+                         "dex_files_total": dex_total,
+                         "skipped_large_entries": skipped_large_entries,
+                         "strings_capped_entries": strings_capped_entries,
+                         "text_skipped_count": text_skipped_count,
+                         "duplicate_core_entries": duplicate_core_entries,
+                         "androguard_incomplete_reason":
+                             andro_incomplete_reason,
                          "manifest_strings": len(manifest_strings)})
         # Save BEFORE temp cleanup: even if Windows then refuses to
         # delete the extraction tree, the result is already stored.
