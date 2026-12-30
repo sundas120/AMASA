@@ -832,9 +832,12 @@ def _run_with_arg_fallback(binary: str, args: list[str],
     started = time.monotonic()
     run = _run_engine_cmd(_engine_cmd(binary, args), env, timeout)
     blob = (run["stderr"] + run["stdout"]).lower()
+    no_artifacts = not any(p.is_file() for p in out_dir.rglob("*")) \
+        if out_dir.exists() else True
     if (run["returncode"] not in (0, None)
             and ("unrecognized" in blob or "unknown option" in blob
-                 or "no such option" in blob)):
+                 or "no such option" in blob or "unknown argument" in blob
+                 or "invalid option" in blob or no_artifacts)):
         state["fallback"] = True
         # Retry only with the time REMAINING in this budget: giving
         # the fallback a fresh full timeout doubled the engine's
@@ -1055,9 +1058,11 @@ def run_external_engine(engine: str, apk_path: str | Path, out_dir: str | Path,
                 if detail_extra:
                     detail = f"{detail_extra} {detail}"
             else:
+                tail = " ".join((stderr or "").strip().splitlines()[-3:])[:300]
                 detail = (f"{engine} exited {rc} but produced no "
                           f"artifacts{oom_note}; rules are "
-                          "NOT_EVALUATED.")
+                          "NOT_EVALUATED."
+                          + (f" Engine said: {tail}" if tail else ""))
                 if detail_extra:
                     detail = f"{detail_extra} {detail}"
         elif timed_out:

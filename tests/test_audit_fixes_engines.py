@@ -537,3 +537,27 @@ def test_permissions_empty_list_when_parsed_zero(monkeypatch):
     assert job.raw_outputs["permissions"] == []
     assert job.raw_outputs["permissions_status"] == "androguard"
     assert job.package == "com.example.zero"
+
+
+def test_apktool_fallback_on_zero_artifacts(tmp_path, monkeypatch):
+    """Old apt apktool rejecting flags with odd wording + zero
+    artifacts must retry minimal args, not end 0/58."""
+    from unittest import mock
+    from amasa import engines
+    apk = tmp_path / "x.apk"; apk.write_bytes(b"PK")
+    calls = []
+    def fake_run(cmd, env, timeout):
+        calls.append(cmd)
+        if len(calls) == 1:
+            return {"returncode": 1, "timed_out": False, "stdout": "",
+                    "stderr": "error: unexpected argument", "duration": 0.1}
+        out = tmp_path / "out"; out.mkdir(exist_ok=True)
+        (out / "AndroidManifest.xml").write_text("<manifest/>")
+        return {"returncode": 0, "timed_out": False, "stdout": "",
+                "stderr": "", "duration": 0.1}
+    with mock.patch.object(engines, "find_tool", return_value="/usr/bin/apktool"), \
+         mock.patch.object(engines, "_run_engine_cmd", side_effect=fake_run):
+        out = engines.run_external_engine("apktool", apk, tmp_path / "out")
+    assert len(calls) == 2
+    assert "--only-main-classes" not in calls[1]
+    assert out["status"] == "completed"
