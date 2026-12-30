@@ -124,8 +124,7 @@ td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:top}.tag{font-size
         <div><b>{{stats.classification_counts.SINGLE_ENGINE}}</b><span>SINGLE ENGINE</span></div>
       </div>
       <p class="mut" style="text-align:center">Agreement reflects matching reports, not a verified vulnerability.</p>
-      <p class="mut" style="text-align:center">Extraction: <b>{{extraction.mode}}</b> JADX+Apktool ({{extraction.reason}}){% if extraction.total_ram_mb %} · RAM {{extraction.available_ram_mb}} MB available / {{extraction.total_ram_mb}} MB total{% endif %}{% if extraction.heap_mb %} · budgets JADX {{extraction.heap_mb.jadx}} MB + Apktool {{extraction.heap_mb.apktool}} MB{% if extraction.memory_budget_mb %} + Androguard {{extraction.memory_budget_mb.androguard}} MB{% endif %}{% if extraction.jadx_threads %} · {{extraction.jadx_threads}} thread(s){% endif %}{% endif %}{% if extraction.external_wall_seconds %} · {{extraction.external_wall_seconds}}s{% endif %}</p>
-      {% if extraction.ram_warning %}<p class="mut" style="text-align:center;color:#93370d;font-weight:700">⚠ {{extraction.ram_warning}}</p>{% endif %}
+      <p class="mut" style="text-align:center">Extraction: <b>{{extraction.mode}}</b> JADX+Apktool{% if extraction.external_wall_seconds %} · {{extraction.external_wall_seconds}}s{% endif %}</p>
     </div>
     <div class="card" id="reports">
       <div class="staged-upload" data-staged-upload data-mode="single"><label class="mut" for="apk-file">SCAN A REAL APK</label><br>

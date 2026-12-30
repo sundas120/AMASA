@@ -6,7 +6,6 @@
 .staged-upload .up-meta b{color:#10233b}
 .staged-upload .upload-success{margin-top:12px;padding:10px 12px;border:1px solid #b9cdc2;background:#f2f7f4;color:#2f5d4c;border-radius:9px;font-size:13px;word-break:break-all}
 .staged-upload .upload-error{margin-top:12px;padding:10px 12px;border:1px solid #f0c6c0;background:#fef3f2;color:#b42318;border-radius:9px;font-size:13px;word-break:break-all}
-.staged-upload .ram-warning{margin-top:12px;padding:10px 12px;border:1px solid #f3d9b8;background:#fffaf0;color:#93370d;border-radius:9px;font-size:13px;text-align:left}
 .staged-upload [hidden]{display:none!important}
 .staged-upload .scan-btn,.staged-upload .cloud-btn{margin-top:12px}
 .staged-upload .cloud-btn{background:#6d28d9!important}
@@ -87,20 +86,6 @@
   function reuploadMessage(msg){
     return (msg?msg+' ':'')+'APK dobara upload karo (re-upload), phir scan karo.';
   }
-  // Before-scan low-RAM warning: other processes may be holding most
-  // of the RAM. Show exact available MB + close-apps suggestion;
-  // parallel extraction still runs with reduced heap.
-  fetch('/healthz').then(function(r){return r.json();}).then(function(h){
-    var warn=h&&h.extraction_detail&&h.extraction_detail.ram_warning;
-    if(!warn)return;
-    wrappers.forEach(function(wrapper){
-      if(wrapper.dataset.mode==='cloud')return; // scan GitHub par hai
-      var box=document.createElement('div');
-      box.className='ram-warning';box.setAttribute('role','alert');
-      box.textContent='⚠ '+warn;
-      wrapper.appendChild(box);
-    });
-  }).catch(function(){});
   function fmtSize(n){
     if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
     if(n>=1024)return Math.max(1,Math.round(n/1024))+' KB';

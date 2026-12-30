@@ -298,9 +298,7 @@ def extraction_plan(requested: str | None = None,
         mode, reason = "sequential", "Railway container (small RAM)"
     else:
         mode = "parallel"
-        reason = (f"default parallel, {avail_mb} MB RAM available, "
-                  f"{cpus} CPUs" if avail_mb is not None else
-                  "default parallel (local PC)")
+        reason = "default parallel (local PC)"
     def _round64(mb: float) -> int:
         return max(256, int(mb // 64) * 64)
 
@@ -383,38 +381,11 @@ def extraction_plan(requested: str | None = None,
                                       andro_mb * 1024 * 1024 // 16))),
         "metadata_timeout_seconds": int(min(120, max(30, andro_mb // 8))),
     }
-    # Low available RAM warning (shown before scan + on dashboard):
-    # exact numbers, close-apps suggestion, but parallel still runs
-    # with the reduced heap -- owner insisted parallel for every APK.
-    # Heap floors (JADX 1024 / Apktool 512) are kept even when they
-    # overshoot the available RAM -- below-floor heaps OOM to zero
-    # files -- but that overshoot must be stated, not hidden behind
-    # "reduced budgets": the engines will swap/OOM or go partial.
+    # RAM is managed silently; no low-RAM warning is shown to users.
     budget_total_mb = int(sum(memory_budget.values()))
     floors_exceed_available = bool(
         avail_mb is not None and budget_total_mb > avail_mb)
     ram_warning = None
-    if avail_mb is not None and (avail_mb < 2560
-                                 or floors_exceed_available):
-        total_txt = (f" of {total_mb_known} MB total"
-                     if total_mb_known else "")
-        ram_warning = (
-            f"Low available RAM: {avail_mb} MB available{total_txt}. "
-            "Other processes are using RAM — close Chrome/heavy apps "
-            "for a faster scan. "
-            f"{mode.capitalize()} extraction will still run with "
-            f"reduced budgets for all three engines (JADX "
-            f"{memory_budget['jadx']} MB + Apktool "
-            f"{memory_budget['apktool']} MB + Androguard "
-            f"{memory_budget['androguard']} MB, "
-            f"{jadx_threads} JADX thread(s)).")
-        if floors_exceed_available:
-            ram_warning += (
-                f" WARNING: minimum heap floors/budgets total "
-                f"{budget_total_mb} MB, which exceeds the "
-                f"{avail_mb} MB available — engines may swap, OOM "
-                "or produce partial results. Close other apps or "
-                "free RAM before scanning.")
     return {"mode": mode, "requested": req, "reason": reason,
             "available_ram_mb": avail_mb,
             "available_ram_known": avail_mb is not None,

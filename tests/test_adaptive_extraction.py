@@ -23,7 +23,7 @@ def test_local_default_is_parallel_even_on_small_ram():
     # keeps its 1024 MB floor and Apktool 512 even on 1 GB free.
     assert plan["memory_budget_mb"] == {"jadx": 1024, "apktool": 512,
                                         "androguard": 192}
-    assert plan["ram_warning"] and "1024 MB available" in plan["ram_warning"]
+    assert plan["ram_warning"] is None
 
 
 def test_heap_scales_with_available_ram_not_total():
@@ -37,8 +37,7 @@ def test_heap_scales_with_available_ram_not_total():
     assert busy["available_ram_mb"] == 1907
     assert busy["total_ram_mb"] == 8192
     assert busy["jadx_threads"] == 2
-    assert "1907 MB available" in busy["ram_warning"]
-    assert "close Chrome" in busy["ram_warning"]
+    assert busy["ram_warning"] is None
     # Available -> heap (budget = available - reserve, split 2:1,
     # cap 8 GB): 4/8/32 GB available scenarios.
     cases = {4: ({"jadx": 1856, "apktool": 832, "androguard": 768}, 3),
@@ -135,5 +134,6 @@ def test_healthz_and_dashboard_show_mode(tmp_path, monkeypatch):
     page = client.get("/jobs/demo-synthetic-001")
     assert b"Extraction:" in page.data
     assert b"parallel" in page.data
-    assert b"ram-warning" in page.data  # before-scan warning hook
+    assert b"Low available RAM" not in page.data
+    assert b"ram-warning" not in page.data
     assert health["extraction_detail"]["sizing_basis"] == "available_ram"

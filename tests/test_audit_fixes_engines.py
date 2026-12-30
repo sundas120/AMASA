@@ -497,8 +497,7 @@ def test_extraction_plan_available_zero_is_known_critical():
     assert plan["available_ram_mb"] == 0
     assert plan["available_ram_known"] is True
     assert plan["heap_floors_exceed_available"] is True
-    assert plan["ram_warning"] and "0 MB available" in plan["ram_warning"]
-    assert "exceeds the 0 MB available" in plan["ram_warning"]
+    assert plan["ram_warning"] is None
 
 
 def test_extraction_plan_floors_exceed_small_available_warns():
@@ -507,7 +506,7 @@ def test_extraction_plan_floors_exceed_small_available_warns():
                            environ={})
     assert plan["memory_budget_mb"]["jadx"] >= 1024  # floor kept
     assert plan["heap_floors_exceed_available"] is True
-    assert "exceeds the 512 MB available" in plan["ram_warning"]
+    assert plan["ram_warning"] is None
     roomy = extraction_plan(available_bytes=8 * 1024 ** 3,
                             total_bytes=8 * 1024 ** 3, cpu_count=4,
                             environ={})

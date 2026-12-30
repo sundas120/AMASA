@@ -186,8 +186,6 @@ def _sanitize_extraction(raw) -> dict:
                 cleaned_budgets[name] = int(number)
         if cleaned_budgets:
             cleaned[key] = cleaned_budgets
-    if isinstance(raw.get("ram_warning"), str) and raw["ram_warning"]:
-        cleaned["ram_warning"] = raw["ram_warning"]
     statuses = _as_dict(raw.get("engine_status"))
     cleaned["engine_status"] = {
         str(k): str(v) for k, v in statuses.items()
