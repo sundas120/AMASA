@@ -28,15 +28,22 @@ jobs:
       - name: Install Java, JADX and Apktool
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq default-jre-headless apktool unzip curl
+          sudo apt-get install -y -qq default-jre-headless unzip curl
           JADX_URL=$(curl -s https://api.github.com/repos/skylot/jadx/releases/latest | grep -o '"browser_download_url": *"[^"]*\.zip"' | head -1 | cut -d'"' -f4)
           echo "JADX: $JADX_URL"
           curl -sL "$JADX_URL" -o /tmp/jadx.zip
           sudo mkdir -p /opt/jadx
           sudo unzip -q -o /tmp/jadx.zip -d /opt/jadx
           echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+          APKTOOL_URL=$(curl -s https://api.github.com/repos/iBotPeaches/Apktool/releases/latest | grep -o '"browser_download_url": *"[^"]*\.jar"' | head -1 | cut -d'"' -f4)
+          echo "Apktool: $APKTOOL_URL"
+          sudo mkdir -p /opt/apktool
+          sudo curl -sL "$APKTOOL_URL" -o /opt/apktool/apktool.jar
+          printf '#!/bin/sh\nexec java -jar /opt/apktool/apktool.jar "$@"\n' | sudo tee /usr/local/bin/apktool > /dev/null
+          sudo chmod +x /usr/local/bin/apktool
+          export PATH="/opt/jadx/bin:$PATH"
           java -version
-          /opt/jadx/bin/jadx --version
+          jadx --version
           apktool --version
       - name: Install AMASA Python dependencies
         run: pip install -q -r requirements.txt
