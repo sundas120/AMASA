@@ -218,3 +218,58 @@ def test_staged_js_shows_both_buttons_and_hides_before_upload():
     assert "cloudBtn.hidden=false" in js
     assert "cloudScan(wrapper,cloudBtn)" in js
     assert "/api/cloud/start-staged" in js
+
+
+def test_permission_hint_says_edit_same_token_both_permissions():
+    msg = cloud_scan._permission_hint(
+        403, "/repos/sundas120/AMASA/actions/workflows/cloud-scan.yml/dispatches",
+        "Resource not accessible by personal access token",
+        accepted="actions=write")
+    assert "actions=write" in msg
+    assert "Naya token MAT banao" in msg
+    assert "Actions: Read and write" in msg
+    assert "Contents: Read and write" in msg
+    assert "Only select repositories" in msg
+    assert "value nahi badalti" in msg
+
+
+def test_api_error_surfaces_accepted_permissions_header(monkeypatch):
+    import io as _io
+    import urllib.error
+
+    monkeypatch.setenv("AMASA_GITHUB_TOKEN", "test-token")
+
+    def boom(req, timeout=0):
+        raise urllib.error.HTTPError(
+            req.full_url, 403, "Forbidden",
+            {"X-Accepted-GitHub-Permissions": "contents=write"},
+            _io.BytesIO(b'{"message":"Resource not accessible"}'))
+
+    monkeypatch.setattr(cloud_scan.urllib.request, "urlopen", boom)
+    with pytest.raises(CloudScanError, match="contents=write"):
+        cloud_scan._api("POST", "/repos/sundas120/AMASA/releases", {})
+
+
+def test_missing_token_message_names_both_permissions(monkeypatch):
+    monkeypatch.delenv("AMASA_GITHUB_TOKEN", raising=False)
+    with pytest.raises(CloudScanError) as exc:
+        cloud_scan._api("GET", "/repos/x/y")
+    msg = str(exc.value)
+    assert "Actions: Read and write" in msg
+    assert "Contents: Read and write" in msg
+
+
+def test_baseline_run_lookup_failure_prevents_dispatch(monkeypatch):
+    # Regression: _latest_run_id used to swallow errors and return 0,
+    # so polling could match a previous run and show its result.
+    monkeypatch.setenv("AMASA_GITHUB_TOKEN", "test-token")
+    calls = []
+
+    def fake_api(method, path, body=None, accept="x"):
+        calls.append((method, path))
+        raise CloudScanError("runs list unavailable")
+
+    monkeypatch.setattr(cloud_scan, "_api", fake_api)
+    with pytest.raises(CloudScanError, match="runs list unavailable"):
+        cloud_scan.start_cloud_scan("https://example.com/a.apk", "a.apk")
+    assert calls and all(method == "GET" for method, _ in calls)

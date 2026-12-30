@@ -62,9 +62,11 @@ def _api(method: str, path: str, body: dict | None = None,
     if not token:
         raise CloudScanError(
             "AMASA_GITHUB_TOKEN set nahi hai. GitHub par fine-grained "
-            "token banao (repo sundas120/AMASA, Actions: Read and write), "
-            "phir PowerShell mein: $env:AMASA_GITHUB_TOKEN='...' set karke "
-            "python app.py chalao.")
+            "token banao (Repository access: Only select repositories "
+            "-> AMASA, Actions: Read and write, Contents: Read and "
+            "write), phir PowerShell mein: "
+            "$env:AMASA_GITHUB_TOKEN='...' set karke python app.py "
+            "chalao. Token chat mein mat bhejna.")
     url = f"https://api.github.com{path}"
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={
@@ -79,29 +81,45 @@ def _api(method: str, path: str, body: dict | None = None,
             return resp.status, resp.read()
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:300]
-        raise CloudScanError(_permission_hint(exc.code, path, detail)) from exc
+        # GitHub names the exact missing permission in this header;
+        # surface it instead of making the user guess.
+        accepted = ""
+        if exc.headers is not None:
+            accepted = exc.headers.get(
+                "X-Accepted-GitHub-Permissions", "") or ""
+        raise CloudScanError(
+            _permission_hint(exc.code, path, detail, accepted)) from exc
     except urllib.error.URLError as exc:
         raise CloudScanError(f"GitHub tak nahi pohanch saka: {exc.reason}") from exc
 
 
-def _permission_hint(code: int, path: str, detail: str) -> str:
-    """Clear Roman Urdu error for the common token-permission traps."""
-    if code in (401, 403, 404) and "/releases" in path:
+def _permission_hint(code: int, path: str, detail: str,
+                     accepted: str = "") -> str:
+    """Clear Roman Urdu error for the common token-permission traps.
+
+    Editing a fine-grained token's permissions does NOT change its
+    value, so the fix is: edit the SAME token whose value is set in
+    AMASA_GITHUB_TOKEN, set BOTH permissions plus repository access,
+    save, and simply retry -- no new token, no PowerShell re-set, no
+    server restart. (Telling the user a new token would appear sent
+    them creating fresh one-permission tokens in a loop, 2026-12-29.)
+    """
+    if code in (401, 403, 404):
+        step = ("APK upload (Contents permission)" if "/releases" in path
+                else "scan start (Actions permission)")
+        exact = (f" GitHub ne exact permission batayi hai: {accepted}."
+                 if accepted else "")
         return (
-            "GitHub ne APK upload reject kar diya (HTTP "
-            f"{code}). Token mein aik permission aur chahiye: GitHub → "
-            "Settings → Developer settings → Fine-grained tokens → apna "
-            "token kholo → Repository permissions mein Actions: Read "
-            "and write ke sath Contents: Read and write bhi set karo, "
-            "phir naya token PowerShell mein $env:AMASA_GITHUB_TOKEN "
-            "mein set karke python app.py dobara chalao. "
-            f"(GitHub: {detail})")
-    if code in (401, 403):
-        return (
-            f"GitHub ne request reject kar di (HTTP {code}). Token "
-            "check karo: repo sundas120/AMASA, Actions: Read and "
-            "write + Contents: Read and write, aur token expire to "
-            f"nahi ho gaya. (GitHub: {detail})")
+            f"GitHub ne {step} reject kar diya (HTTP {code}).{exact} "
+            "Naya token MAT banao -- jis token ki value PowerShell mein "
+            "set hai, GitHub par usi token ko kholo (Settings -> "
+            "Developer settings -> Fine-grained tokens) aur aik hi dafa "
+            "ye teeno set karke Save karo: (1) Repository access: Only "
+            "select repositories -> AMASA, (2) Actions: Read and write, "
+            "(3) Contents: Read and write. Token ki value nahi badalti, "
+            "is liye PowerShell mein dobara set karne aur server restart "
+            "karne ki zaroorat nahi -- Save ke baad bas Cloud Scan "
+            f"dobara dabao. (GitHub: {detail})")
     return f"GitHub API {path} -> HTTP {code}: {detail}"
 
 
@@ -136,15 +154,17 @@ def start_cloud_scan(apk_url: str, apk_name: str = "") -> dict:
 
 
 def _latest_run_id(repo: str) -> int:
-    try:
-        _, raw = _api(
-            "GET",
-            f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs"
-            "?per_page=1")
-        runs = json.loads(raw).get("workflow_runs", [])
-        return int(runs[0]["id"]) if runs else 0
-    except CloudScanError:
-        return 0
+    # Do NOT swallow errors here. Returning 0 on failure made
+    # _newest_run(after_id=0) match the newest PRE-EXISTING run if the
+    # just-dispatched run had not appeared in the list yet, so the
+    # user could be shown a previous scan's status/result. Failing
+    # before dispatch is honest; the caller deletes the temp APK.
+    _, raw = _api(
+        "GET",
+        f"/repos/{repo}/actions/workflows/{WORKFLOW_FILE}/runs"
+        "?per_page=1")
+    runs = json.loads(raw).get("workflow_runs", [])
+    return int(runs[0]["id"]) if runs else 0
 
 
 def _newest_run(repo: str, after_id: int = 0) -> dict | None:
